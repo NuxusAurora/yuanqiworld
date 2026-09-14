@@ -1,0 +1,15 @@
+Unity/Library/
+Unity/Logs/
+Unity/Temp/
+Unity/Obj/
+Unity/UserSettings/
+Unity/.vs/
+Unity/*.slnx
+Unity/*.csproj
+Generated/Temp/
+Generated/Acceptance/
+Builds/
+test-*.xml
+unity-*.log
+__pycache__/
+*.pyc
