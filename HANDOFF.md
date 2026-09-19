@@ -1,5 +1,13 @@
 # 当前交接（2026-09-19）
 
+## 本轮修复：行走动画停止
+
+`ZeroV04Game.fbx` 的 `Walk` 原先导入为非循环片段，角色持续移动时动画停在第一轮末帧。现已在 `YuanQi3DSliceScaffold.EnsureZeroV04Visual` 的导入流程中确保 `Walk.loopTime` 为 true，并更新 FBX 的 `.meta`。世界移动速度驱动和战斗流程未改。
+
+新增 EditMode 导入循环检查及 PlayMode 多轮步态检查。修复前两项均复现失败（运行时腿部角度变化为 0°）；修复后 `rtk proxy python Tools/Validation/validate.py all` 通过：EditMode 35/35、PlayMode 17/17、Windows Player 构建成功。证据位于 `Generated/Validation/20260919T141340786426Z/`；最新构建为 `Builds/SingleGunSlice.exe`。本轮未做真人操作下的近镜头步态美术验收。
+
+本轮工作记录：`WorkLogs/2026-09-19-11-walk-loop-fix.md`。
+
 ## 本轮完成
 
 已按用户要求加入类似《绝地求生》的第三人称自由视角：世界场景中移动鼠标即可水平环绕、上下俯仰，无需按住鼠标键。`Gameplay/Look` 使用 `<Mouse>/delta`；`WorldPrototypeController` 将 W/S/A/D 转成当前镜头方向的平面位移，在世界启用时锁定鼠标，离开或切换战斗时释放。俯仰限制为 -25° 到 70°，仰视时自动缩短相机距离，避免相机穿入测试区地面。事件触发、战斗结算和返回位置逻辑保留。

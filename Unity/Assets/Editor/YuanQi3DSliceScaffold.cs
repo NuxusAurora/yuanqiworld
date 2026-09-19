@@ -331,6 +331,7 @@ namespace YuanQi3D.Editor
         {
             const string modelPath = "Assets/Art/Characters/ZeroV04Game.fbx";
             const string prefabPath = "Assets/Art/Characters/ZeroV04Visual.prefab";
+            EnsureWalkLoop(modelPath);
             GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             if (model == null) throw new System.InvalidOperationException($"Generate {modelPath} before configuring scenes.");
             RuntimeAnimatorController controller = EnsureController(modelPath,
@@ -367,6 +368,20 @@ namespace YuanQi3D.Editor
                 if (existing == null) Object.DestroyImmediate(root);
                 else PrefabUtility.UnloadPrefabContents(root);
             }
+        }
+
+        private static void EnsureWalkLoop(string modelPath)
+        {
+            var importer = AssetImporter.GetAtPath(modelPath) as ModelImporter;
+            if (importer == null) throw new System.InvalidOperationException($"Missing model importer for {modelPath}.");
+            ModelImporterClipAnimation[] clips = importer.clipAnimations.Length > 0
+                ? importer.clipAnimations : importer.defaultClipAnimations;
+            ModelImporterClipAnimation walk = clips.FirstOrDefault(clip => clip.name.EndsWith("Walk"));
+            if (walk == null) throw new System.InvalidOperationException($"Missing Walk clip in {modelPath}.");
+            if (walk.loopTime) return;
+            walk.loopTime = true;
+            importer.clipAnimations = clips;
+            importer.SaveAndReimport();
         }
 
         private static Material ZeroMaterial(Material source)

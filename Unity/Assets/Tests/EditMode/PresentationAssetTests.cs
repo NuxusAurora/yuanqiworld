@@ -55,6 +55,17 @@ namespace YuanQi3D.Tests
         }
 
         [Test]
+        public void WorldWalkKeepsAnimatingAfterTheFirstStride()
+        {
+            const string path = "Assets/Art/Characters/ZeroV04Game.fbx";
+            AnimationClip walk = AssetDatabase.LoadAllAssetsAtPath(path)
+                .OfType<AnimationClip>()
+                .Single(clip => clip.name.EndsWith("Walk") && !clip.name.StartsWith("__preview__"));
+
+            Assert.That(walk.isLooping, Is.True, "A non-looping Walk freezes while the controller keeps moving.");
+        }
+
+        [Test]
         public void GunImportsAsSeparateModelWithGripAndMuzzle()
         {
             GameObject fighter = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/SingleGunFighter.fbx");

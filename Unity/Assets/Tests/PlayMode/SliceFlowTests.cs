@@ -79,6 +79,29 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator WorldWalkStillMovesTheLegAfterMultipleCycles()
+        {
+            yield return SceneManager.LoadSceneAsync("WorldPrototype");
+            var player = Object.FindFirstObjectByType<WorldPrototypeController>();
+            player.enabled = false;
+            var animator = player.GetComponentInChildren<Animator>();
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            Transform leg = FindChild(animator.transform, "Leg.L");
+            Assert.That(leg, Is.Not.Null);
+
+            animator.SetFloat("MoveSpeed", 1f);
+            animator.Play("Walk", 0, 0f);
+            animator.Update(0f);
+            AnimatorStateInfo walk = animator.GetCurrentAnimatorStateInfo(0);
+            Assert.That(walk.IsName("Walk"), Is.True);
+            animator.Update(walk.length / walk.speed * 2.25f);
+            Quaternion first = leg.localRotation;
+            animator.Update(walk.length / walk.speed * .25f);
+            Assert.That(Quaternion.Angle(first, leg.localRotation), Is.GreaterThan(2f),
+                "The character must keep stepping after the first Walk clip ends.");
+        }
+
+        [UnityTest]
         public IEnumerator BattleCombatantsUseImportedAnimatedModels()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");
