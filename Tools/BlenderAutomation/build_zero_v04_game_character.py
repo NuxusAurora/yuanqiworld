@@ -8,7 +8,7 @@ import bpy
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
-from build_single_gun_fighter import _build_actions, _skin_to_bone
+from build_single_gun_fighter import _action, _build_actions, _skin_to_bone
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -87,6 +87,19 @@ def build_assets(blend_path, fbx_path):
     bpy.context.view_layer.update()
 
     _build_actions(rig)
+    _action(rig, "Walk", [
+        (1, {"Spine": (2, 0, 0), "Leg.L": (0, 0, 0), "Leg.R": (0, 0, 0),
+             "Arm.L": (-8, 0, -6), "Arm.R": (-12, 0, 5)}, {"Root": (0, 0, 0)}),
+        (7, {"Spine": (3, 0, 3), "Leg.L": (24, 0, 0), "Leg.R": (-24, 0, 0),
+             "Arm.L": (-27, 0, -6), "Arm.R": (12, 0, 5)}, {"Root": (0, 0, 0.025)}),
+        (13, {"Spine": (2, 0, 0), "Leg.L": (0, 0, 0), "Leg.R": (0, 0, 0),
+              "Arm.L": (-8, 0, -6), "Arm.R": (-12, 0, 5)}, {"Root": (0, 0, 0)}),
+        (19, {"Spine": (3, 0, -3), "Leg.L": (-24, 0, 0), "Leg.R": (24, 0, 0),
+              "Arm.L": (12, 0, -6), "Arm.R": (-27, 0, 5)}, {"Root": (0, 0, 0.025)}),
+        (24, {"Spine": (2, 0, 0), "Leg.L": (0, 0, 0), "Leg.R": (0, 0, 0),
+              "Arm.L": (-8, 0, -6), "Arm.R": (-12, 0, 5)}, {"Root": (0, 0, 0)}),
+    ])
+    rig.animation_data.action = bpy.data.actions["Idle"]
     scene.render.fps = 24
     scene.frame_start = 1
     scene.frame_end = 24

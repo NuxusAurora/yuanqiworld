@@ -2,36 +2,24 @@
 
 ## 本轮完成
 
-已将阶段采用的 `Blender/Characters/ZeroReferenceSculpt_v04.blend` 主角造型接入游戏，替换世界场景和玩家战斗角色原有的 `SingleGunFighter` 小型原型模型。原 v04 雕塑保持不变；新建 `ZeroV04Game.blend`、Unity FBX、`ZeroV04Visual.prefab`、Animator Controller 和 12 种 URP 材质。敌人继续使用原型角色，原 1911 手枪 Prefab 在 v04 的右臂 `WeaponSocket` 下复用，既有战斗规则和四个音源未更改。
+已按用户要求加入类似《绝地求生》的第三人称自由视角：世界场景中移动鼠标即可水平环绕、上下俯仰，无需按住鼠标键。`Gameplay/Look` 使用 `<Mouse>/delta`；`WorldPrototypeController` 将 W/S/A/D 转成当前镜头方向的平面位移，在世界启用时锁定鼠标，离开或切换战斗时释放。俯仰限制为 -25° 到 70°，仰视时自动缩短相机距离，避免相机穿入测试区地面。事件触发、战斗结算和返回位置逻辑保留。
 
-当前 v04 只是接入用的基础分件绑定：保留原造型的 162 个网格，用 7 根骨骼及每个网格整体绑定到单根骨骼的刚性权重带动 Idle / Charge / Fire / Hit / Defeat。没有行走或跑步动作，也没有精细关节权重、UV、手指握持和披风动画。实际远镜头下角色细节仍小，持枪姿态与枪口粒子亮度有后续美术空间，不标记为最终美术验收。
+主角阶段采用的 v04 造型已加入循环 `Walk`：两腿和双臂交替摆动，躯干轻微扭转与重心起伏。重新生成 `Blender/Characters/ZeroV04Game.blend` 和 `Unity/Assets/Art/Characters/ZeroV04Game.fbx`，并在 `ZeroV04Game.controller` 中加入 `MoveSpeed` 驱动的 Idle↔Walk。世界角色的参数由实际水平速度设置。已采用的源雕塑 `ZeroReferenceSculpt_v04.blend` 未修改，敌人原型和 `SliceBattle` 规则未修改。配置流程同时校正世界与战斗主角视觉节点的朝向；此前重新导入后战斗主角面部偏转 90° 的 PlayMode 失败现已消除。
 
-## 最新用户反馈与当前缺口
+## 验证与证据
 
-用户要求下一位 Agent 优先完成主角行走和世界控制：**鼠标控制视角，WASD 控制前后左右移动**。上轮的“模型已接入游戏”只表示视觉替换及战斗流程可运行，不能表示世界移动和角色动画达到用户要求。
+- Blender 转换、FBX 往返及动作检查输出 `ZERO_V04_GAME_CHARACTER_TEST_PASS`；测试确认 `Walk` 的左右腿、双臂反相及首尾循环。
+- `rtk proxy python Tools/Validation/validate.py all`：配置成功，EditMode 34/34、PlayMode 16/16，Windows Player 构建成功。日志与 XML：`Generated/Validation/20260919T135928361935Z/`。最新 Player：`Builds/SingleGunSlice.exe`；回执：`Builds/build-receipt.json`。
+- 可见 Player 验收：`Generated/Acceptance/world-locomotion-20260919-01/` 的 `result.txt` 为 PASS，Player 日志含 `YHRS_ACCEPTANCE_PASS`。验收驱动通过 Input System 虚拟键盘持续输入 W，确认世界位移、Walk、停步 Idle、事件进入战斗与胜利返回；已查看世界、行走、战斗初始和返回截图。另在可见 Player 用鼠标输入观察到水平环绕、仰视和俯视；仰视画面中相机未穿地。
+- 编辑器输入测试覆盖 Look 绑定、镜头转向、W/S/A/D 平面方向与俯仰地面保护。短按式 Windows 自动按键无法提供可靠的持续键盘输入，因此持续移动采用可见 Player 的 Input System 验收驱动；没有把它记作真人长按键盘测试。
 
-- `Tools/BlenderAutomation/build_zero_v04_game_character.py` 创建 7 根基础骨骼，并复用 `build_single_gun_fighter.py` 的五个战斗动作；`ZeroV04Game.controller` 只有 Idle、Charge、Fire、Hit、Defeat，没有 Walk/Run 或 Idle↔Walk 状态切换。
-- `Unity/Assets/Resources/YuanQiGameplay.inputactions` 只有 Gameplay/Move（WASD、方向键、手柄左摇杆），没有鼠标 Look 动作。
-- `Unity/Assets/Game/World/WorldPrototypeController.cs` 已按相机方向计算 WASD 位移，但相机在 `LateUpdate` 中保持固定偏移并一直 LookAt 主角；鼠标不能转动视角。移动时角色会转向移动方向，Animator 没有随速度切换行走动作。
-- 现有自动验收脚本验证世界事件和战斗往返，不模拟真人持续移动或鼠标视角；先前 25/25、16/16 测试通过不覆盖本次反馈。
+## 当前限制与下一步
 
-## 工程与验证
-
-- 唯一 Unity 入口：`Unity/`，Editor 6000.6.0f1。
-- v04 转换脚本与 FBX 往返测试：`Tools/BlenderAutomation/build_zero_v04_game_character.py`、`test_zero_v04_game_character.py`，输出 `ZERO_V04_GAME_CHARACTER_TEST_PASS`。
-- `rtk proxy python Tools/Validation/validate.py all`：配置成功、EditMode 25/25、PlayMode 16/16、Windows Player 构建成功。日志/XML：`Generated/Validation/20260919T131056836640Z/`。
-- 最新 Player：`Builds/SingleGunSlice.exe`，回执：`Builds/build-receipt.json`。实际可见窗口 Player 退出 0，`result.txt` 为 PASS，六张截图：`Generated/Acceptance/zero-v04-20260919-02/`；已检查战斗初始截图，主角与敌人相向、武器在手臂高度。此前同一接入版本的世界、开枪、结算截图也已查看：`Generated/Acceptance/zero-v04-20260919-01/`。
-- Unity FBX 导入报告少数头发束面自交并丢弃；当前截图未见明显缺口，后续拓扑整理时应检查这些面。未重新录制系统音频；四个音源与之前相同。
-
-## 下一步
-
-1. **先完成用户刚提出的世界操作。** 在 `YuanQiGameplay.inputactions` 增加鼠标 Look；在 `WorldPrototypeController.cs` 实现鼠标水平环绕、有限俯仰的第三人称相机，并让 W/S 按当前视角向前/后、A/D 向左/右移动。处理进入/离开世界场景时的鼠标锁定与释放，保持事件触发和战斗返回位置逻辑。
-2. **补真实行走动画。** 在 `build_zero_v04_game_character.py` 的 7 骨基础绑定之上添加循环 Walk（至少双腿、双臂交替及身体重心变化），重新导出 `ZeroV04Game.blend`/FBX；在 Unity Animator 中建立 Idle↔Walk 过渡，按实际移动速度驱动。不要修改已采用的源雕塑 `ZeroReferenceSculpt_v04.blend`。若现有刚性权重导致明显关节断裂，同轮细化必要的权重。
-3. **验证操作本身。** 增加针对相机旋转、镜头相对 WASD 位移与 Idle/Walk 切换的测试；运行 Blender 导出测试、Unity EditMode/PlayMode 和 Windows 构建。用可见 Player 实际输入鼠标和 WASD，检查行走循环、前后左右与镜头方向、枪挂点、事件触发及战斗返回。完成后记录截图/日志，再更新 HANDOFF、新 WorkLog 并本地提交。
-4. 此后再处理网格/头发束自交、UV/贴图、手指握枪和披风动作，以及近镜头美术验收。原型场景、敌人和程序化 HUD 仍按首个纵向切片推进，不改已确认的 `SliceBattle` 结算规则。
+1. v04 仍是 7 骨、162 个网格分件整体绑到单骨的基础绑定。`world-walk.png` 恰好拍在步态接近中立的位置；运行状态和 Blender 反相摆动已验证，但远镜头步态可读性、关节接缝、持枪手指和披风动作还需近镜头美术验收。可在 `Tools/BlenderAutomation/build_zero_v04_game_character.py` 中细化权重与步态，再复查 Unity Player；保持源雕塑不变。
+2. FBX 导入仍报告少数头发束面自交，后续整理拓扑时检查缺面；UV、贴图和枪口粒子亮度也仍待处理。原型场景、敌人和 HUD 继续按首个纵向切片推进。
+3. 如需更接近正式游戏的相机手感，下一轮在可见 Player 中调试灵敏度、镜头距离和障碍物遮挡；当前只处理了平坦测试区的地面防穿透。
 
 ## Git 与恢复资料
 
-- Git 仓库根目录是 `YuanQi_3D/`；当前工作分支 `refactor/engineering-review-20260919`，无远端。旧项目 `D:\Code\codex\codex-work\元气` 只读。
-- 最新反馈交接：`WorkLogs/2026-09-19-09-locomotion-and-camera-handoff.md`；上轮 v04 接入：`WorkLogs/2026-09-19-08-zero-v04-game-integration.md`。当前游戏事实：`Design/CURRENT_STATE.md`。
-- 重构前快照：`Generated/Temp/refactor-2026-09-19/before.zip`；历史累计交接：`WorkLogs/History/HANDOFF-through-2026-09-19-review.md`。
+- 仓库根目录：`YuanQi_3D/`；分支：`refactor/engineering-review-20260919`，无远端。旧项目 `D:\Code\codex\codex-work\元气` 只读。
+- 本轮工作记录：`WorkLogs/2026-09-19-10-world-locomotion.md`。当前游戏事实：`Design/CURRENT_STATE.md`。历史交接：`WorkLogs/History/HANDOFF-through-2026-09-19-review.md`。

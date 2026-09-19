@@ -152,7 +152,7 @@ namespace YuanQi3D.Tests
                 Vector3 targetDirection = pair.target.transform.position - pair.actor.transform.position;
                 targetDirection.y = 0f;
                 Assert.That(Vector3.Dot(face.normalized, targetDirection.normalized), Is.GreaterThan(0.8f),
-                    $"{pair.actor.name}: head={head.bounds.center}, facePoint={visor.bounds.center}, face={face}, target={targetDirection}, actorForward={pair.actor.transform.forward}");
+                    $"{pair.actor.name}: head={head.bounds.center}, facePoint={visor.bounds.center}, face={face}, target={targetDirection}, actorForward={pair.actor.transform.forward}, visualForward={pair.actor.GetComponentInChildren<Animator>().transform.forward}, headForward={head.transform.forward}");
             }
         }
 

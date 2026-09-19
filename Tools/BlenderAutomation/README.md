@@ -2,7 +2,7 @@
 
 `build_single_gun_fighter.py` 使用 Blender 5.2.1 LTS 的 Python API，确定性生成 `[PLACEHOLDER]` 身份的低多边形战斗角色、右手 `WeaponSocket`、Rig 和 `Idle` / `Charge` / `Fire` / `Hit` / `Defeat` 动作。`build_single_gun_weapon.py` 单独生成以 1911 为外形原型、前段略加长的手枪，含 `GripAnchor` 与 `MuzzleAnchor`。
 
-`build_zero_v04_game_character.py` 从已采用的 `ZeroReferenceSculpt_v04.blend` 读取造型，另存带基础分件绑定和同名战斗动作的 `ZeroV04Game.blend` / FBX；原 v04 源文件不被修改。Unity 中主角使用此 FBX 的 `ZeroV04Visual.prefab` 和 URP 材质，敌人仍使用原型角色。分件刚性权重是当前接入用绑定，精细蒙皮、手指握持和布料动画仍待制作。
+`build_zero_v04_game_character.py` 从已采用的 `ZeroReferenceSculpt_v04.blend` 读取造型，另存带基础分件绑定、循环 `Walk` 和五个战斗动作的 `ZeroV04Game.blend` / FBX；原 v04 源文件不被修改。`Walk` 由左右腿和双臂交替摆动、躯干轻微扭转及重心起伏组成。Unity 中主角使用此 FBX 的 `ZeroV04Visual.prefab` 和 URP 材质，敌人仍使用原型角色。分件刚性权重是当前接入用绑定，精细蒙皮、手指握持和布料动画仍待制作。
 
 ```powershell
 rtk "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python Tools/BlenderAutomation/test_single_gun_fighter.py

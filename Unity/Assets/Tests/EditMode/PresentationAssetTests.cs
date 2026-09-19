@@ -1,6 +1,7 @@
 using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEngine;
 
 namespace YuanQi3D.Tests
@@ -38,8 +39,19 @@ namespace YuanQi3D.Tests
             Assert.That(visual.GetComponentsInChildren<Renderer>(true).All(r =>
                 r.sharedMaterial != null && r.sharedMaterial.shader.name == "Universal Render Pipeline/Lit"), Is.True);
             string[] clips = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().Select(c => c.name).ToArray();
-            foreach (string state in new[] { "Idle", "Charge", "Fire", "Hit", "Defeat" })
+            foreach (string state in new[] { "Idle", "Walk", "Charge", "Fire", "Hit", "Defeat" })
                 Assert.That(clips.Any(name => name.EndsWith(state)), Is.True, state);
+
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/Art/Characters/ZeroV04Game.controller");
+            Assert.That(controller, Is.Not.Null);
+            Assert.That(controller.parameters.Any(parameter => parameter.name == "MoveSpeed" &&
+                parameter.type == AnimatorControllerParameterType.Float), Is.True);
+            var states = controller.layers[0].stateMachine.states.Select(child => child.state).ToArray();
+            var idle = states.Single(state => state.name == "Idle");
+            var walk = states.Single(state => state.name == "Walk");
+            Assert.That(walk.motion, Is.Not.Null);
+            Assert.That(idle.transitions.Any(transition => transition.destinationState == walk), Is.True);
+            Assert.That(walk.transitions.Any(transition => transition.destinationState == idle), Is.True);
         }
 
         [Test]

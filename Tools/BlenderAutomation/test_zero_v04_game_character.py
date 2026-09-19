@@ -24,7 +24,20 @@ def main():
         assert {"Z03_Head_Facial_Loops", "Z03_Open_Front_Cape", "Z02_Tailored_Jacket"} <= meshes
         assert "Body" not in meshes and "Visor" not in meshes
         assert len(meshes) >= 150, len(meshes)
-        assert {"Idle", "Charge", "Fire", "Hit", "Defeat"} <= set(bpy.data.actions.keys())
+        assert {"Idle", "Walk", "Charge", "Fire", "Hit", "Defeat"} <= set(bpy.data.actions.keys())
+        rig = bpy.data.objects["ZeroV04Rig"]
+        rig.animation_data.action = bpy.data.actions["Walk"]
+        bpy.context.scene.frame_set(7)
+        left_leg = rig.pose.bones["Leg.L"].rotation_euler.x
+        right_leg = rig.pose.bones["Leg.R"].rotation_euler.x
+        left_arm = rig.pose.bones["Arm.L"].rotation_euler.x
+        right_arm = rig.pose.bones["Arm.R"].rotation_euler.x
+        assert left_leg * right_leg < 0, (left_leg, right_leg)
+        assert left_arm * right_arm < 0, (left_arm, right_arm)
+        bpy.context.scene.frame_set(1)
+        start = rig.pose.bones["Leg.L"].rotation_euler.x
+        bpy.context.scene.frame_set(24)
+        assert abs(rig.pose.bones["Leg.L"].rotation_euler.x - start) < 0.001
         socket = bpy.data.objects.get("WeaponSocket")
         assert socket is not None and socket.parent_bone == "Arm.R"
         assert 0.8 < socket.matrix_world.translation.z < 1.5

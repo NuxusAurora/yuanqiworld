@@ -293,7 +293,7 @@ namespace YuanQi3D.Editor
             var visual = (GameObject)PrefabUtility.InstantiatePrefab(asset);
             visual.name = enemy ? "SingleGunFighterVisual" : "ZeroV04Visual";
             visual.transform.SetParent(root.transform, false);
-            visual.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            visual.transform.localRotation = enemy ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
             Animator animator = visual.GetComponent<Animator>();
             if (animator == null)
                 animator = visual.AddComponent<Animator>();
@@ -309,7 +309,12 @@ namespace YuanQi3D.Editor
         {
             Transform existing = actor.transform.Cast<Transform>()
                 .FirstOrDefault(child => child.GetComponentInChildren<Animator>(true) != null);
-            if (existing != null && existing.name == "ZeroV04Visual") return;
+            if (existing != null && existing.name == "ZeroV04Visual")
+            {
+                existing.localRotation = Quaternion.identity;
+                EditorUtility.SetDirty(existing);
+                return;
+            }
             Vector3 position = existing != null ? existing.localPosition : Vector3.zero;
             Vector3 scale = existing != null ? existing.localScale : Vector3.one;
             if (existing != null) Object.DestroyImmediate(existing.gameObject);
@@ -317,7 +322,7 @@ namespace YuanQi3D.Editor
             visual.name = "ZeroV04Visual";
             visual.transform.SetParent(actor.transform, false);
             visual.transform.localPosition = position;
-            visual.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            visual.transform.localRotation = Quaternion.identity;
             visual.transform.localScale = scale;
             EditorUtility.SetDirty(actor);
         }
@@ -329,7 +334,7 @@ namespace YuanQi3D.Editor
             GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
             if (model == null) throw new System.InvalidOperationException($"Generate {modelPath} before configuring scenes.");
             RuntimeAnimatorController controller = EnsureController(modelPath,
-                "Assets/Art/Characters/ZeroV04Game.controller");
+                "Assets/Art/Characters/ZeroV04Game.controller", true);
             GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
             GameObject root = existing == null ? new GameObject("ZeroV04Visual") : PrefabUtility.LoadPrefabContents(prefabPath);
             try
@@ -459,7 +464,7 @@ namespace YuanQi3D.Editor
                 "Assets/Art/Characters/SingleGunFighter.controller");
         }
 
-        private static RuntimeAnimatorController EnsureController(string modelPath, string controllerPath)
+        private static RuntimeAnimatorController EnsureController(string modelPath, string controllerPath, bool includeWalk = false)
         {
             AnimationClip[] clips = AssetDatabase.LoadAllAssetsAtPath(modelPath)
                 .OfType<AnimationClip>()
@@ -468,7 +473,9 @@ namespace YuanQi3D.Editor
             if (clips.Length == 0)
                 throw new System.InvalidOperationException($"No animation clips imported from {modelPath}.");
 
-            string[] names = { "Idle", "Charge", "Fire", "Hit", "Defeat" };
+            string[] names = includeWalk
+                ? new[] { "Idle", "Walk", "Charge", "Fire", "Hit", "Defeat" }
+                : new[] { "Idle", "Charge", "Fire", "Hit", "Defeat" };
             var requiredClips = names.ToDictionary(name => name, name => clips.FirstOrDefault(c => c.name.EndsWith(name)));
             foreach (var entry in requiredClips)
                 if (entry.Value == null) throw new System.InvalidOperationException($"Missing imported animation clip {entry.Key}.");
@@ -479,8 +486,30 @@ namespace YuanQi3D.Editor
             {
                 AnimatorState state = stateMachine.states.Select(s => s.state).FirstOrDefault(s => s.name == required);
                 if (state == null) state = stateMachine.AddState(required);
-                if (state.motion == null) state.motion = requiredClips[required];
+                if (state.motion != requiredClips[required]) state.motion = requiredClips[required];
                 if (stateMachine.defaultState == null && required == "Idle") stateMachine.defaultState = state;
+            }
+            if (includeWalk)
+            {
+                if (!controller.parameters.Any(parameter => parameter.name == "MoveSpeed"))
+                    controller.AddParameter("MoveSpeed", AnimatorControllerParameterType.Float);
+                AnimatorState idle = stateMachine.states.Select(child => child.state).First(state => state.name == "Idle");
+                AnimatorState walk = stateMachine.states.Select(child => child.state).First(state => state.name == "Walk");
+                if (!idle.transitions.Any(transition => transition.destinationState == walk))
+                {
+                    AnimatorStateTransition transition = idle.AddTransition(walk);
+                    transition.hasExitTime = false;
+                    transition.duration = 0.12f;
+                    transition.AddCondition(AnimatorConditionMode.Greater, 0.1f, "MoveSpeed");
+                }
+                if (!walk.transitions.Any(transition => transition.destinationState == idle))
+                {
+                    AnimatorStateTransition transition = walk.AddTransition(idle);
+                    transition.hasExitTime = false;
+                    transition.duration = 0.12f;
+                    transition.AddCondition(AnimatorConditionMode.Less, 0.1f, "MoveSpeed");
+                }
+                walk.speed = 1.8f;
             }
             EditorUtility.SetDirty(controller);
             return controller;

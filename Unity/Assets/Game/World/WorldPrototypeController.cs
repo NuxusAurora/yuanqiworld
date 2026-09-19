@@ -16,7 +16,12 @@ namespace YuanQi3D.World
         private Camera worldCamera;
         private Text status;
         private InputAction moveAction;
+        private InputAction lookAction;
         private InputActionAsset ownedActions;
+        private Animator animator;
+        private Vector2 orbitAngles;
+        private float cameraDistance = 7f;
+        private static readonly int MoveSpeed = Animator.StringToHash("MoveSpeed");
         private bool loading;
 
         public Vector3 PlayerPosition => transform.position;
@@ -37,24 +42,52 @@ namespace YuanQi3D.World
 
             ownedActions = Instantiate(actions);
             moveAction = ownedActions.FindAction("Gameplay/Move");
+            lookAction = ownedActions.FindAction("Gameplay/Look");
             if (moveAction == null)
                 Debug.LogError("找不到 Gameplay/Move 输入动作。");
+            if (lookAction == null)
+                Debug.LogError("找不到 Gameplay/Look 输入动作。");
         }
 
         private void OnEnable()
         {
             moveAction?.Enable();
+            lookAction?.Enable();
+            SetCursorLocked(true);
         }
 
         private void OnDisable()
         {
             moveAction?.Disable();
+            lookAction?.Disable();
+            SetCursorLocked(false);
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (isActiveAndEnabled)
+                SetCursorLocked(focused && !loading);
+        }
+
+        private static void SetCursorLocked(bool locked)
+        {
+            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !locked;
         }
 
         private void Start()
         {
             character = GetComponent<CharacterController>();
             worldCamera = Camera.main;
+            animator = GetComponentInChildren<Animator>(true);
+            if (worldCamera != null)
+            {
+                Vector3 offset = worldCamera.transform.position - (transform.position + Vector3.up * 1.3f);
+                float horizontalDistance = new Vector2(offset.x, offset.z).magnitude;
+                cameraDistance = Mathf.Max(1f, offset.magnitude);
+                orbitAngles = new Vector2(Mathf.Atan2(-offset.x, -offset.z) * Mathf.Rad2Deg,
+                    Mathf.Clamp(Mathf.Atan2(offset.y, horizontalDistance) * Mathf.Rad2Deg, -25f, 70f));
+            }
             if (WorldBattleSession.Shared.TryTakeReturn(out WorldReturnPoint point))
             {
                 character.enabled = false;
@@ -66,34 +99,52 @@ namespace YuanQi3D.World
             var canvas = SliceUi.Canvas("World UI");
             var panel = SliceUi.Panel(canvas, "World banner", new Vector2(0.02f, 0.84f), new Vector2(0.45f, 0.98f), new Color(0.04f, 0.12f, 0.16f, 0.78f));
             SliceUi.Label(panel, "元初岛 · 测试区", 31, new Vector2(24, -10), new Vector2(600, 54));
-            status = SliceUi.Label(panel, "WASD 移动 · 走入发光事件点", 21, new Vector2(24, -62), new Vector2(630, 52));
+            status = SliceUi.Label(panel, "移动鼠标自由看 · WASD 移动 · 走入发光事件点", 21, new Vector2(24, -62), new Vector2(630, 52));
         }
 
         private void Update()
         {
             if (loading || character == null || !character.enabled)
                 return;
+            if (Cursor.lockState == CursorLockMode.Locked && Application.isFocused)
+                orbitAngles = OrbitAngles(orbitAngles, lookAction != null ? lookAction.ReadValue<Vector2>() : Vector2.zero);
             Vector2 move = moveAction != null ? moveAction.ReadValue<Vector2>() : Vector2.zero;
-            Vector3 input = new Vector3(move.x, 0f, move.y);
-            if (input.sqrMagnitude > 1f)
-                input.Normalize();
-            Vector3 forward = worldCamera != null ? worldCamera.transform.forward : Vector3.forward;
-            forward.y = 0f;
-            forward.Normalize();
-            Vector3 right = new Vector3(forward.z, 0f, -forward.x);
-            Vector3 direction = forward * input.z + right * input.x;
-            character.SimpleMove(direction * 4.5f);
+            Vector3 cameraForward = worldCamera != null ? worldCamera.transform.forward : Quaternion.Euler(0f, orbitAngles.x, 0f) * Vector3.forward;
+            float movementYaw = Mathf.Atan2(cameraForward.x, cameraForward.z) * Mathf.Rad2Deg;
+            Vector3 direction = WorldDirection(move, movementYaw);
+            character.SimpleMove(direction * 3f);
             if (direction.sqrMagnitude > 0.01f)
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 10f);
+            if (animator != null)
+                animator.SetFloat(MoveSpeed, new Vector2(character.velocity.x, character.velocity.z).magnitude / 3f);
+        }
+
+        public static Vector3 WorldDirection(Vector2 move, float yaw)
+        {
+            if (move.sqrMagnitude > 1f) move.Normalize();
+            return Quaternion.Euler(0f, yaw, 0f) * new Vector3(move.x, 0f, move.y);
+        }
+
+        public static Vector2 OrbitAngles(Vector2 angles, Vector2 mouseDelta) =>
+            new Vector2(angles.x + mouseDelta.x * 0.15f,
+                Mathf.Clamp(angles.y - mouseDelta.y * 0.15f, -25f, 70f));
+
+        public static Vector3 CameraOffset(Vector2 angles, float distance)
+        {
+            Vector3 direction = Quaternion.Euler(angles.y, angles.x, 0f) * Vector3.back;
+            if (direction.y < 0f)
+                distance = Mathf.Min(distance, 1.1f / -direction.y);
+            return direction * distance;
         }
 
         private void LateUpdate()
         {
             if (worldCamera == null)
                 return;
-            Vector3 desired = transform.position + new Vector3(0f, 4.5f, -7f);
+            Vector3 target = transform.position + Vector3.up * 1.3f;
+            Vector3 desired = target + CameraOffset(orbitAngles, cameraDistance);
             worldCamera.transform.position = Vector3.Lerp(worldCamera.transform.position, desired, 1f - Mathf.Exp(-5f * Time.deltaTime));
-            worldCamera.transform.LookAt(transform.position + Vector3.up * 1.3f);
+            worldCamera.transform.LookAt(target);
         }
 
         private void OnDestroy()
@@ -109,6 +160,7 @@ namespace YuanQi3D.World
                 !WorldBattleSession.Shared.Begin(eventId, SceneManager.GetActiveScene().name, PlayerPosition))
                 return false;
             loading = true;
+            SetCursorLocked(false);
             if (status != null)
                 status.text = "事件触发 · 正在进入战斗…";
             StartCoroutine(LoadBattle(eventId, battleScene));
@@ -133,6 +185,7 @@ namespace YuanQi3D.World
                 WorldBattleSession.Shared.Abort(eventId);
                 WorldBattleSession.Shared.TryTakeReturn(out _);
                 loading = false;
+                SetCursorLocked(true);
                 if (status != null)
                     status.text = "战斗场景加载失败，可重新进入事件点。";
                 yield break;

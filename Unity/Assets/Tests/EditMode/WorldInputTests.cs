@@ -1,6 +1,7 @@
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using YuanQi3D.World;
 
 namespace YuanQi3D.Tests
 {
@@ -20,6 +21,47 @@ namespace YuanQi3D.Tests
             Assert.That(move.bindings, Has.Some.Matches<InputBinding>(binding => binding.effectivePath == "<Gamepad>/leftStick"));
             Assert.That(move.bindings, Has.Some.Matches<InputBinding>(binding => binding.effectivePath == "<Keyboard>/w"));
             Assert.That(move.bindings, Has.Some.Matches<InputBinding>(binding => binding.effectivePath == "<Keyboard>/upArrow"));
+        }
+
+        [Test]
+        public void GameplayLookReadsMouseDelta()
+        {
+            InputActionAsset actions = Resources.Load<InputActionAsset>("YuanQiGameplay");
+            InputAction look = actions.FindAction("Gameplay/Look");
+            Assert.That(look, Is.Not.Null);
+            Assert.That(look.expectedControlType, Is.EqualTo("Vector2"));
+            Assert.That(look.bindings, Has.Some.Matches<InputBinding>(binding => binding.effectivePath == "<Mouse>/delta"));
+        }
+
+        [TestCase(0f, 0f, 1f, 0f, 0f, 1f)]
+        [TestCase(0f, 0f, -1f, 0f, 0f, -1f)]
+        [TestCase(0f, -1f, 0f, -1f, 0f, 0f)]
+        [TestCase(0f, 1f, 0f, 1f, 0f, 0f)]
+        [TestCase(90f, 0f, 1f, 1f, 0f, 0f)]
+        [TestCase(90f, 1f, 0f, 0f, 0f, -1f)]
+        public void WorldDirectionFollowsCameraYaw(float yaw, float horizontal, float vertical,
+            float expectedX, float expectedY, float expectedZ)
+        {
+            Vector3 result = WorldPrototypeController.WorldDirection(new Vector2(horizontal, vertical), yaw);
+            Assert.That(result.x, Is.EqualTo(expectedX).Within(0.001f));
+            Assert.That(result.y, Is.EqualTo(expectedY).Within(0.001f));
+            Assert.That(result.z, Is.EqualTo(expectedZ).Within(0.001f));
+        }
+
+        [Test]
+        public void OrbitAnglesClampPitchWithoutClampingYaw()
+        {
+            Vector2 angles = WorldPrototypeController.OrbitAngles(new Vector2(0f, 25f), new Vector2(600f, 900f));
+            Assert.That(angles.x, Is.GreaterThan(0f));
+            Assert.That(angles.y, Is.EqualTo(-25f).Within(0.001f));
+        }
+
+        [Test]
+        public void UpwardLookKeepsCameraAboveCharacterFeet()
+        {
+            Vector3 offset = WorldPrototypeController.CameraOffset(new Vector2(0f, -25f), 8f);
+            Assert.That(1.3f + offset.y, Is.GreaterThanOrEqualTo(0.2f - 0.001f));
+            Assert.That(offset.z, Is.LessThan(-2f));
         }
     }
 }

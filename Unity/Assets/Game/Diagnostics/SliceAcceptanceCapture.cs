@@ -2,6 +2,8 @@ using System;
 using System.Collections;
 using System.IO;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using YuanQi3D.Battle;
@@ -15,6 +17,8 @@ namespace YuanQi3D.Diagnostics
     {
         private string directory;
         private float deadline;
+        private Keyboard acceptanceKeyboard;
+        private bool walkForward;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Initialize()
@@ -34,6 +38,8 @@ namespace YuanQi3D.Diagnostics
 
         private void Update()
         {
+            if (walkForward && acceptanceKeyboard != null)
+                InputSystem.QueueStateEvent(acceptanceKeyboard, new KeyboardState(Key.W));
             if (Time.realtimeSinceStartup > deadline)
             {
                 Debug.LogError("Acceptance capture timed out.");
@@ -60,8 +66,27 @@ namespace YuanQi3D.Diagnostics
                 yield return new WaitForSecondsRealtime(.5f);
                 yield return Capture("world");
                 var player = FindFirstObjectByType<WorldPrototypeController>();
-                player.GetComponent<CharacterController>().Move(new Vector3(0, 0, 6));
+                var animator = player.GetComponentInChildren<Animator>();
+                Vector3 start = player.PlayerPosition;
+                acceptanceKeyboard = InputSystem.AddDevice<Keyboard>();
+                walkForward = true;
+                yield return new WaitForSecondsRealtime(.6f);
+                if (player.PlayerPosition.z - start.z < .8f ||
+                    animator.GetFloat("MoveSpeed") < .1f ||
+                    !animator.GetCurrentAnimatorStateInfo(0).IsName("Walk"))
+                    throw new InvalidOperationException($"World locomotion failed: start={start}, current={player.PlayerPosition}, animation={animator.GetCurrentAnimatorStateInfo(0).shortNameHash}, speed={animator.GetFloat("MoveSpeed")}");
+                yield return Capture("world-walk");
+                walkForward = false;
+                InputSystem.QueueStateEvent(acceptanceKeyboard, new KeyboardState());
+                yield return new WaitForSecondsRealtime(.3f);
+                if (animator.GetFloat("MoveSpeed") > .1f ||
+                    !animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"))
+                    throw new InvalidOperationException("World character did not return to Idle after stopping.");
+                walkForward = true;
                 yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "BattlePrototype");
+                walkForward = false;
+                InputSystem.RemoveDevice(acceptanceKeyboard);
+                acceptanceKeyboard = null;
             }
             yield return new WaitForSecondsRealtime(.5f);
             var battle = FindFirstObjectByType<BattlePrototypeController>();
@@ -84,9 +109,15 @@ namespace YuanQi3D.Diagnostics
             yield return Capture("world-return");
             if (!WorldBattleSession.Shared.IsCompleted(WorldPrototypeController.EventId))
                 throw new InvalidOperationException("Acceptance victory event was not completed.");
-            File.WriteAllText(Path.Combine(directory, "result.txt"), "PASS: world trigger, locked combat, complete playback, victory return\n");
+            File.WriteAllText(Path.Combine(directory, "result.txt"), "PASS: input-driven walk, idle, world trigger, locked combat, complete playback, victory return\n");
             Debug.Log("YHRS_ACCEPTANCE_PASS");
             Application.Quit(0);
+        }
+
+        private void OnDestroy()
+        {
+            if (acceptanceKeyboard != null)
+                InputSystem.RemoveDevice(acceptanceKeyboard);
         }
     }
 }
