@@ -1,5 +1,11 @@
 # 当前交接（2026-09-19）
 
+## 本轮修复：Windows 窗口最大化
+
+Unity Player 的 `resizableWindow` 原为 0，导致 Windows 程序窗口无法最大化。现已在 `Unity/ProjectSettings/ProjectSettings.asset` 中改为 1，并重新构建 `Builds/SingleGunSlice.exe`。`rtk proxy python Tools/Validation/validate.py build` 成功，构建记录位于 `Generated/Validation/20260919T142704967016Z/`。本轮尚未用人工点击新程序的最大化按钮进行视觉验收。
+
+本轮工作记录：`WorkLogs/2026-09-19-12-window-maximize.md`。
+
 ## 本轮修复：行走动画停止
 
 `ZeroV04Game.fbx` 的 `Walk` 原先导入为非循环片段，角色持续移动时动画停在第一轮末帧。现已在 `YuanQi3DSliceScaffold.EnsureZeroV04Visual` 的导入流程中确保 `Walk.loopTime` 为 true，并更新 FBX 的 `.meta`。世界移动速度驱动和战斗流程未改。
