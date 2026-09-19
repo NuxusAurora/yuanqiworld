@@ -7,8 +7,10 @@ namespace YuanQi3D.Battle
     public sealed class CombatantPresentation : MonoBehaviour
     {
         [SerializeField] private Material muzzleMaterial;
+        [SerializeField] private GameObject weaponPrefab;
         private Animator animator;
         private Transform muzzle;
+        private Transform mountedWeapon;
         private Renderer[] renderers;
         private Color[][] baseColors;
         private Material[][] ownedMaterials;
@@ -18,11 +20,17 @@ namespace YuanQi3D.Battle
 
         public Vector3 MuzzleWorldPosition => muzzle != null ? muzzle.position : transform.position + Vector3.up * 1.25f;
         public void ConfigureEffects(Material material) => muzzleMaterial = material;
+        public void ConfigureWeapon(GameObject prefab)
+        {
+            weaponPrefab = prefab;
+            if (Application.isPlaying && mountedWeapon == null)
+                MountWeapon();
+        }
 
         private void Awake()
         {
             animator = GetComponentInChildren<Animator>(true);
-            muzzle = FindChild(transform, "MuzzleAnchor");
+            MountWeapon();
             renderers = GetComponentsInChildren<Renderer>(true);
             baseColors = new Color[renderers.Length][];
             ownedMaterials = new Material[renderers.Length][];
@@ -36,9 +44,38 @@ namespace YuanQi3D.Battle
             }
         }
 
+        private void MountWeapon()
+        {
+            if (weaponPrefab == null)
+                return;
+            Transform socket = FindChild(transform, "WeaponSocket");
+            if (socket == null)
+                throw new System.InvalidOperationException($"{name} has no WeaponSocket for {weaponPrefab.name}.");
+            mountedWeapon = FindChild(socket, weaponPrefab.name);
+            if (mountedWeapon == null)
+            {
+                var instance = Instantiate(weaponPrefab, socket, false);
+                instance.name = weaponPrefab.name;
+                mountedWeapon = instance.transform;
+            }
+            mountedWeapon.localPosition = Vector3.zero;
+            mountedWeapon.localScale = Vector3.one;
+            mountedWeapon.rotation = transform.rotation;
+            muzzle = FindChild(mountedWeapon, "MuzzleAnchor");
+            if (muzzle == null)
+                throw new System.InvalidOperationException($"{weaponPrefab.name} has no MuzzleAnchor.");
+        }
+
         private void Start()
         {
             PlayState("Idle", 0f);
+        }
+
+        private void LateUpdate()
+        {
+            // The placeholder arm bone supplies hand position, but its FBX axis is not an aim direction.
+            if (mountedWeapon != null)
+                mountedWeapon.rotation = transform.rotation;
         }
 
         public void PlayCharge()

@@ -115,7 +115,6 @@ def _build_meshes(rig):
     skin = _material("Neutral mask", (0.50, 0.58, 0.55), roughness=0.62)
     visor = _material("YuanQi visor", (0.10, 0.92, 0.92), metallic=0.25, roughness=0.20)
     metal = _material("Rifle metal", (0.035, 0.045, 0.055), metallic=0.82, roughness=0.28)
-    energy = _material("Rifle energy", (1.0, 0.28, 0.05), metallic=0.10, roughness=0.18)
 
     body = _bevelled_cube("Body", (0.0, 0.0, 1.18), (0.34, 0.23, 0.43), teal, 0.14)
     _skin_to_bone(body, rig, "Spine")
@@ -138,28 +137,18 @@ def _build_meshes(rig):
         boot = _bevelled_cube(f"Boot.{side}", (x * 0.50, -0.08, 0.09), (0.19, 0.29, 0.11), metal, 0.05)
         _skin_to_bone(boot, rig, f"Leg.{side}")
 
-    rifle = _bevelled_cube("Rifle", (0.27, -0.55, 1.28), (0.10, 0.58, 0.09), metal, 0.045)
-    stock = _bevelled_cube("RifleStock", (0.27, 0.01, 1.22), (0.14, 0.24, 0.14), cloth, 0.06)
-    barrel = _bevelled_cube("RifleBarrel", (0.27, -1.08, 1.30), (0.055, 0.28, 0.055), metal, 0.025)
-    chamber = _low_poly_sphere("RifleChamber", (0.27, -0.52, 1.30), (0.15, 0.19, 0.15), energy)
-
-    for part in (rifle, stock, barrel, chamber):
-        world_matrix = part.matrix_world.copy()
-        part.parent = rig
-        part.parent_type = "BONE"
-        part.parent_bone = "Arm.R"
-        part.matrix_world = world_matrix
-
-    muzzle = bpy.data.objects.new("MuzzleAnchor", None)
-    bpy.context.collection.objects.link(muzzle)
-    muzzle.empty_display_type = "SPHERE"
-    muzzle.empty_display_size = 0.08
-    muzzle.location = (0.27, -1.38, 1.30)
-    world_matrix = muzzle.matrix_world.copy()
-    muzzle.parent = rig
-    muzzle.parent_type = "BONE"
-    muzzle.parent_bone = "Arm.R"
-    muzzle.matrix_world = world_matrix
+    socket = bpy.data.objects.new("WeaponSocket", None)
+    bpy.context.collection.objects.link(socket)
+    socket.empty_display_type = "ARROWS"
+    socket.empty_display_size = 0.1
+    socket.location = (0.27, -0.28, 1.20)
+    bpy.context.view_layer.update()
+    world_matrix = socket.matrix_world.copy()
+    socket.parent = rig
+    socket.parent_type = "BONE"
+    socket.parent_bone = "Arm.R"
+    socket.matrix_world = world_matrix
+    bpy.context.view_layer.update()
 
     return [obj for obj in bpy.context.scene.objects if obj.type in {"MESH", "ARMATURE", "EMPTY"}]
 

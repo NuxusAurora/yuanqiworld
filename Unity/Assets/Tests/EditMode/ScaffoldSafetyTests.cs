@@ -74,6 +74,36 @@ namespace YuanQi3D.Tests
         }
 
         [Test]
+        public void UpdatingWeaponPrefabPreservesCustomMaterialAssignment()
+        {
+            const string path = "Assets/Art/Weapons/SingleGunWeapon.prefab";
+            byte[] original = File.ReadAllBytes(path);
+            Material custom = AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/Event light.mat");
+            Assert.That(custom, Is.Not.Null);
+            try
+            {
+                GameObject contents = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    Renderer slide = contents.GetComponentsInChildren<Renderer>(true).Single(r => r.name == "Slide");
+                    slide.sharedMaterial = custom;
+                    PrefabUtility.SaveAsPrefabAsset(contents, path);
+                }
+                finally { PrefabUtility.UnloadPrefabContents(contents); }
+
+                Invoke("EnsureWeaponPrefab");
+                GameObject updated = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+                Assert.That(updated.GetComponentsInChildren<Renderer>(true).Single(r => r.name == "Slide").sharedMaterial,
+                    Is.SameAs(custom));
+            }
+            finally
+            {
+                File.WriteAllBytes(path, original);
+                AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceUpdate);
+            }
+        }
+
+        [Test]
         public void UpdatingFighterControllerPreservesGuidAndAdditionalStates()
         {
             const string path = "Assets/Art/Characters/SingleGunFighter.controller";

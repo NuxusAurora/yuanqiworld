@@ -64,8 +64,10 @@ namespace YuanQi3D.Editor
             RequireSavedScenes();
             EnsureFolder("Assets/Materials");
             EnsureFolder("Assets/Art/Characters");
+            EnsureFolder("Assets/Art/Weapons");
             EnsureFolder("Assets/Scenes");
             EnsureFighterController();
+            EnsureWeaponPrefab();
             // Existing scenes are production inputs, never disposable generator output.
             if (!File.Exists("Assets/Scenes/Bootstrap.unity")) CreateBootstrap();
             if (!File.Exists("Assets/Scenes/WorldPrototype.unity")) CreateWorld();
@@ -90,6 +92,7 @@ namespace YuanQi3D.Editor
             RequireSavedScenes();
             // Validate all dependencies before touching any scene.
             EnsureFighterController();
+            GameObject weapon = EnsureWeaponPrefab();
             BattleAudioLibrary audio = EnsureAudioLibrary();
             Material muzzle = MuzzleMaterial();
             Material shot = Mat("SingleGun projectile", new Color(1f, .72f, .22f));
@@ -116,10 +119,29 @@ namespace YuanQi3D.Editor
                         markerCollider.enabled = false;
                         EditorUtility.SetDirty(markerCollider);
                     }
+                    if (marker != null)
+                    {
+                        marker.transform.position = new Vector3(1.15f, 0.35f, 6f);
+                        marker.transform.localScale = Vector3.one * 0.35f;
+                        EditorUtility.SetDirty(marker.transform);
+                    }
+                    var eventVolume = roots.FirstOrDefault(r => r.name == "SingleGunWorldEvent");
+                    if (eventVolume != null && eventVolume.TryGetComponent<MeshRenderer>(out var eventRenderer))
+                    {
+                        eventRenderer.enabled = false;
+                        EditorUtility.SetDirty(eventRenderer);
+                    }
                     var actors = roots.SelectMany(r => r.GetComponentsInChildren<CombatantPresentation>(true)).ToArray();
                     foreach (var actor in actors)
                     {
                         actor.ConfigureEffects(muzzle);
+                        actor.ConfigureWeapon(weapon);
+                        var visual = actor.GetComponentInChildren<Animator>(true);
+                        if (visual != null)
+                        {
+                            visual.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                            EditorUtility.SetDirty(visual.transform);
+                        }
                         EditorUtility.SetDirty(actor);
                     }
                     var controller = roots.SelectMany(r => r.GetComponentsInChildren<BattlePrototypeController>(true)).SingleOrDefault();
@@ -209,9 +231,10 @@ namespace YuanQi3D.Editor
             body.center = Vector3.up * (body.height * .5f);
             player.AddComponent<WorldPrototypeController>();
             var eventObject = Primitive("SingleGunWorldEvent", PrimitiveType.Cube, new Vector3(0f, 0.75f, 6f), new Vector3(1.5f, 1.5f, 1.5f), Mat("Event amber", new Color(1f, 0.54f, 0.16f)));
+            eventObject.GetComponent<MeshRenderer>().enabled = false;
             eventObject.GetComponent<BoxCollider>().isTrigger = true;
             eventObject.AddComponent<WorldEventTrigger>();
-            Primitive("Event marker", PrimitiveType.Sphere, new Vector3(0f, 2.1f, 6f), Vector3.one * 0.65f, Mat("Event light", new Color(1f, 0.87f, 0.37f))).GetComponent<Collider>().enabled = false;
+            Primitive("Event marker", PrimitiveType.Sphere, new Vector3(1.15f, 0.35f, 6f), Vector3.one * 0.35f, Mat("Event light", new Color(1f, 0.87f, 0.37f))).GetComponent<Collider>().enabled = false;
             for (int i = -2; i <= 2; i++)
             {
                 if (i == 0) continue;
@@ -261,12 +284,15 @@ namespace YuanQi3D.Editor
             var visual = (GameObject)PrefabUtility.InstantiatePrefab(asset);
             visual.name = "SingleGunFighterVisual";
             visual.transform.SetParent(root.transform, false);
+            visual.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             Animator animator = visual.GetComponent<Animator>();
             if (animator == null)
                 animator = visual.AddComponent<Animator>();
             animator.runtimeAnimatorController = controller;
             TintFighter(visual, enemy);
-            root.AddComponent<CombatantPresentation>().ConfigureEffects(MuzzleMaterial());
+            var presentation = root.AddComponent<CombatantPresentation>();
+            presentation.ConfigureEffects(MuzzleMaterial());
+            presentation.ConfigureWeapon(EnsureWeaponPrefab());
             return root;
         }
 
@@ -275,18 +301,73 @@ namespace YuanQi3D.Editor
             Material armor = Mat(enemy ? "Enemy fighter armor" : "Player fighter armor", enemy ? new Color(0.72f, 0.20f, 0.10f) : new Color(0.05f, 0.50f, 0.52f));
             Material cloth = Mat(enemy ? "Enemy fighter cloth" : "Player fighter cloth", enemy ? new Color(0.17f, 0.045f, 0.035f) : new Color(0.025f, 0.085f, 0.11f));
             Material glow = Mat(enemy ? "Enemy energy amber" : "Player energy cyan", enemy ? new Color(1f, 0.34f, 0.05f) : new Color(0.12f, 1f, 0.94f));
-            Material metal = Mat("SingleGun dark metal", new Color(0.055f, 0.065f, 0.075f));
             foreach (Renderer renderer in visual.GetComponentsInChildren<Renderer>(true))
             {
-                if (renderer.name.Contains("Visor") || renderer.name.Contains("Chamber"))
+                if (renderer.name.Contains("Visor"))
                     renderer.sharedMaterial = glow;
-                else if (renderer.name.Contains("Rifle"))
-                    renderer.sharedMaterial = metal;
                 else if (renderer.name.Contains("Body") || renderer.name.Contains("Shoulder"))
                     renderer.sharedMaterial = armor;
                 else
                     renderer.sharedMaterial = cloth;
             }
+        }
+
+        private static GameObject EnsureWeaponPrefab()
+        {
+            const string modelPath = "Assets/Art/Weapons/SingleGun.fbx";
+            const string prefabPath = "Assets/Art/Weapons/SingleGunWeapon.prefab";
+            GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (model == null)
+                throw new System.InvalidOperationException($"Generate {modelPath} before configuring scenes.");
+            EnsureFolder("Assets/Art/Weapons");
+            bool obsoleteRifleOverrides = existing != null && AssetDatabase.GetDependencies(prefabPath).Any(path =>
+                path.Contains("SingleGun brushed steel") || path.Contains("SingleGun yuanqi core") || path.Contains("SingleGun grip"));
+            GameObject root = existing == null ? new GameObject("SingleGunWeapon") : PrefabUtility.LoadPrefabContents(prefabPath);
+            try
+            {
+                if (existing == null || obsoleteRifleOverrides)
+                {
+                    foreach (Transform child in root.transform.Cast<Transform>().ToArray())
+                        Object.DestroyImmediate(child.gameObject);
+                    var visual = (GameObject)PrefabUtility.InstantiatePrefab(model);
+                    visual.transform.SetParent(root.transform, false);
+                }
+                Material dark = GunMat("1911 blued steel", new Color(0.055f, 0.065f, 0.075f), 0.72f, 0.68f);
+                Material steel = GunMat("1911 satin steel", new Color(0.23f, 0.25f, 0.27f), 0.78f, 0.72f);
+                Material walnut = GunMat("1911 walnut", new Color(0.12f, 0.055f, 0.028f), 0f, 0.32f);
+                Material inset = GunMat("1911 recessed details", new Color(0.012f, 0.016f, 0.020f), 0.35f, 0.45f);
+                foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    string part = renderer.name;
+                    Material material = part.Contains("GripLeft") || part.Contains("GripRight") ? walnut
+                        : part.Contains("Port") || part.Contains("Serration") || part.Contains("Mouth") || part == "Trigger" ? inset
+                        : part.Contains("Frame") || part.Contains("Hammer") || part.Contains("Sight") || part.Contains("Base") || part.Contains("Safety") || part.Contains("Stop") || part.Contains("Screw") ? steel
+                        : dark;
+                    Material current = renderer.sharedMaterial;
+                    if (existing == null || obsoleteRifleOverrides || current == null || current.shader == null ||
+                        !current.shader.name.StartsWith("Universal Render Pipeline/"))
+                        renderer.sharedMaterial = material;
+                }
+                return PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            }
+            finally
+            {
+                if (existing == null) Object.DestroyImmediate(root);
+                else PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static Material GunMat(string name, Color color, float metallic, float smoothness)
+        {
+            string path = $"Assets/Materials/{name}.mat";
+            Material existing = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (existing != null) return existing;
+            Material material = Mat(name, color);
+            material.SetFloat("_Metallic", metallic);
+            material.SetFloat("_Smoothness", smoothness);
+            EditorUtility.SetDirty(material);
+            return material;
         }
 
         private static RuntimeAnimatorController EnsureFighterController()

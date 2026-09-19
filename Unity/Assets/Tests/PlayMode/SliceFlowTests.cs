@@ -91,6 +91,76 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator EachCombatantMountsAnIndependentSharedGunAndUsesItsMuzzle()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+
+            Mesh sharedMesh = null;
+            Transform previousGun = null;
+            foreach (string name in new[] { "PlayerCombatant", "EnemyCombatant" })
+            {
+                GameObject combatant = GameObject.Find(name);
+                Transform socket = FindChild(combatant.transform, "WeaponSocket");
+                Assert.That(socket, Is.Not.Null, name);
+                Transform gun = FindChild(socket, "SingleGunWeapon");
+                Assert.That(gun, Is.Not.Null, name);
+                Assert.That(gun, Is.Not.SameAs(previousGun));
+                Transform muzzle = FindChild(gun, "MuzzleAnchor");
+                Assert.That(muzzle, Is.Not.Null, name);
+                Assert.That(muzzle.position.y, Is.GreaterThan(0.8f),
+                    $"The holstered pistol is too low; socket={socket.position}, muzzle={muzzle.position}.");
+                Transform grip = FindChild(gun, "GripAnchor");
+                Assert.That(grip, Is.Not.Null, name);
+                Assert.That(Vector3.Distance(combatant.GetComponent<CombatantPresentation>().MuzzleWorldPosition,
+                    muzzle.position), Is.LessThan(0.001f), name);
+                GameObject target = GameObject.Find(name == "PlayerCombatant" ? "EnemyCombatant" : "PlayerCombatant");
+                Vector3 barrel = muzzle.position - grip.position;
+                Vector3 towardTarget = target.transform.position - combatant.transform.position;
+                barrel.y = towardTarget.y = 0f;
+                Assert.That(Vector3.Dot(barrel.normalized, towardTarget.normalized), Is.GreaterThan(0.7f),
+                    $"{name} gun points away from its opponent; barrel={barrel.normalized}, barrelLocal={gun.InverseTransformDirection(muzzle.position - grip.position)}, target={towardTarget.normalized}, actorForward={combatant.transform.forward}, socketForward={socket.forward}, gunForward={gun.forward}");
+                Mesh mesh = gun.GetComponentInChildren<MeshFilter>().sharedMesh;
+                if (sharedMesh != null) Assert.That(mesh, Is.SameAs(sharedMesh));
+                sharedMesh = mesh;
+                previousGun = gun;
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator BattleCombatantsFaceOneAnother()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            GameObject player = GameObject.Find("PlayerCombatant");
+            GameObject enemy = GameObject.Find("EnemyCombatant");
+            foreach (var pair in new[] { (actor: player, target: enemy), (actor: enemy, target: player) })
+            {
+                Renderer head = System.Array.Find(pair.actor.GetComponentsInChildren<Renderer>(true), r => r.name == "Head");
+                Renderer visor = System.Array.Find(pair.actor.GetComponentsInChildren<Renderer>(true), r => r.name == "Visor");
+                Assert.That(head, Is.Not.Null);
+                Assert.That(visor, Is.Not.Null);
+                Vector3 face = visor.bounds.center - head.bounds.center;
+                face.y = 0f;
+                Vector3 targetDirection = pair.target.transform.position - pair.actor.transform.position;
+                targetDirection.y = 0f;
+                Assert.That(Vector3.Dot(face.normalized, targetDirection.normalized), Is.GreaterThan(0.8f), pair.actor.name);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator WorldEventVolumeIsNotAnOpaqueReturnObstacle()
+        {
+            yield return SceneManager.LoadSceneAsync("WorldPrototype");
+            GameObject volume = GameObject.Find("SingleGunWorldEvent");
+            Assert.That(volume, Is.Not.Null);
+            Assert.That(volume.GetComponent<Collider>().isTrigger, Is.True);
+            Assert.That(volume.GetComponent<MeshRenderer>().enabled, Is.False);
+            Transform marker = GameObject.Find("Event marker").transform;
+            Assert.That(Vector3.Distance(marker.position, volume.transform.position), Is.GreaterThan(1f));
+        }
+
+        [UnityTest]
         public IEnumerator SingleGunResolutionSpawnsMuzzleParticle()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");
@@ -105,6 +175,12 @@ namespace YuanQi3D.Tests
 
             GameObject muzzle = GameObject.Find("SingleGun muzzle flash");
             Assert.That(muzzle, Is.Not.Null);
+            var actor = GameObject.Find("PlayerCombatant");
+            Transform weaponMuzzle = FindChild(FindChild(actor.transform, "SingleGunWeapon"), "MuzzleAnchor");
+            Assert.That(muzzle.transform.position.y, Is.GreaterThan(0.8f),
+                $"The flash should appear above the floor; flash={muzzle.transform.position}, gun={weaponMuzzle.position}.");
+            Assert.That(muzzle.transform.position.x, Is.GreaterThan(actor.transform.position.x - 0.2f),
+                $"Flash is behind the shooter; flash={muzzle.transform.position}, gun={weaponMuzzle.position}.");
             Assert.That(muzzle.GetComponent<ParticleSystem>(), Is.Not.Null);
             Assert.That(muzzle.GetComponent<Light>(), Is.Not.Null);
             Assert.That(muzzle.GetComponent<ParticleSystemRenderer>().renderMode, Is.EqualTo(ParticleSystemRenderMode.Stretch));
@@ -244,6 +320,13 @@ namespace YuanQi3D.Tests
             while (SceneManager.GetActiveScene().name != name && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(name), "Scene loading timed out.");
             yield return null;
+        }
+
+        private static Transform FindChild(Transform root, string name)
+        {
+            foreach (Transform child in root.GetComponentsInChildren<Transform>(true))
+                if (child.name == name) return child;
+            return null;
         }
     }
 }

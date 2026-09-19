@@ -24,5 +24,27 @@ namespace YuanQi3D.Tests
                 Assert.That(clipNames.Any(name => name.EndsWith(required)), Is.True, $"Missing clip {required}; imported: {string.Join(", ", clipNames)}");
         }
 
+        [Test]
+        public void GunImportsAsSeparateModelWithGripAndMuzzle()
+        {
+            GameObject fighter = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/SingleGunFighter.fbx");
+            GameObject gun = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Weapons/SingleGun.fbx");
+            GameObject prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Weapons/SingleGunWeapon.prefab");
+
+            Assert.That(gun, Is.Not.Null);
+            Assert.That(prefab, Is.Not.Null);
+            Assert.That(fighter.GetComponentsInChildren<Transform>(true).Any(t => t.name == "WeaponSocket"), Is.True);
+            Assert.That(fighter.GetComponentsInChildren<Renderer>(true).Any(r => r.name.StartsWith("Rifle")), Is.False);
+            Assert.That(gun.GetComponentsInChildren<Transform>(true).Any(t => t.name == "GripAnchor"), Is.True);
+            Assert.That(gun.GetComponentsInChildren<Transform>(true).Any(t => t.name == "MuzzleAnchor"), Is.True);
+            Assert.That(prefab.GetComponentsInChildren<MeshRenderer>(true).Length, Is.GreaterThan(5));
+            Assert.That(prefab.GetComponentsInChildren<MeshRenderer>(true).All(r =>
+                r.sharedMaterial != null && r.sharedMaterial.shader.name == "Universal Render Pipeline/Lit"), Is.True);
+            string[] dependencies = AssetDatabase.GetDependencies("Assets/Art/Weapons/SingleGunWeapon.prefab");
+            Assert.That(dependencies.Any(path => path.Contains("SingleGun brushed steel") ||
+                path.Contains("SingleGun yuanqi core") || path.Contains("SingleGun grip")), Is.False,
+                "The 1911 prefab must not retain obsolete rifle material overrides.");
+        }
+
     }
 }

@@ -622,6 +622,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: YuanQi3D.Slice::YuanQi3D.Battle.CombatantPresentation
   muzzleMaterial: {fileID: 2100000, guid: 0d98d88e7a9557446a0d535327346ab0, type: 2}
+  weaponPrefab: {fileID: 4681142268588087660, guid: f6792c4ff114eed44835f6d4ee142809, type: 3}
 --- !u!4 &694610570
 Transform:
   m_ObjectHideFlags: 0
@@ -841,8 +842,8 @@ Transform:
   m_GameObject: {fileID: 1689896968}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 0, y: 2.1, z: 6}
-  m_LocalScale: {x: 0.65, y: 0.65, z: 0.65}
+  m_LocalPosition: {x: 1.15, y: 0.35, z: 6}
+  m_LocalScale: {x: 0.35, y: 0.35, z: 0.35}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
@@ -1002,7 +1003,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1831005810}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -1223,7 +1224,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 178c1d50f10a09a44b8abcb9202cbcc8, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 1
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 178c1d50f10a09a44b8abcb9202cbcc8, type: 3}
       propertyPath: m_LocalRotation.x
@@ -1231,7 +1232,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 178c1d50f10a09a44b8abcb9202cbcc8, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 0
+      value: 0.7071068
       objectReference: {fileID: 0}
     - target: {fileID: -8679921383154817045, guid: 178c1d50f10a09a44b8abcb9202cbcc8, type: 3}
       propertyPath: m_LocalRotation.z
