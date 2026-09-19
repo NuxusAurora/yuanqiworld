@@ -1,0 +1,44 @@
+"""The accepted v04 sculpt must survive conversion to an animated game model."""
+
+import importlib
+import sys
+import tempfile
+from pathlib import Path
+
+import bpy
+
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+
+
+def main():
+    builder = importlib.import_module("build_zero_v04_game_character")
+    with tempfile.TemporaryDirectory() as directory:
+        blend = Path(directory) / "ZeroV04Game.blend"
+        fbx = Path(directory) / "ZeroV04Game.fbx"
+        builder.build_assets(blend, fbx)
+
+        meshes = {obj.name for obj in bpy.context.scene.objects if obj.type == "MESH"}
+        assert {"Z03_Head_Facial_Loops", "Z03_Open_Front_Cape", "Z02_Tailored_Jacket"} <= meshes
+        assert "Body" not in meshes and "Visor" not in meshes
+        assert len(meshes) >= 150, len(meshes)
+        assert {"Idle", "Charge", "Fire", "Hit", "Defeat"} <= set(bpy.data.actions.keys())
+        socket = bpy.data.objects.get("WeaponSocket")
+        assert socket is not None and socket.parent_bone == "Arm.R"
+        assert 0.8 < socket.matrix_world.translation.z < 1.5
+        assert blend.is_file() and fbx.is_file() and fbx.stat().st_size > 100_000
+
+        bpy.ops.object.select_all(action="SELECT")
+        bpy.ops.object.delete(use_global=False)
+        bpy.ops.import_scene.fbx(filepath=str(fbx), use_anim=False)
+        imported = bpy.data.objects.get("WeaponSocket")
+        assert imported is not None and 0.8 < imported.matrix_world.translation.z < 1.5
+        assert bpy.data.objects.get("Z03_Head_Facial_Loops") is not None
+
+    print("ZERO_V04_GAME_CHARACTER_TEST_PASS")
+
+
+if __name__ == "__main__":
+    main()

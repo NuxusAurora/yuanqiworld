@@ -67,6 +67,7 @@ namespace YuanQi3D.Editor
             EnsureFolder("Assets/Art/Weapons");
             EnsureFolder("Assets/Scenes");
             EnsureFighterController();
+            EnsureZeroV04Visual();
             EnsureWeaponPrefab();
             // Existing scenes are production inputs, never disposable generator output.
             if (!File.Exists("Assets/Scenes/Bootstrap.unity")) CreateBootstrap();
@@ -92,6 +93,7 @@ namespace YuanQi3D.Editor
             RequireSavedScenes();
             // Validate all dependencies before touching any scene.
             EnsureFighterController();
+            GameObject zeroVisual = EnsureZeroV04Visual();
             GameObject weapon = EnsureWeaponPrefab();
             BattleAudioLibrary audio = EnsureAudioLibrary();
             Material muzzle = MuzzleMaterial();
@@ -104,6 +106,8 @@ namespace YuanQi3D.Editor
                 try
                 {
                     var roots = scene.GetRootGameObjects();
+                    foreach (var root in roots.Where(r => r.name == "WorldPlayer" || r.name == "PlayerCombatant"))
+                        ReplacePlayerVisual(root, zeroVisual, scene);
                     foreach (var world in roots.SelectMany(r => r.GetComponentsInChildren<WorldPrototypeController>(true)))
                     {
                         var body = world.GetComponent<CharacterController>();
@@ -139,7 +143,8 @@ namespace YuanQi3D.Editor
                         var visual = actor.GetComponentInChildren<Animator>(true);
                         if (visual != null)
                         {
-                            visual.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+                            visual.transform.localRotation = actor.name == "PlayerCombatant" || actor.name == "WorldPlayer"
+                                ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
                             EditorUtility.SetDirty(visual.transform);
                         }
                         EditorUtility.SetDirty(actor);
@@ -274,26 +279,104 @@ namespace YuanQi3D.Editor
 
         private static GameObject Fighter(string name, Vector3 position, Quaternion rotation, bool enemy)
         {
-            GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/SingleGunFighter.fbx");
-            RuntimeAnimatorController controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Art/Characters/SingleGunFighter.controller");
+            GameObject asset = enemy
+                ? AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/SingleGunFighter.fbx")
+                : EnsureZeroV04Visual();
+            RuntimeAnimatorController controller = enemy
+                ? AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Art/Characters/SingleGunFighter.controller")
+                : AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Art/Characters/ZeroV04Game.controller");
             if (asset == null || controller == null)
-                throw new System.InvalidOperationException("SingleGun fighter FBX and Animator Controller must be generated before scene scaffolding.");
+                throw new System.InvalidOperationException("Character FBX and Animator Controller must be generated before scene scaffolding.");
 
             var root = new GameObject(name);
             root.transform.SetPositionAndRotation(position, rotation);
             var visual = (GameObject)PrefabUtility.InstantiatePrefab(asset);
-            visual.name = "SingleGunFighterVisual";
+            visual.name = enemy ? "SingleGunFighterVisual" : "ZeroV04Visual";
             visual.transform.SetParent(root.transform, false);
             visual.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
             Animator animator = visual.GetComponent<Animator>();
             if (animator == null)
                 animator = visual.AddComponent<Animator>();
             animator.runtimeAnimatorController = controller;
-            TintFighter(visual, enemy);
+            if (enemy) TintFighter(visual, true);
             var presentation = root.AddComponent<CombatantPresentation>();
             presentation.ConfigureEffects(MuzzleMaterial());
             presentation.ConfigureWeapon(EnsureWeaponPrefab());
             return root;
+        }
+
+        private static void ReplacePlayerVisual(GameObject actor, GameObject prefab, Scene scene)
+        {
+            Transform existing = actor.transform.Cast<Transform>()
+                .FirstOrDefault(child => child.GetComponentInChildren<Animator>(true) != null);
+            if (existing != null && existing.name == "ZeroV04Visual") return;
+            Vector3 position = existing != null ? existing.localPosition : Vector3.zero;
+            Vector3 scale = existing != null ? existing.localScale : Vector3.one;
+            if (existing != null) Object.DestroyImmediate(existing.gameObject);
+            var visual = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+            visual.name = "ZeroV04Visual";
+            visual.transform.SetParent(actor.transform, false);
+            visual.transform.localPosition = position;
+            visual.transform.localRotation = Quaternion.Euler(0f, 90f, 0f);
+            visual.transform.localScale = scale;
+            EditorUtility.SetDirty(actor);
+        }
+
+        private static GameObject EnsureZeroV04Visual()
+        {
+            const string modelPath = "Assets/Art/Characters/ZeroV04Game.fbx";
+            const string prefabPath = "Assets/Art/Characters/ZeroV04Visual.prefab";
+            GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(modelPath);
+            if (model == null) throw new System.InvalidOperationException($"Generate {modelPath} before configuring scenes.");
+            RuntimeAnimatorController controller = EnsureController(modelPath,
+                "Assets/Art/Characters/ZeroV04Game.controller");
+            GameObject existing = AssetDatabase.LoadAssetAtPath<GameObject>(prefabPath);
+            GameObject root = existing == null ? new GameObject("ZeroV04Visual") : PrefabUtility.LoadPrefabContents(prefabPath);
+            try
+            {
+                if (existing == null)
+                {
+                    var modelInstance = (GameObject)PrefabUtility.InstantiatePrefab(model);
+                    modelInstance.transform.SetParent(root.transform, false);
+                }
+                Animator animator = root.GetComponentInChildren<Animator>(true);
+                if (animator == null) animator = root.transform.GetChild(0).gameObject.AddComponent<Animator>();
+                animator.runtimeAnimatorController = controller;
+                foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
+                {
+                    Material[] materials = renderer.sharedMaterials;
+                    for (int i = 0; i < materials.Length; i++)
+                    {
+                        Material source = materials[i];
+                        if (source == null) throw new System.InvalidOperationException($"{renderer.name} has no imported material.");
+                        if (existing == null || source.shader == null ||
+                            !source.shader.name.StartsWith("Universal Render Pipeline/"))
+                            materials[i] = ZeroMaterial(source);
+                    }
+                    renderer.sharedMaterials = materials;
+                }
+                return PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
+            }
+            finally
+            {
+                if (existing == null) Object.DestroyImmediate(root);
+                else PrefabUtility.UnloadPrefabContents(root);
+            }
+        }
+
+        private static Material ZeroMaterial(Material source)
+        {
+            EnsureFolder("Assets/Materials/ZeroV04");
+            string path = $"Assets/Materials/ZeroV04/{source.name}.mat";
+            Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+            Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+            if (shader == null) throw new System.InvalidOperationException("URP Lit shader is missing.");
+            material = new Material(shader) { name = source.name, color = source.color };
+            material.SetColor("_BaseColor", source.color);
+            material.SetFloat("_Smoothness", source.name.Contains("Leather") ? 0.38f : 0.2f);
+            AssetDatabase.CreateAsset(material, path);
+            return material;
         }
 
         private static void TintFighter(GameObject visual, bool enemy)
@@ -372,8 +455,12 @@ namespace YuanQi3D.Editor
 
         private static RuntimeAnimatorController EnsureFighterController()
         {
-            const string modelPath = "Assets/Art/Characters/SingleGunFighter.fbx";
-            const string controllerPath = "Assets/Art/Characters/SingleGunFighter.controller";
+            return EnsureController("Assets/Art/Characters/SingleGunFighter.fbx",
+                "Assets/Art/Characters/SingleGunFighter.controller");
+        }
+
+        private static RuntimeAnimatorController EnsureController(string modelPath, string controllerPath)
+        {
             AnimationClip[] clips = AssetDatabase.LoadAllAssetsAtPath(modelPath)
                 .OfType<AnimationClip>()
                 .Where(clip => !clip.name.StartsWith("__preview__"))

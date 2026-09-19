@@ -2,36 +2,26 @@
 
 ## 本轮完成
 
-本轮按用户指定，以现实 1911 手枪为外形原型制作独立武器，并将前段套筒和枪管稍加长。`Blender/Weapons/SingleGun.blend`、预览图、Unity FBX 与 `SingleGunWeapon.prefab` 已生成；角色原型 FBX 不再内嵌枪网格，只提供右臂 `WeaponSocket`。两个战斗角色从同一 Prefab 分别实例化武器，枪口特效与弹道起点读取武器自己的 `MuzzleAnchor`。
+已将阶段采用的 `Blender/Characters/ZeroReferenceSculpt_v04.blend` 主角造型接入游戏，替换世界场景和玩家战斗角色原有的 `SingleGunFighter` 小型原型模型。原 v04 雕塑保持不变；新建 `ZeroV04Game.blend`、Unity FBX、`ZeroV04Visual.prefab`、Animator Controller 和 12 种 URP 材质。敌人继续使用原型角色，原 1911 手枪 Prefab 在 v04 的右臂 `WeaponSocket` 下复用，既有战斗规则和四个音源未更改。
 
-本轮还修正了原型角色前向、挂点因 Blender 变换未刷新而跌落到地面的导出问题，以及返回点不透明方块遮挡。旧的工程重构成果见 `WorkLogs/2026-09-19-05-engineering-refactor.md`。`SliceBattle` 核心规则、四个原始 MP3、v04 模型均未改动。
+当前 v04 是可玩的基础分件绑定：保留原造型的 162 个网格，用刚性分件权重带动现有 Idle / Charge / Fire / Hit / Defeat 动作。尚未完成细致权重、UV、手指握持和披风动画。实际远镜头下角色细节仍小，持枪姿态与枪口粒子亮度有后续美术空间，不标记为最终美术验收。
 
 ## 工程与验证
 
 - 唯一 Unity 入口：`Unity/`，Editor 6000.6.0f1。
-- 命令：`rtk proxy python Tools/Validation/validate.py test`、`build`；说明：`Tools/Validation/README.md`。Blender 角色与武器生成测试均输出 `*_TEST_PASS`，角色测试包含 FBX 往返导入的挂点高度检查。
-- 本轮最终 Python 套件通过、EditMode 24/24、PlayMode 16/16；Windows 主 Player 构建成功。新增测试确认重复配置时保留武器 Prefab 的自定义 URP 材质。
-- 测试日志/XML 与构建日志：`Generated/Validation/20260919T124641208277Z/`。
-- 当前产物：`Builds/SingleGunSlice.exe`；源码摘要回执：`Builds/build-receipt.json`。旧 Preview Player 本轮未重建。
-- 实际 Player 完整流程退出 0、`YHRS_ACCEPTANCE_PASS`，六张截图与日志：`Generated/Acceptance/1911-longslide-20260919-04/`。画面复查确认双方正面相对、枪口特效回到持枪高度、返回点不再遮挡角色。战斗镜头下手枪细节较小，枪口粒子仍偏亮；独立模型预览见 `Blender/Weapons/SingleGun-preview.png`。本轮未重新录制系统音频。
+- v04 转换脚本与 FBX 往返测试：`Tools/BlenderAutomation/build_zero_v04_game_character.py`、`test_zero_v04_game_character.py`，输出 `ZERO_V04_GAME_CHARACTER_TEST_PASS`。
+- `rtk proxy python Tools/Validation/validate.py all`：配置成功、EditMode 25/25、PlayMode 16/16、Windows Player 构建成功。日志/XML：`Generated/Validation/20260919T131056836640Z/`。
+- 最新 Player：`Builds/SingleGunSlice.exe`，回执：`Builds/build-receipt.json`。实际可见窗口 Player 退出 0，`result.txt` 为 PASS，六张截图：`Generated/Acceptance/zero-v04-20260919-02/`；已检查战斗初始截图，主角与敌人相向、武器在手臂高度。此前同一接入版本的世界、开枪、结算截图也已查看：`Generated/Acceptance/zero-v04-20260919-01/`。
+- Unity FBX 导入报告少数头发束面自交并丢弃；当前截图未见明显缺口，后续拓扑整理时应检查这些面。未重新录制系统音频；四个音源与之前相同。
 
 ## 下一步
 
-1. 保留阶段采用的 `Blender/Characters/ZeroReferenceSculpt_v04.blend` 造型，继续绑定前网格整理、UV/材质、骨架蒙皮、持枪动作和 Unity 接入；为 v04 提供 `WeaponSocket`，复用现有 1911 Prefab，并在游戏镜头下重新检查握持与枪口特效。
-2. 视听美术打磨：战斗镜头中的手枪辨识度、枪口粒子亮度和持枪姿态仍需实际画面复查；本轮没有把它们标记为最终美术通过。
-3. 更多事件/技能加入前再完善配置；UI 预制体和随包字体按扩展需求推进，无需重写纯战斗核心。
+1. 在 `Blender/Characters/ZeroV04Game.blend` 或其生成流程中整理网格与头发束自交面，完成更细的权重、UV/贴图、右手握枪和披风动作；保持 `ZeroReferenceSculpt_v04.blend` 原基线不变。
+2. 用实际 Player 镜头复查主角辨识度和 1911 枪体握持，按需要调整战斗镜头和枪口粒子亮度，再做视听审美验收。
+3. 原型场景、敌人和程序化 HUD 的后续制作仍按首个纵向切片推进，不改已确认的 `SliceBattle` 结算规则。
 
-## Git 与工作区
+## Git 与恢复资料
 
-- Git 仓库根目录是 `YuanQi_3D/`，上一级工作区不是 Git 仓库。当前分支 `refactor/engineering-review-20260919`；此前积压内容的提交见 `WorkLogs/2026-09-19-06-git-commit-workflow.md`，不应算作本轮生成。
-- 项目 `AGENTS.md` 现要求：任务验证后更新交接和独立 WorkLog，检查暂存内容，并在当前分支创建本地提交。`.gitattributes` 使 CRLF Markdown 和 Unity 自动生成的空字段不再误触发空白检查。
-- 当前仓库没有配置远端；本地提交不会自动上传。工作区入口的 `../AGENTS.md` 也写明了正确仓库路径，但该文件位于仓库之外，不包含在本仓库提交中。
-
-## 恢复资料
-
-- 重构前快照：`Generated/Temp/refactor-2026-09-19/before.zip`，同目录有 SHA256 清单与 Git 状态。
-- 根目录误建的 25 个 Unity 配置原样保存在 `Generated/LocalArchives/root-unity-project-20260919/`，已逐项校验。
-- 旧工程 `D:\Code\codex\codex-work\元气` 只读。
-- 原累计交接：`WorkLogs/History/HANDOFF-through-2026-09-19-review.md`；旧状态：`WorkLogs/History/CURRENT_STATE-before-2026-09-19-refactor.md`。
-
-独立 1911 武器详细结果：`WorkLogs/2026-09-19-07-1911-reusable-weapon.md`；工程重构：`WorkLogs/2026-09-19-05-engineering-refactor.md`。当前游戏事实：`Design/CURRENT_STATE.md`。下次仍先读 AGENTS、此文件和最新 WorkLog，再输出 Effective Rules。
+- Git 仓库根目录是 `YuanQi_3D/`；当前工作分支 `refactor/engineering-review-20260919`，无远端。旧项目 `D:\Code\codex\codex-work\元气` 只读。
+- 本轮独立记录：`WorkLogs/2026-09-19-08-zero-v04-game-integration.md`；先前 1911 武器工作：`WorkLogs/2026-09-19-07-1911-reusable-weapon.md`。当前游戏事实：`Design/CURRENT_STATE.md`。
+- 重构前快照：`Generated/Temp/refactor-2026-09-19/before.zip`；历史累计交接：`WorkLogs/History/HANDOFF-through-2026-09-19-review.md`。
