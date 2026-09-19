@@ -1,0 +1,7 @@
+{
+  "name": "YuanQi3D.Editor",
+  "rootNamespace": "YuanQi3D.Editor",
+  "references": ["YuanQi3D.Slice"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": true
+}

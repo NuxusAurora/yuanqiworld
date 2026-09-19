@@ -30,8 +30,14 @@ namespace YuanQi3D.World
         private Vector3 worldPosition;
         private BattleReturnResult result;
 
-        public static WorldBattleSession Shared { get; } = new WorldBattleSession();
+        public static WorldBattleSession Shared { get; private set; } = new WorldBattleSession();
+        public static void StartNewGame() => Shared = new WorldBattleSession();
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetOnApplicationStart() => StartNewGame();
+
         public string ActiveEventId => activeEventId;
+        public string ReturnSceneName => worldSceneName;
         public bool IsCompleted(string eventId) => completedEvents.Contains(eventId);
 
         public bool Begin(string eventId, string sceneName, Vector3 position)
@@ -49,7 +55,7 @@ namespace YuanQi3D.World
 
         public bool Complete(string eventId, BattleReturnResult outcome)
         {
-            if (activeEventId != eventId || result != BattleReturnResult.None ||
+            if (activeEventId == null || activeEventId != eventId || result != BattleReturnResult.None ||
                 (outcome != BattleReturnResult.Victory && outcome != BattleReturnResult.Defeat))
                 return false;
             result = outcome;
@@ -60,7 +66,7 @@ namespace YuanQi3D.World
 
         public bool Abort(string eventId)
         {
-            if (activeEventId != eventId || result != BattleReturnResult.None)
+            if (activeEventId == null || activeEventId != eventId || result != BattleReturnResult.None)
                 return false;
             result = BattleReturnResult.Aborted;
             return true;

@@ -1,6 +1,11 @@
+using System.Linq;
+using System.IO;
 using UnityEditor;
+using UnityEditor.Animations;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.Rendering;
 using YuanQi3D.Battle;
 using YuanQi3D.Bootstrap;
 using YuanQi3D.World;
@@ -11,7 +16,7 @@ namespace YuanQi3D.Editor
     {
         public static void BuildPlayer()
         {
-            string output = System.IO.Path.GetFullPath("../Builds/SingleGunSlice.exe");
+            string output = Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds/SingleGunSlice.exe"));
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(output));
             var options = new BuildPlayerOptions
             {
@@ -33,7 +38,7 @@ namespace YuanQi3D.Editor
 
         public static void BuildBattlePreviewPlayer()
         {
-            string output = System.IO.Path.GetFullPath("../Builds/Preview/SingleGunBattlePreview.exe");
+            string output = Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds/Preview/SingleGunBattlePreview.exe"));
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(output));
             var options = new BuildPlayerOptions
             {
@@ -53,21 +58,135 @@ namespace YuanQi3D.Editor
             Debug.Log($"YHRS_BATTLE_PREVIEW_READY: {output}");
         }
 
-        [MenuItem("YuanQi3D/Build SingleGun Slice Scenes")]
+        [MenuItem("YuanQi3D/Create Missing Slice Scenes")]
         public static void Build()
         {
+            RequireSavedScenes();
             EnsureFolder("Assets/Materials");
-            CreateBootstrap();
-            CreateWorld();
-            CreateBattle();
-            EditorBuildSettings.scenes = new[]
+            EnsureFolder("Assets/Art/Characters");
+            EnsureFolder("Assets/Scenes");
+            EnsureFighterController();
+            // Existing scenes are production inputs, never disposable generator output.
+            if (!File.Exists("Assets/Scenes/Bootstrap.unity")) CreateBootstrap();
+            if (!File.Exists("Assets/Scenes/WorldPrototype.unity")) CreateWorld();
+            if (!File.Exists("Assets/Scenes/BattlePrototype.unity")) CreateBattle();
+            string[] required = { "Bootstrap", "WorldPrototype", "BattlePrototype" };
+            var scenes = EditorBuildSettings.scenes.ToList();
+            foreach (string name in required)
             {
-                new EditorBuildSettingsScene("Assets/Scenes/Bootstrap.unity", true),
-                new EditorBuildSettingsScene("Assets/Scenes/WorldPrototype.unity", true),
-                new EditorBuildSettingsScene("Assets/Scenes/BattlePrototype.unity", true)
-            };
+                string path = $"Assets/Scenes/{name}.unity";
+                var existing = scenes.FirstOrDefault(s => s.path == path);
+                if (existing == null) scenes.Add(new EditorBuildSettingsScene(path, true));
+                else existing.enabled = true;
+            }
+            EditorBuildSettings.scenes = scenes.ToArray();
             AssetDatabase.SaveAssets();
             Debug.Log("YHRS_SLICE_SCENES_READY");
+        }
+
+        [MenuItem("YuanQi3D/Configure Existing Slice Presentation")]
+        public static void ConfigureExistingScenes()
+        {
+            RequireSavedScenes();
+            // Validate all dependencies before touching any scene.
+            EnsureFighterController();
+            BattleAudioLibrary audio = EnsureAudioLibrary();
+            Material muzzle = MuzzleMaterial();
+            Material shot = Mat("SingleGun projectile", new Color(1f, .72f, .22f));
+            foreach (string path in new[] { "Assets/Scenes/WorldPrototype.unity", "Assets/Scenes/BattlePrototype.unity" })
+            {
+                Scene scene = SceneManager.GetSceneByPath(path);
+                bool opened = !scene.IsValid() || !scene.isLoaded;
+                if (opened) scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+                try
+                {
+                    var roots = scene.GetRootGameObjects();
+                    foreach (var world in roots.SelectMany(r => r.GetComponentsInChildren<WorldPrototypeController>(true)))
+                    {
+                        var body = world.GetComponent<CharacterController>();
+                        if (body.center == Vector3.zero)
+                        {
+                            body.center = Vector3.up * (body.height * .5f);
+                            EditorUtility.SetDirty(body);
+                        }
+                    }
+                    var marker = roots.FirstOrDefault(r => r.name == "Event marker");
+                    if (marker != null && marker.TryGetComponent<Collider>(out var markerCollider))
+                    {
+                        markerCollider.enabled = false;
+                        EditorUtility.SetDirty(markerCollider);
+                    }
+                    var actors = roots.SelectMany(r => r.GetComponentsInChildren<CombatantPresentation>(true)).ToArray();
+                    foreach (var actor in actors)
+                    {
+                        actor.ConfigureEffects(muzzle);
+                        EditorUtility.SetDirty(actor);
+                    }
+                    var controller = roots.SelectMany(r => r.GetComponentsInChildren<BattlePrototypeController>(true)).SingleOrDefault();
+                    if (controller != null)
+                    {
+                        controller.Configure(actors.Single(a => a.name == "PlayerCombatant"),
+                            actors.Single(a => a.name == "EnemyCombatant"), audio, shot);
+                        EditorUtility.SetDirty(controller);
+                    }
+                    EditorSceneManager.MarkSceneDirty(scene);
+                    EditorSceneManager.SaveScene(scene);
+                }
+                finally { if (opened) EditorSceneManager.CloseScene(scene, true); }
+            }
+            AssetDatabase.SaveAssets();
+            Debug.Log("YHRS_PRESENTATION_CONFIGURED");
+        }
+
+        private static void RequireSavedScenes()
+        {
+            for (int i = 0; i < SceneManager.sceneCount; i++)
+            {
+                Scene scene = SceneManager.GetSceneAt(i);
+                if (scene.isDirty)
+                    throw new System.InvalidOperationException($"Save scene changes before running scene tools: {scene.path}");
+            }
+        }
+
+        private static BattleAudioLibrary EnsureAudioLibrary()
+        {
+            const string path = "Assets/Resources/BattleAudio.asset";
+            AudioClip selection = Resources.Load<AudioClip>("YuanQi/Battle/Audio/Selection/YuanQi_GunCock");
+            AudioClip shot = Resources.Load<AudioClip>("YuanQi/Battle/Audio/Resolution/YuanQi_GunFire");
+            AudioClip charge = Resources.Load<AudioClip>("YuanQi/Battle/Audio/Resolution/Energy");
+            AudioClip death = Resources.Load<AudioClip>("YuanQi/Battle/Audio/Resolution/PlayerDeath");
+            if (selection == null || shot == null || charge == null || death == null)
+                throw new System.InvalidOperationException("Import the four inherited MP3 clips before configuring scenes.");
+            var library = AssetDatabase.LoadAssetAtPath<BattleAudioLibrary>(path);
+            if (library == null)
+            {
+                library = ScriptableObject.CreateInstance<BattleAudioLibrary>();
+                library.Configure(selection, shot, charge, death);
+                AssetDatabase.CreateAsset(library, path);
+            }
+            library.Validate();
+            return library;
+        }
+
+        private static Material MuzzleMaterial()
+        {
+            const string path = "Assets/Materials/SingleGun muzzle.mat";
+            var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+            if (material != null) return material;
+            var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+            if (shader == null) throw new System.InvalidOperationException("URP particle shader is missing.");
+            material = new Material(shader);
+            material.SetFloat("_Surface", 1);
+            material.SetFloat("_Blend", 2);
+            material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
+            material.SetFloat("_DstBlend", (float)BlendMode.One);
+            material.SetFloat("_ZWrite", 0);
+            material.SetFloat("_Cull", (float)CullMode.Off);
+            material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
+            material.SetOverrideTag("RenderType", "Transparent");
+            material.renderQueue = (int)RenderQueue.Transparent;
+            AssetDatabase.CreateAsset(material, path);
+            return material;
         }
 
         private static void CreateBootstrap()
@@ -85,14 +204,14 @@ namespace YuanQi3D.Editor
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Ground("YuanChuIslandTestGround", 4f, Mat("Island sand", new Color(0.48f, 0.47f, 0.33f)));
-            var player = Primitive("WorldPlayer", PrimitiveType.Capsule, new Vector3(0f, 1f, 0f), Vector3.one, Mat("Player teal", new Color(0.13f, 0.61f, 0.67f)));
-            Object.DestroyImmediate(player.GetComponent<CapsuleCollider>());
-            player.AddComponent<CharacterController>();
+            var player = Fighter("WorldPlayer", Vector3.zero, Quaternion.identity, false);
+            var body = player.AddComponent<CharacterController>();
+            body.center = Vector3.up * (body.height * .5f);
             player.AddComponent<WorldPrototypeController>();
             var eventObject = Primitive("SingleGunWorldEvent", PrimitiveType.Cube, new Vector3(0f, 0.75f, 6f), new Vector3(1.5f, 1.5f, 1.5f), Mat("Event amber", new Color(1f, 0.54f, 0.16f)));
             eventObject.GetComponent<BoxCollider>().isTrigger = true;
             eventObject.AddComponent<WorldEventTrigger>();
-            Primitive("Event marker", PrimitiveType.Sphere, new Vector3(0f, 2.1f, 6f), Vector3.one * 0.65f, Mat("Event light", new Color(1f, 0.87f, 0.37f)));
+            Primitive("Event marker", PrimitiveType.Sphere, new Vector3(0f, 2.1f, 6f), Vector3.one * 0.65f, Mat("Event light", new Color(1f, 0.87f, 0.37f))).GetComponent<Collider>().enabled = false;
             for (int i = -2; i <= 2; i++)
             {
                 if (i == 0) continue;
@@ -106,15 +225,13 @@ namespace YuanQi3D.Editor
         private static void CreateBattle()
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
-            new GameObject("BattleController").AddComponent<BattlePrototypeController>();
+            var controller = new GameObject("BattleController").AddComponent<BattlePrototypeController>();
             Ground("BattleArenaGround", 3f, Mat("Dark slate", new Color(0.08f, 0.15f, 0.20f)));
             Primitive("Arena disc", PrimitiveType.Cylinder, new Vector3(0f, 0.12f, 0f), new Vector3(5f, 0.12f, 5f), Mat("Arena stone", new Color(0.22f, 0.34f, 0.37f)));
-            var player = Primitive("PlayerCombatant", PrimitiveType.Capsule, new Vector3(-2f, 1.2f, 0f), Vector3.one, Mat("Player teal", new Color(0.13f, 0.61f, 0.67f)));
-            var enemy = Primitive("EnemyCombatant", PrimitiveType.Capsule, new Vector3(2f, 1.2f, 0f), Vector3.one, Mat("Enemy orange", new Color(0.80f, 0.32f, 0.20f)));
-            player.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
-            enemy.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
-            Primitive("Player weapon", PrimitiveType.Cube, new Vector3(-1.38f, 1.55f, 0f), new Vector3(0.8f, 0.12f, 0.18f), Mat("Gun metal", new Color(0.20f, 0.23f, 0.25f)));
-            Primitive("Enemy focus", PrimitiveType.Sphere, new Vector3(2f, 3f, 0f), Vector3.one * 0.42f, Mat("Event light", new Color(1f, 0.87f, 0.37f)));
+            var player = Fighter("PlayerCombatant", new Vector3(-2f, 0f, 0f), Quaternion.Euler(0f, 90f, 0f), false);
+            var enemy = Fighter("EnemyCombatant", new Vector3(2f, 0f, 0f), Quaternion.Euler(0f, -90f, 0f), true);
+            controller.Configure(player.GetComponent<CombatantPresentation>(), enemy.GetComponent<CombatantPresentation>(),
+                EnsureAudioLibrary(), Mat("SingleGun projectile", new Color(1f, .72f, .22f)));
             for (int i = -1; i <= 1; i += 2)
                 Primitive($"Arena pillar {i}", PrimitiveType.Cylinder, new Vector3(i * 5.8f, 1.4f, 2.4f), new Vector3(0.5f, 1.4f, 0.5f), Mat("Teal stone", new Color(0.15f, 0.38f, 0.43f)));
             CameraAt(new Vector3(0f, 4.2f, -10f), new Vector3(0f, 1.45f, 0f), new Color(0.04f, 0.12f, 0.16f));
@@ -132,6 +249,75 @@ namespace YuanQi3D.Editor
             return instance;
         }
 
+        private static GameObject Fighter(string name, Vector3 position, Quaternion rotation, bool enemy)
+        {
+            GameObject asset = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/SingleGunFighter.fbx");
+            RuntimeAnimatorController controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Art/Characters/SingleGunFighter.controller");
+            if (asset == null || controller == null)
+                throw new System.InvalidOperationException("SingleGun fighter FBX and Animator Controller must be generated before scene scaffolding.");
+
+            var root = new GameObject(name);
+            root.transform.SetPositionAndRotation(position, rotation);
+            var visual = (GameObject)PrefabUtility.InstantiatePrefab(asset);
+            visual.name = "SingleGunFighterVisual";
+            visual.transform.SetParent(root.transform, false);
+            Animator animator = visual.GetComponent<Animator>();
+            if (animator == null)
+                animator = visual.AddComponent<Animator>();
+            animator.runtimeAnimatorController = controller;
+            TintFighter(visual, enemy);
+            root.AddComponent<CombatantPresentation>().ConfigureEffects(MuzzleMaterial());
+            return root;
+        }
+
+        private static void TintFighter(GameObject visual, bool enemy)
+        {
+            Material armor = Mat(enemy ? "Enemy fighter armor" : "Player fighter armor", enemy ? new Color(0.72f, 0.20f, 0.10f) : new Color(0.05f, 0.50f, 0.52f));
+            Material cloth = Mat(enemy ? "Enemy fighter cloth" : "Player fighter cloth", enemy ? new Color(0.17f, 0.045f, 0.035f) : new Color(0.025f, 0.085f, 0.11f));
+            Material glow = Mat(enemy ? "Enemy energy amber" : "Player energy cyan", enemy ? new Color(1f, 0.34f, 0.05f) : new Color(0.12f, 1f, 0.94f));
+            Material metal = Mat("SingleGun dark metal", new Color(0.055f, 0.065f, 0.075f));
+            foreach (Renderer renderer in visual.GetComponentsInChildren<Renderer>(true))
+            {
+                if (renderer.name.Contains("Visor") || renderer.name.Contains("Chamber"))
+                    renderer.sharedMaterial = glow;
+                else if (renderer.name.Contains("Rifle"))
+                    renderer.sharedMaterial = metal;
+                else if (renderer.name.Contains("Body") || renderer.name.Contains("Shoulder"))
+                    renderer.sharedMaterial = armor;
+                else
+                    renderer.sharedMaterial = cloth;
+            }
+        }
+
+        private static RuntimeAnimatorController EnsureFighterController()
+        {
+            const string modelPath = "Assets/Art/Characters/SingleGunFighter.fbx";
+            const string controllerPath = "Assets/Art/Characters/SingleGunFighter.controller";
+            AnimationClip[] clips = AssetDatabase.LoadAllAssetsAtPath(modelPath)
+                .OfType<AnimationClip>()
+                .Where(clip => !clip.name.StartsWith("__preview__"))
+                .ToArray();
+            if (clips.Length == 0)
+                throw new System.InvalidOperationException($"No animation clips imported from {modelPath}.");
+
+            string[] names = { "Idle", "Charge", "Fire", "Hit", "Defeat" };
+            var requiredClips = names.ToDictionary(name => name, name => clips.FirstOrDefault(c => c.name.EndsWith(name)));
+            foreach (var entry in requiredClips)
+                if (entry.Value == null) throw new System.InvalidOperationException($"Missing imported animation clip {entry.Key}.");
+            AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
+            if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
+            AnimatorStateMachine stateMachine = controller.layers[0].stateMachine;
+            foreach (string required in names)
+            {
+                AnimatorState state = stateMachine.states.Select(s => s.state).FirstOrDefault(s => s.name == required);
+                if (state == null) state = stateMachine.AddState(required);
+                if (state.motion == null) state.motion = requiredClips[required];
+                if (stateMachine.defaultState == null && required == "Idle") stateMachine.defaultState = state;
+            }
+            EditorUtility.SetDirty(controller);
+            return controller;
+        }
+
         private static void Ground(string name, float scale, Material material) =>
             Primitive(name, PrimitiveType.Plane, Vector3.zero, new Vector3(scale, 1f, scale), material);
 
@@ -141,11 +327,11 @@ namespace YuanQi3D.Editor
             Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
             if (material == null)
             {
-                material = new Material(Shader.Find("Standard"));
+                Shader shader = Shader.Find("Universal Render Pipeline/Lit");
+                if (shader == null) throw new System.InvalidOperationException("URP Lit shader is missing.");
+                material = new Material(shader) { color = color };
                 AssetDatabase.CreateAsset(material, path);
             }
-            material.color = color;
-            EditorUtility.SetDirty(material);
             return material;
         }
 
@@ -172,8 +358,13 @@ namespace YuanQi3D.Editor
 
         private static void EnsureFolder(string path)
         {
-            if (!AssetDatabase.IsValidFolder(path))
-                AssetDatabase.CreateFolder("Assets", "Materials");
+            if (AssetDatabase.IsValidFolder(path))
+                return;
+            string parent = System.IO.Path.GetDirectoryName(path)?.Replace('\\', '/');
+            string folder = System.IO.Path.GetFileName(path);
+            if (!string.IsNullOrEmpty(parent))
+                EnsureFolder(parent);
+            AssetDatabase.CreateFolder(parent, folder);
         }
     }
 }

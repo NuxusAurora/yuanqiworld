@@ -10,7 +10,109 @@ namespace YuanQi3D.Tests
 {
     public sealed class SliceFlowTests
     {
-        [UnityTest, Order(0)]
+        [SetUp]
+        public void StartWithFreshGame() => WorldBattleSession.StartNewGame();
+
+        [UnityTest]
+        public IEnumerator ResolutionRemainsLockedUntilDeathAudioFinishes()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            controller.ConfirmPlayerAction(SliceSkill.Energy, 0);
+            yield return WaitForPresentation(controller);
+            controller.AdvanceResult();
+            controller.ConfirmPlayerAction(SliceSkill.SingleGun, 2);
+            yield return new WaitForSeconds(1.2f);
+            Assert.That(controller.IsPresenting, Is.True, "The inherited death cue is still playing; advancement must not cut it off.");
+            yield return WaitForPresentation(controller);
+        }
+
+        [UnityTest]
+        public IEnumerator AdvancingDuringPlaybackKeepsTheCurrentResult()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            Assert.That(controller.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.True);
+            controller.AdvanceResult();
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
+            Assert.That(controller.CurrentBattle.Round, Is.EqualTo(1));
+            Assert.That(controller.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.False);
+            yield return WaitForPresentation(controller);
+            controller.AdvanceResult();
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.PlayerInput));
+            Assert.That(controller.CurrentBattle.Round, Is.EqualTo(2));
+        }
+
+        [UnityTest]
+        public IEnumerator StartingNewGameDoesNotInheritCompletedEvents()
+        {
+            const string id = "previous-game-event";
+            Assert.That(WorldBattleSession.Shared.Begin(id, "WorldPrototype", Vector3.zero), Is.True);
+            WorldBattleSession.Shared.Complete(id, BattleReturnResult.Victory);
+            WorldBattleSession.Shared.TryTakeReturn(out _);
+            var entry = new GameObject("New game entry").AddComponent<YuanQi3D.Bootstrap.BootstrapController>();
+            entry.EnterWorld();
+            yield return WaitForScene("WorldPrototype");
+            Assert.That(WorldBattleSession.Shared.IsCompleted(id), Is.False);
+        }
+
+        [UnityTearDown]
+        public IEnumerator CleanActiveSessionAfterEachTest()
+        {
+            yield return SceneManager.LoadSceneAsync("Bootstrap");
+            WorldBattleSession.StartNewGame();
+        }
+
+        [UnityTest]
+        public IEnumerator WorldPlayerUsesImportedAnimatedModel()
+        {
+            yield return SceneManager.LoadSceneAsync("WorldPrototype");
+            GameObject player = GameObject.Find("WorldPlayer");
+
+            Assert.That(player, Is.Not.Null);
+            Assert.That(player.GetComponentsInChildren<SkinnedMeshRenderer>(true), Is.Not.Empty);
+            Assert.That(player.GetComponentInChildren<Animator>(true), Is.Not.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator BattleCombatantsUseImportedAnimatedModels()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+
+            foreach (string name in new[] { "PlayerCombatant", "EnemyCombatant" })
+            {
+                GameObject combatant = GameObject.Find(name);
+                Assert.That(combatant, Is.Not.Null);
+                Assert.That(combatant.GetComponentsInChildren<SkinnedMeshRenderer>(true), Is.Not.Empty, name);
+                Assert.That(combatant.GetComponentInChildren<Animator>(true), Is.Not.Null, name);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator SingleGunResolutionSpawnsMuzzleParticle()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+
+            Assert.That(battle.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.True);
+            yield return WaitForPresentation(battle);
+            battle.AdvanceResult();
+            Assert.That(battle.ConfirmPlayerAction(SliceSkill.SingleGun, 2), Is.True);
+            yield return new WaitForSeconds(0.05f);
+
+            GameObject muzzle = GameObject.Find("SingleGun muzzle flash");
+            Assert.That(muzzle, Is.Not.Null);
+            Assert.That(muzzle.GetComponent<ParticleSystem>(), Is.Not.Null);
+            Assert.That(muzzle.GetComponent<Light>(), Is.Not.Null);
+            Assert.That(muzzle.GetComponent<ParticleSystemRenderer>().renderMode, Is.EqualTo(ParticleSystemRenderMode.Stretch));
+            Assert.That(muzzle.GetComponent<ParticleSystemRenderer>().sharedMaterial.shader.name,
+                Is.EqualTo("Universal Render Pipeline/Particles/Unlit"));
+        }
+
+        [UnityTest]
         public IEnumerator WorldTriggerStartsBattleWhenCharacterMovesIntoVolume()
         {
             yield return SceneManager.LoadSceneAsync("WorldPrototype");
@@ -25,7 +127,7 @@ namespace YuanQi3D.Tests
             WorldBattleSession.Shared.TryTakeReturn(out _);
         }
 
-        [UnityTest, Order(1)]
+        [UnityTest]
         public IEnumerator WorldBattleVictoryReturnsToEventPosition()
         {
             yield return SceneManager.LoadSceneAsync("WorldPrototype");
@@ -33,25 +135,115 @@ namespace YuanQi3D.Tests
             Assert.That(world, Is.Not.Null);
             Vector3 savedPosition = world.PlayerPosition;
             Assert.That(world.TryStartBattle(), Is.True);
-            yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "BattlePrototype");
+            yield return WaitForScene("BattlePrototype");
 
             var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
             Assert.That(battle, Is.Not.Null);
             Assert.That(battle.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.True);
             Assert.That(battle.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
+            yield return WaitForPresentation(battle);
             battle.AdvanceResult();
             Assert.That(battle.ConfirmPlayerAction(SliceSkill.SingleGun, 2), Is.True);
             Assert.That(battle.CurrentBattle.WinnerId, Is.EqualTo(1));
-            yield return new WaitForSeconds(0.6f);
+            yield return WaitForPresentation(battle);
             Assert.That(Vector3.Angle(GameObject.Find("EnemyCombatant").transform.up, Vector3.up), Is.GreaterThan(35f));
             battle.AdvanceResult();
             battle.ReturnToWorld();
-            yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "WorldPrototype");
+            yield return WaitForScene("WorldPrototype");
 
             world = Object.FindFirstObjectByType<WorldPrototypeController>();
             Assert.That(Vector3.Distance(world.PlayerPosition, savedPosition), Is.LessThan(0.05f));
             Assert.That(WorldBattleSession.Shared.IsCompleted(WorldPrototypeController.EventId), Is.True);
             Assert.That(world.TryStartBattle(), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator LeavingDuringShotCancelsTransientEffectsAndAllowsRetry()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            controller.ConfirmPlayerAction(SliceSkill.Energy, 0);
+            yield return WaitForPresentation(controller);
+            controller.AdvanceResult();
+            controller.ConfirmPlayerAction(SliceSkill.SingleGun, 2);
+            Assert.That(controller.IsPresenting, Is.True);
+            controller.ReturnToWorld();
+            yield return WaitForScene("WorldPrototype");
+            Assert.That(GameObject.Find("SingleGun projectile"), Is.Null);
+            Assert.That(GameObject.Find("SingleGun muzzle flash"), Is.Null);
+            Assert.That(WorldBattleSession.Shared.ActiveEventId, Is.Null);
+            Assert.That(WorldBattleSession.Shared.IsCompleted("prototype-direct"), Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator ReturnUsesTheRecordedSourceScene()
+        {
+            WorldBattleSession.Shared.Begin("different-source", "Bootstrap", Vector3.zero);
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            Object.FindFirstObjectByType<BattlePrototypeController>().ReturnToWorld();
+            yield return WaitForScene("Bootstrap");
+            Assert.That(WorldBattleSession.Shared.TryTakeReturn(out var point), Is.True);
+            Assert.That(point.SceneName, Is.EqualTo("Bootstrap"));
+        }
+
+        [UnityTest]
+        public IEnumerator AbortedEventWaitsForPlayerToLeaveBeforeRetriggering()
+        {
+            WorldBattleSession.Shared.Begin(WorldPrototypeController.EventId, "WorldPrototype", new Vector3(0, 0, 6));
+            WorldBattleSession.Shared.Abort(WorldPrototypeController.EventId);
+            yield return SceneManager.LoadSceneAsync("WorldPrototype");
+            yield return new WaitForSeconds(.2f);
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("WorldPrototype"));
+            var player = Object.FindFirstObjectByType<WorldPrototypeController>();
+            Assert.That(player.SuppressedReturnEvent, Is.EqualTo(WorldPrototypeController.EventId));
+            var controller = player.GetComponent<CharacterController>();
+            controller.Move(new Vector3(0, 0, -4));
+            float deadline = Time.realtimeSinceStartup + 3f;
+            while (player.SuppressedReturnEvent != null && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(player.SuppressedReturnEvent, Is.Null, $"Return suppression did not clear at {player.PlayerPosition}.");
+            player.GetComponent<CharacterController>().Move(new Vector3(0, 0, 4));
+            yield return WaitForScene("BattlePrototype");
+        }
+
+        [UnityTest]
+        public IEnumerator SceneExitReleasesOwnedCharacterMaterials()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var actor = GameObject.Find("PlayerCombatant");
+            var materials = actor.GetComponentInChildren<Renderer>().sharedMaterials;
+            Assert.That(materials.Length, Is.GreaterThan(0));
+            Assert.That(materials[0] != null, Is.True);
+            yield return SceneManager.LoadSceneAsync("Bootstrap");
+            yield return null;
+            foreach (var material in materials)
+                Assert.That(material == null, Is.True, "Owned material outlived the character.");
+        }
+
+        [UnityTest]
+        public IEnumerator WorldCharacterStandsAtModelFeet()
+        {
+            yield return SceneManager.LoadSceneAsync("WorldPrototype");
+            yield return new WaitForSeconds(.5f);
+            var player = Object.FindFirstObjectByType<WorldPrototypeController>();
+            Assert.That(player.PlayerPosition.y, Is.LessThan(.2f), "Feet should rest on the ground, not float one metre above it.");
+        }
+
+        private static IEnumerator WaitForPresentation(BattlePrototypeController controller)
+        {
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (controller.IsPresenting && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(controller.IsPresenting, Is.False, "Battle playback did not complete within five seconds.");
+        }
+
+        private static IEnumerator WaitForScene(string name)
+        {
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (SceneManager.GetActiveScene().name != name && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(name), "Scene loading timed out.");
+            yield return null;
         }
     }
 }

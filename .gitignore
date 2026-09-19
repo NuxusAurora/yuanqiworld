@@ -13,3 +13,14 @@ test-*.xml
 unity-*.log
 __pycache__/
 *.pyc
+/Library/
+/Logs/
+/Temp/
+/Obj/
+/UserSettings/
+/*.slnx
+/*.csproj
+/.vscode/
+Generated/Validation/
+Generated/LocalArchives/
+*.blend1

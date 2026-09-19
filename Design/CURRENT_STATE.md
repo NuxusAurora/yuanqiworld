@@ -1,20 +1,32 @@
-# 当前状态（2026-09-14）
+# 当前状态（2026-09-19）
 
-## 旧项目
+## 工程与玩法
 
-- [REFERENCE] 旧工程位于 `D:\Code\codex\codex-work\元气`，Unity 版本 `6000.6.0f1`，本轮仅作只读参考。
-- [REFERENCE] `Assets/Game/Battle/Core/BattleController.cs` 管理参战者、锁定行动、目标合法性和回合推进；`Assets/Game/Battle/Resolution/BattleResolver.cs` 按阶段统一结算。
-- [REFERENCE] `Assets/Game/Battle/Skills/SkillDefinition.cs` 与 `Assets/Game/Data/Skills/*.asset` 保存技能数据；`SkillId.cs` 当前列出基础技能、元波与杠杆步枪等 ID。文档称“36 个经典技能”是早期口径，不等于当前 ID 总量。
-- [REFERENCE] `Assets/Game/Adventure/ChapterOneContent.cs` 有八个 `IsImplemented=true` 的第一章节点，到“元贡运输道”；后五个节点 `IsImplemented=false`。这说明内容配置状态，不代表本轮实机复测。
-- [REFERENCE] `Assets/Game/Adventure/AdventureSession.cs`、`AdventureCheckpoint.cs` 与 `FileAdventureProgressStore.cs` 负责进度、检查点和 JSON 文件保存。
-- [REFERENCE] 旧仓库 HEAD 为 `7fbbcecdffc9103466e6f4f8a2f270a2626a5612`，开始时有 17 个已跟踪文件修改/删除及大量未跟踪本地产物。本轮不会改动或清理。
+- [IMPLEMENTED] 唯一 Unity 入口为 `Unity/`，Unity 6000.6.0f1、URP 17.6.0、Input System 1.20.0。根目录误建配置已原样归档。
+- [IMPLEMENTED] Bootstrap → 第三人称世界 → 事件触发 → 单枪战斗 → 胜利/放弃返回。胜利事件在当前内存会话去重；从启动页进入新游戏会重置会话。尚无持久化存档。
+- [IMPLEMENTED] `SliceBattle` 规则保持：生命 1、初始元气 0；元气增加 1；单枪消耗 1、伤害 1；双方锁定后统一结算，保留合法目标、抵消和对空。本轮未改核心文件。
+- [IMPLEMENTED] 触发器配置事件 ID/战斗场景，返回使用保存的来源场景。中途返回后离开触发区才可再次触发。修正胶囊中心导致的悬空、装饰球碰撞导致的卡住。
 
-## 新项目
+## 代码与工具
 
-- [IMPLEMENTED] 已建立目录、设计与规则基线；`Tools/RuleResolver/rule_resolver.py` 可解析路径、Tag、显式覆盖和冲突，6 项 Python 单元测试通过。两份实际 Effective Rules 输出位于 `Design/EffectiveRules/`。
-- [IMPLEMENTED] Unity 6000.6.0f1 新工程已创建，`Bootstrap`、`WorldPrototype`、`BattlePrototype` 场景已保存并加入 Build Settings。
-- [IMPLEMENTED] 第一个可玩闭环已接通：“第三人称测试区 → 物理事件触发 → 独立 3D 战斗 → 元气蓄力 → 单枪行动 → 统一结算 → 胜负 → 返回世界原位置”。胜利事件在当前内存会话中防止重复触发。
-- [IMPLEMENTED] `SliceBattle` 迁移了旧磁盘快照中 `Energy` 和 `SingleGun` 所需的最小规则：生命 1、初始元气 0、单枪攻防 1 且消耗 1、元气获得 1、合法目标、行动锁定、快照结算、对枪抵消和战斗结束。
-- [IMPLEMENTED] EditMode 8/8、PlayMode 2/2、RuleResolver 6/6 通过；Windows Player 构建成功。画面检查覆盖世界、战斗、弹道、命中变色、倒地和返回；音频回环捕获覆盖元气、发射、命中三种占位声。
-- [PLACEHOLDER] 场景角色、环境、动作、VFX 和程序化声音仍是原型资产，未达到正式美术或音频质量。
-- [REFERENCE] Blender 可执行文件为 `C:\Program Files\Blender Foundation\Blender 5.2\blender.exe`，版本 `5.2.1 LTS`。
+- [IMPLEMENTED] 协调控制器、BattleHud、BattlePresentationPlayer、BattleAudioLibrary 已分离。角色/特效序列化引用，音效关联原始四个 MP3。
+- [IMPLEMENTED] 结算播放期间禁止重复确认和推进，等待动画与完整结算音效。退出取消协程/音效/特效；独占材质和输入实例按生命周期释放。
+- [IMPLEMENTED] 生成器只补缺失场景，保留已有场景、Animator GUID/额外状态、材质颜色，新增材质使用 URP；写入前拒绝未保存场景。显式迁移单独配置现有场景。
+- [IMPLEMENTED] `Tools/Validation/validate.py all` 完成配置、Python/Unity 测试、Windows 构建；独立日志目录、超时、XML 检查、源码摘要回执。验收驱动仅在 `-acceptanceCapture` 启用。
+
+## 最新验证
+
+- Python 11/11（规则 6、验证工具 4、历史音频工具 1）；EditMode 22/22；PlayMode 13/13；Windows 构建成功。
+- 日志：`Generated/Validation/20260919T113941121462Z/`；产物：`Builds/SingleGunSlice.exe`；来源：`Builds/build-receipt.json`。
+- 实际 Player 完成完整流程，退出 0，生成六张图片与 PASS 记录。系统音频录制 13.3 秒，无削波；四个原始音效与录音相关系数为 0.83–0.96。证据：`Generated/Acceptance/refactor-20260919-audio-fixed/`。
+- 已检查实际画面：UI、战斗、倒地、返回可运行，无粉色缺失材质；原型模型朝向/枪口位置与返回方块遮挡仍不合格，不标记为美术验收通过。
+- 未发现缺失 .meta 或重复 GUID。核心规则、原始 MP3、Blender 资产摘要与重构前一致。
+
+## 资产与后续
+
+- [PLACEHOLDER] Unity 仍使用 SingleGunFighter 原型角色、原型场景和程序化 HUD；字体依赖系统。当前只有一组事件与元气/单枪技能。
+- [ADOPTED] 用户阶段采用 `Blender/Characters/ZeroReferenceSculpt_v04.blend` 造型，预览 `Blender/Characters/Zero_v04_review.png`。本次未改 Blender 资产，不回退或擅自重新设计。
+- [PENDING] v04 绑定前网格整理、UV/材质、骨架蒙皮、动画、Unity 接入。接入时必须验证模型前向、武器/枪口锚点；事件标记需避免遮挡角色。
+- [REFERENCE] 旧项目 `D:\Code\codex\codex-work\元气` 只读，依据见 `Reference/OLD_PROJECT.md`。
+
+开发、建模、检查和验收由 AI 执行。当前续接入口为 HANDOFF，历史快照保存在 WorkLogs/History。

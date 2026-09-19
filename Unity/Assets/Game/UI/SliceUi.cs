@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.EventSystems;
+using UnityEngine.InputSystem.UI;
 using UnityEngine.UI;
 
 namespace YuanQi3D.UI
@@ -12,7 +13,8 @@ namespace YuanQi3D.UI
         {
             if (Object.FindAnyObjectByType<EventSystem>() == null)
             {
-                var input = new GameObject("UI Event System", typeof(EventSystem), typeof(StandaloneInputModule));
+                var input = new GameObject("UI Event System", typeof(EventSystem), typeof(InputSystemUIInputModule));
+                input.GetComponent<InputSystemUIInputModule>().AssignDefaultActions();
                 Object.DontDestroyOnLoad(input);
             }
 

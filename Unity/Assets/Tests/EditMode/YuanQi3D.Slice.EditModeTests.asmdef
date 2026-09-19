@@ -1,7 +1,7 @@
 {
   "name": "YuanQi3D.Slice.EditModeTests",
   "rootNamespace": "YuanQi3D.Tests",
-  "references": ["YuanQi3D.Slice"],
+  "references": ["YuanQi3D.Slice", "YuanQi3D.Editor", "Unity.InputSystem"],
   "includePlatforms": ["Editor"],
   "excludePlatforms": [],
   "optionalUnityReferences": ["TestAssemblies"],

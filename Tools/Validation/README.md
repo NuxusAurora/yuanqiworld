@@ -1,3 +1,36 @@
-# 验证工具
+# 验证与构建
 
-[PLACEHOLDER] 用于后续静态检查、Unity 批处理、玩法及视听验收。当前 RuleResolver 自测见 `../RuleResolver/`。
+本工具固定使用仓库内 `Unity/` 工程，不受当前工作目录影响。根目录不是 Unity 项目入口。Python 仅使用标准库；Unity 版本从 `Unity/ProjectSettings/ProjectVersion.txt` 读取。
+
+```powershell
+rtk proxy python Tools/Validation/validate.py test
+rtk proxy python Tools/Validation/validate.py configure
+rtk proxy python Tools/Validation/validate.py build
+rtk proxy python Tools/Validation/validate.py all
+```
+
+- `test`：RuleResolver、验证工具、历史音频生成工具及 Unity EditMode/PlayMode。
+- `configure`：验证资源，保留已有场景内容，配置战斗角色、音效和 URP 特效引用。
+- `build`：生成 `Builds/SingleGunSlice.exe` 和 `Builds/build-receipt.json`。
+- `all`：依次 configure、test、build。
+- Editor 运行时需先关闭该工程，避免批处理争用。可传 `--editor` 指定同版本 Editor 路径；`--timeout` 是每个进程的秒数，默认 600。
+
+每次日志与 XML 写入独立的 `Generated/Validation/<UTC时间>/`。退出码非零、缺少结果、无测试、失败/跳过/未确定用例均视为验证失败。独立输出目录防止误读旧 XML。无图形测试不替代实际画面检查。
+
+构建回执包括 Git 提交、工作区是否有未提交内容、Assets/Packages/ProjectSettings 的 SHA256 汇总、Unity 版本和完成时间。构建失败或源码在构建期间发生变化时不留下成功回执。文件内容摘要包含未跟踪资产，不能仅靠 Git HEAD 或 EXE 时间戳判断构建来源。
+
+## AI 运行验收
+
+使用有图形的 Windows Player，传入 `-acceptanceCapture -acceptanceOutput <绝对输出目录>`，可额外传 `-screen-width 1600 -screen-height 900 -screen-fullscreen 0`。独立诊断组件驱动启动页、物理事件触发、元气、单枪、完整受击/倒地和返回世界，保存 PNG、`result.txt` 与 `YHRS_ACCEPTANCE_PASS` 日志。45 秒未完成会退出失败；AI 必须查看截图和 Player 日志再判断画面是否通过。
+
+窗口必须可见且能正常渲染；隐藏窗口可能导致 `CaptureScreenshotAsTexture` 返回空纹理。每次使用新的输出目录并同时检查进程退出码，不能把以前留下的 `result.txt` 当作本轮成功。此驱动针对从 Bootstrap 启动的主 Player，预览构建不在此验收路径内。
+
+诊断未开启时不创建验收对象或输出文件。声音事件通过真实音效配置播放；可记录系统回环验证输出，不能用组件存在或无图形测试冒充试听。
+
+## 资产生成
+
+`YuanQi3D/Create Missing Slice Scenes` 只创建缺失场景，保留已有场景文件、Animator GUID、自定义状态和材质颜色。旧 `YuanQi3DProjectScaffold.CreateScenes` 委托此入口。
+
+`Configure Existing Slice Presentation` 是单独迁移操作：保存未保存场景后执行，保留现有对象与变换，只配置新增表现依赖。场景中的角色名称仅在此迁移中解析一次；运行时使用序列化引用。
+
+两个场景工具在写入资源前都会拒绝任何未保存的场景。当前迁移还修正原型玩家默认胶囊中心，并关闭装饰性事件球体的实体碰撞；已有的自定义非零胶囊中心不被覆盖。

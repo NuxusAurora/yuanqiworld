@@ -1,0 +1,92 @@
+using System;
+using System.Collections;
+using System.IO;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+using YuanQi3D.Battle;
+using YuanQi3D.Bootstrap;
+using YuanQi3D.World;
+
+namespace YuanQi3D.Diagnostics
+{
+    /// <summary>Opt-in Player acceptance driver, separate from gameplay controllers.</summary>
+    public sealed class SliceAcceptanceCapture : MonoBehaviour
+    {
+        private string directory;
+        private float deadline;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Initialize()
+        {
+            var args = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(args, "-acceptanceCapture");
+            if (index < 0) return;
+            var driver = new GameObject("Acceptance capture").AddComponent<SliceAcceptanceCapture>();
+            DontDestroyOnLoad(driver);
+            int output = Array.IndexOf(args, "-acceptanceOutput");
+            driver.directory = output >= 0 && output + 1 < args.Length ? Path.GetFullPath(args[output + 1]) : Path.Combine(Application.persistentDataPath, "Acceptance");
+            Directory.CreateDirectory(driver.directory);
+            driver.deadline = Time.realtimeSinceStartup + 45f;
+            Application.runInBackground = true;
+            driver.StartCoroutine(driver.Run());
+        }
+
+        private void Update()
+        {
+            if (Time.realtimeSinceStartup > deadline)
+            {
+                Debug.LogError("Acceptance capture timed out.");
+                Application.Quit(1);
+            }
+        }
+
+        private IEnumerator Capture(string name)
+        {
+            yield return new WaitForEndOfFrame();
+            var image = ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Path.Combine(directory, name + ".png"), image.EncodeToPNG());
+            Destroy(image);
+        }
+
+        private IEnumerator Run()
+        {
+            yield return new WaitForSecondsRealtime(.7f);
+            if (SceneManager.GetActiveScene().name == "Bootstrap")
+            {
+                yield return Capture("bootstrap");
+                FindFirstObjectByType<BootstrapController>().EnterWorld();
+                yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "WorldPrototype");
+                yield return new WaitForSecondsRealtime(.5f);
+                yield return Capture("world");
+                var player = FindFirstObjectByType<WorldPrototypeController>();
+                player.GetComponent<CharacterController>().Move(new Vector3(0, 0, 6));
+                yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "BattlePrototype");
+            }
+            yield return new WaitForSecondsRealtime(.5f);
+            var battle = FindFirstObjectByType<BattlePrototypeController>();
+            yield return Capture("battle-initial");
+            battle.ConfirmPlayerAction(SliceSkill.Energy, 0);
+            yield return new WaitUntil(() => !battle.IsPresenting);
+            battle.AdvanceResult();
+            // Exercise actual selection UI so the inherited cocking cue is played too.
+            GameObject.Find("单枪 -1").GetComponent<Button>().onClick.Invoke();
+            yield return new WaitForSecondsRealtime(1f);
+            battle.ConfirmPlayerAction(SliceSkill.SingleGun, 2);
+            yield return new WaitForSecondsRealtime(.06f);
+            yield return Capture("battle-shot");
+            yield return new WaitUntil(() => !battle.IsPresenting);
+            yield return Capture("battle-result");
+            battle.AdvanceResult();
+            battle.ReturnToWorld();
+            yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "WorldPrototype");
+            yield return new WaitForSecondsRealtime(.5f);
+            yield return Capture("world-return");
+            if (!WorldBattleSession.Shared.IsCompleted(WorldPrototypeController.EventId))
+                throw new InvalidOperationException("Acceptance victory event was not completed.");
+            File.WriteAllText(Path.Combine(directory, "result.txt"), "PASS: world trigger, locked combat, complete playback, victory return\n");
+            Debug.Log("YHRS_ACCEPTANCE_PASS");
+            Application.Quit(0);
+        }
+    }
+}

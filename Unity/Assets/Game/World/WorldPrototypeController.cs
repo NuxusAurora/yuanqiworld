@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using YuanQi3D.UI;
@@ -14,9 +15,41 @@ namespace YuanQi3D.World
         private CharacterController character;
         private Camera worldCamera;
         private Text status;
+        private InputAction moveAction;
+        private InputActionAsset ownedActions;
         private bool loading;
 
         public Vector3 PlayerPosition => transform.position;
+        public string SuppressedReturnEvent { get; private set; }
+        public void LeaveReturnEvent(string id)
+        {
+            if (SuppressedReturnEvent == id) SuppressedReturnEvent = null;
+        }
+
+        private void Awake()
+        {
+            var actions = Resources.Load<InputActionAsset>("YuanQiGameplay");
+            if (actions == null)
+            {
+                Debug.LogError("找不到 Resources/YuanQiGameplay 输入动作资产。");
+                return;
+            }
+
+            ownedActions = Instantiate(actions);
+            moveAction = ownedActions.FindAction("Gameplay/Move");
+            if (moveAction == null)
+                Debug.LogError("找不到 Gameplay/Move 输入动作。");
+        }
+
+        private void OnEnable()
+        {
+            moveAction?.Enable();
+        }
+
+        private void OnDisable()
+        {
+            moveAction?.Disable();
+        }
 
         private void Start()
         {
@@ -27,6 +60,7 @@ namespace YuanQi3D.World
                 character.enabled = false;
                 transform.position = point.Position;
                 character.enabled = true;
+                SuppressedReturnEvent = point.EventId;
             }
 
             var canvas = SliceUi.Canvas("World UI");
@@ -39,7 +73,8 @@ namespace YuanQi3D.World
         {
             if (loading || character == null || !character.enabled)
                 return;
-            Vector3 input = new Vector3(Input.GetAxisRaw("Horizontal"), 0f, Input.GetAxisRaw("Vertical"));
+            Vector2 move = moveAction != null ? moveAction.ReadValue<Vector2>() : Vector2.zero;
+            Vector3 input = new Vector3(move.x, 0f, move.y);
             if (input.sqrMagnitude > 1f)
                 input.Normalize();
             Vector3 forward = worldCamera != null ? worldCamera.transform.forward : Vector3.forward;
@@ -61,23 +96,31 @@ namespace YuanQi3D.World
             worldCamera.transform.LookAt(transform.position + Vector3.up * 1.3f);
         }
 
-        public bool TryStartBattle()
+        private void OnDestroy()
         {
-            if (loading || !WorldBattleSession.Shared.Begin(EventId, SceneManager.GetActiveScene().name, PlayerPosition))
+            if (ownedActions != null) Destroy(ownedActions);
+        }
+
+        public bool TryStartBattle() => TryStartBattle(EventId, "BattlePrototype");
+
+        public bool TryStartBattle(string eventId, string battleScene)
+        {
+            if (loading || !Application.CanStreamedLevelBeLoaded(battleScene) ||
+                !WorldBattleSession.Shared.Begin(eventId, SceneManager.GetActiveScene().name, PlayerPosition))
                 return false;
             loading = true;
             if (status != null)
                 status.text = "事件触发 · 正在进入战斗…";
-            StartCoroutine(LoadBattle());
+            StartCoroutine(LoadBattle(eventId, battleScene));
             return true;
         }
 
-        private IEnumerator LoadBattle()
+        private IEnumerator LoadBattle(string eventId, string battleScene)
         {
             AsyncOperation operation;
             try
             {
-                operation = SceneManager.LoadSceneAsync("BattlePrototype");
+                operation = SceneManager.LoadSceneAsync(battleScene);
             }
             catch (Exception exception)
             {
@@ -87,7 +130,7 @@ namespace YuanQi3D.World
 
             if (operation == null)
             {
-                WorldBattleSession.Shared.Abort(EventId);
+                WorldBattleSession.Shared.Abort(eventId);
                 WorldBattleSession.Shared.TryTakeReturn(out _);
                 loading = false;
                 if (status != null)

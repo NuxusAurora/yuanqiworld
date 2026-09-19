@@ -6,6 +6,7 @@ namespace YuanQi3D.Bootstrap
 {
     public sealed class BootstrapController : MonoBehaviour
     {
+        private bool loading;
         private void Start()
         {
             var canvas = SliceUi.Canvas("Bootstrap UI");
@@ -15,6 +16,12 @@ namespace YuanQi3D.Bootstrap
             SliceUi.Action(panel, "进入世界", new Vector2(70, -260), new Vector2(300, 72), EnterWorld);
         }
 
-        public void EnterWorld() => SceneManager.LoadSceneAsync("WorldPrototype");
+        public void EnterWorld()
+        {
+            if (loading || !Application.CanStreamedLevelBeLoaded("WorldPrototype")) return;
+            loading = true;
+            YuanQi3D.World.WorldBattleSession.StartNewGame();
+            SceneManager.LoadSceneAsync("WorldPrototype");
+        }
     }
 }

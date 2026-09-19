@@ -1,7 +1,7 @@
 {
   "name": "YuanQi3D.Slice",
   "rootNamespace": "YuanQi3D",
-  "references": ["Unity.ugui"],
+  "references": ["Unity.ugui", "Unity.InputSystem"],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

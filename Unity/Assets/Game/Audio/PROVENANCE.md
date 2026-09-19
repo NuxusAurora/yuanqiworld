@@ -1,5 +1,24 @@
-# 首个纵向切片音频来源
+# 战斗音频来源
 
-- `BattlePrototypeController.Tone` 在运行时生成三段单声道正弦占位音：元气 `720 Hz`、单枪发射 `520 Hz`、命中 `180 Hz`。
-- 音频没有使用外部样本、第三方素材或旧项目音频文件，因此没有需要继承的外部许可证。
-- 这些声音仅用于验证结算事件与 3D 反馈的时序；正式声音资产需要另行记录来源、许可证并重新试听验收。
+## 继承的旧项目音频（用户授权）
+
+本次迁移经用户在当前任务中明确授权。源项目 `D:\Code\codex\codex-work\元气` 保持只读；以下文件从其当前磁盘快照复制到本项目的 `Resources`，供 `BattlePrototypeController` 运行时直接加载。
+
+| 旧项目源文件 | 本项目资源路径 | 用途 |
+| --- | --- | --- |
+| `Assets/Resources/YuanQi/Battle/Audio/Selection/YuanQi_GunCock.mp3` | `YuanQi/Battle/Audio/Selection/YuanQi_GunCock` | 选择单枪 |
+| `Assets/Resources/YuanQi/Battle/Audio/Resolution/YuanQi_GunFire.mp3` | `YuanQi/Battle/Audio/Resolution/YuanQi_GunFire` | 单枪发射 |
+| `Assets/Resources/YuanQi/Battle/Audio/Resolution/Energy.mp3` | `YuanQi/Battle/Audio/Resolution/Energy` | 元气结算 |
+| `Assets/Resources/YuanQi/Battle/Audio/Resolution/PlayerDeath.mp3` | `YuanQi/Battle/Audio/Resolution/PlayerDeath` | 致命命中/死亡 |
+
+旧项目内未找到这四个文件各自的外部许可证或来源凭据；许可状态标记为 `[UNKNOWN]`。它们仅作为已授权的旧项目继承素材使用，不对外宣称为公共领域、CC0 或可独立再分发。
+
+本纵向切片中单枪命中即为致命命中，因此不再播放低质量通用命中占位音。未来如加入非致命命中，必须先补充来源与许可证明确的专用音效。
+
+## 已停用的原型生成音频
+
+- `Resources/Audio/SingleGun/energy-charge.wav`
+- `Resources/Audio/SingleGun/single-gun-fire.wav`
+- `Resources/Audio/SingleGun/single-gun-impact.wav`
+
+三段声音由本仓库 `Tools/AudioPipeline/build_single_gun_audio.py` 确定性生成，作者为本项目，没有使用第三方采样、旧项目音频或外部生成服务。它们保留为早期原型产物，不再被战斗运行时加载；本次不删除，以避免改动用户现有工作树。生成物随本项目采用相同许可证；若项目许可证尚未确定，则默认仅限本项目使用，不向外声称为公共领域或 CC0。固定生成参数与自动化测试保留了可复现性。
