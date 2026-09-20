@@ -27,6 +27,8 @@ rtk proxy python Tools/Validation/validate.py all
 
 额外传入 `-weaponReview` 会在战斗初始画面后，临时隐藏 UI 并近拍主角 Idle、Walk、Charge、Fire、Hit 各两个姿态，输出 `weapon-*.png`，随后恢复镜头并继续完整战斗验收。Walk 在战斗场景手动采样，用于持枪随动检查，不代表世界角色已配置武器。
 
+额外传入 `-zoomReview` 会在世界场景通过 Input System 虚拟滚轮先向前、再向后滚动，检查镜头距离并输出 `world-zoom-near.png`、`world-zoom-far.png`，随后继续原有世界移动与战斗验收。
+
 诊断未开启时不创建验收对象或输出文件。声音事件通过真实音效配置播放；可记录系统回环验证输出，不能用组件存在或无图形测试冒充试听。
 
 ## 资产生成

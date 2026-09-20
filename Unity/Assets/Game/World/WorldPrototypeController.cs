@@ -17,6 +17,7 @@ namespace YuanQi3D.World
         private Text status;
         private InputAction moveAction;
         private InputAction lookAction;
+        private InputAction zoomAction;
         private InputActionAsset ownedActions;
         private Animator animator;
         private Vector2 orbitAngles;
@@ -43,16 +44,20 @@ namespace YuanQi3D.World
             ownedActions = Instantiate(actions);
             moveAction = ownedActions.FindAction("Gameplay/Move");
             lookAction = ownedActions.FindAction("Gameplay/Look");
+            zoomAction = ownedActions.FindAction("Gameplay/Zoom");
             if (moveAction == null)
                 Debug.LogError("找不到 Gameplay/Move 输入动作。");
             if (lookAction == null)
                 Debug.LogError("找不到 Gameplay/Look 输入动作。");
+            if (zoomAction == null)
+                Debug.LogError("找不到 Gameplay/Zoom 输入动作。");
         }
 
         private void OnEnable()
         {
             moveAction?.Enable();
             lookAction?.Enable();
+            zoomAction?.Enable();
             SetCursorLocked(true);
         }
 
@@ -60,6 +65,7 @@ namespace YuanQi3D.World
         {
             moveAction?.Disable();
             lookAction?.Disable();
+            zoomAction?.Disable();
             SetCursorLocked(false);
         }
 
@@ -99,7 +105,7 @@ namespace YuanQi3D.World
             var canvas = SliceUi.Canvas("World UI");
             var panel = SliceUi.Panel(canvas, "World banner", new Vector2(0.02f, 0.84f), new Vector2(0.45f, 0.98f), new Color(0.04f, 0.12f, 0.16f, 0.78f));
             SliceUi.Label(panel, "元初岛 · 测试区", 31, new Vector2(24, -10), new Vector2(600, 54));
-            status = SliceUi.Label(panel, "移动鼠标自由看 · WASD 移动 · 走入发光事件点", 21, new Vector2(24, -62), new Vector2(630, 52));
+            status = SliceUi.Label(panel, "鼠标看 · 滚轮缩放 · WASD 移动 · 前往发光点", 21, new Vector2(24, -62), new Vector2(630, 52));
         }
 
         private void Update()
@@ -107,7 +113,10 @@ namespace YuanQi3D.World
             if (loading || character == null || !character.enabled)
                 return;
             if (Cursor.lockState == CursorLockMode.Locked && Application.isFocused)
+            {
                 orbitAngles = OrbitAngles(orbitAngles, lookAction != null ? lookAction.ReadValue<Vector2>() : Vector2.zero);
+                cameraDistance = ZoomDistance(cameraDistance, zoomAction != null ? zoomAction.ReadValue<Vector2>().y : 0f);
+            }
             Vector2 move = moveAction != null ? moveAction.ReadValue<Vector2>() : Vector2.zero;
             Vector3 cameraForward = worldCamera != null ? worldCamera.transform.forward : Quaternion.Euler(0f, orbitAngles.x, 0f) * Vector3.forward;
             float movementYaw = Mathf.Atan2(cameraForward.x, cameraForward.z) * Mathf.Rad2Deg;
@@ -128,6 +137,9 @@ namespace YuanQi3D.World
         public static Vector2 OrbitAngles(Vector2 angles, Vector2 mouseDelta) =>
             new Vector2(angles.x + mouseDelta.x * 0.15f,
                 Mathf.Clamp(angles.y - mouseDelta.y * 0.15f, -25f, 70f));
+
+        public static float ZoomDistance(float distance, float scrollY) =>
+            Mathf.Clamp(distance - scrollY * 0.01f, 2.5f, 12f);
 
         public static Vector3 CameraOffset(Vector2 angles, float distance)
         {

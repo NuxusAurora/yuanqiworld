@@ -18,6 +18,7 @@ namespace YuanQi3D.Diagnostics
         private string directory;
         private float deadline;
         private Keyboard acceptanceKeyboard;
+        private Mouse acceptanceMouse;
         private bool walkForward;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -66,6 +67,8 @@ namespace YuanQi3D.Diagnostics
                 yield return new WaitForSecondsRealtime(.5f);
                 yield return Capture("world");
                 var player = FindFirstObjectByType<WorldPrototypeController>();
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-zoomReview") >= 0)
+                    yield return CaptureZoomReview(player);
                 var animator = player.GetComponentInChildren<Animator>();
                 Vector3 start = player.PlayerPosition;
                 acceptanceKeyboard = InputSystem.AddDevice<Keyboard>();
@@ -120,6 +123,28 @@ namespace YuanQi3D.Diagnostics
         {
             if (acceptanceKeyboard != null)
                 InputSystem.RemoveDevice(acceptanceKeyboard);
+            if (acceptanceMouse != null)
+                InputSystem.RemoveDevice(acceptanceMouse);
+        }
+
+        private IEnumerator CaptureZoomReview(WorldPrototypeController player)
+        {
+            acceptanceMouse = InputSystem.AddDevice<Mouse>();
+            Vector3 target = player.transform.position + Vector3.up * 1.3f;
+            Camera camera = Camera.main;
+            float initial = Vector3.Distance(camera.transform.position, target);
+            InputSystem.QueueStateEvent(acceptanceMouse, new MouseState { scroll = new Vector2(0f, 120f) });
+            yield return new WaitForSecondsRealtime(.7f);
+            float near = Vector3.Distance(camera.transform.position, target);
+            yield return Capture("world-zoom-near");
+            InputSystem.QueueStateEvent(acceptanceMouse, new MouseState { scroll = new Vector2(0f, -240f) });
+            yield return new WaitForSecondsRealtime(.7f);
+            float far = Vector3.Distance(camera.transform.position, target);
+            yield return Capture("world-zoom-far");
+            if (near >= initial - .4f || far <= initial + .4f)
+                throw new InvalidOperationException($"Mouse wheel zoom failed: initial={initial}, near={near}, far={far}.");
+            InputSystem.RemoveDevice(acceptanceMouse);
+            acceptanceMouse = null;
         }
 
         private IEnumerator CaptureWeaponReview()

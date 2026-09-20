@@ -33,6 +33,25 @@ namespace YuanQi3D.Tests
             Assert.That(look.bindings, Has.Some.Matches<InputBinding>(binding => binding.effectivePath == "<Mouse>/delta"));
         }
 
+        [Test]
+        public void GameplayZoomReadsMouseWheel()
+        {
+            InputActionAsset actions = Resources.Load<InputActionAsset>("YuanQiGameplay");
+            InputAction zoom = actions.FindAction("Gameplay/Zoom");
+            Assert.That(zoom, Is.Not.Null);
+            Assert.That(zoom.expectedControlType, Is.EqualTo("Vector2"));
+            Assert.That(zoom.bindings, Has.Some.Matches<InputBinding>(binding => binding.effectivePath == "<Mouse>/scroll"));
+        }
+
+        [TestCase(7f, 120f, 5.8f)]
+        [TestCase(7f, -120f, 8.2f)]
+        [TestCase(2.5f, 120f, 2.5f)]
+        [TestCase(12f, -120f, 12f)]
+        public void MouseWheelChangesCameraDistanceWithinLimits(float current, float scrollY, float expected)
+        {
+            Assert.That(WorldPrototypeController.ZoomDistance(current, scrollY), Is.EqualTo(expected).Within(.001f));
+        }
+
         [TestCase(0f, 0f, 1f, 0f, 0f, 1f)]
         [TestCase(0f, 0f, -1f, 0f, 0f, -1f)]
         [TestCase(0f, -1f, 0f, -1f, 0f, 0f)]

@@ -1,5 +1,13 @@
 # 当前交接（2026-09-19）
 
+## 本轮完成：世界镜头滚轮缩放
+
+`Gameplay/Zoom` 绑定 `<Mouse>/scroll`，世界场景在窗口聚焦且鼠标锁定时按滚轮纵向输入调整第三人称跟随距离：向前滚拉近、向后滚拉远，限制在 2.5–12 米。保留原有平滑跟随、自由环绕和仰视时的地面保护。世界界面提示已加入“滚轮缩放”。新增 EditMode 输入绑定和近远边界测试，以及可选 `-zoomReview` 可见程序验收截图。
+
+验证：`rtk proxy python Tools/Validation/validate.py all` 成功，EditMode 40/40、PlayMode 20/20、Windows Player 构建成功；证据 `Generated/Validation/20260920T035707964836Z/`，构建源码摘要复核为 `BUILD_SOURCE_MATCH`。可见 Player `Generated/Acceptance/zoom-20260919-01/` 进程退出 0、`result.txt` 为 PASS、日志包含 `YHRS_ACCEPTANCE_PASS`。已查看默认、滚轮拉近、滚轮拉远截图；画面里的角色大小相应变化，后续世界移动、战斗及返回也通过。滚轮验收使用 Input System 虚拟鼠标输入，尚未做真人物理滚轮手感调节。
+
+本轮记录：`WorkLogs/2026-09-19-14-world-camera-wheel-zoom.md`；最新程序 `Builds/SingleGunSlice.exe`。
+
 ## 本轮修复：手枪随手臂摆动、握持点与尺寸
 
 删除 `CombatantPresentation.LateUpdate` 每帧强制枪朝向角色前方的覆盖，只在挂接时校准 FBX 轴向与 Prefab 握持角，之后完整继承右臂骨骼。v04 的 `WeaponSocket` 改到源雕塑右手心；武器的 `GripAnchor` 改到实际握把内部，装配时两点对齐。枪的游戏尺寸改为 0.45 倍（约 23.1 厘米长），采用 55° 下垂角，避免原水平枪尾进入护腕。同步重新生成游戏角色及枪的 Blend/FBX，已采用的源雕塑不变。开枪时先求值 Fire 姿态，再从同一实际枪口生成闪光和弹丸，避免沿用上一帧位置。
