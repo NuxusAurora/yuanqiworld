@@ -79,6 +79,23 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator EscapeReleasesWorldMouseUntilThePlayerClicksAgain()
+        {
+            yield return SceneManager.LoadSceneAsync("WorldPrototype");
+            yield return null;
+            var player = Object.FindFirstObjectByType<WorldPrototypeController>();
+            Assert.That(player.MouseControlActive, Is.True);
+            player.ReleaseMouseControl();
+            Assert.That(player.MouseControlActive, Is.False);
+            Assert.That(Cursor.lockState, Is.EqualTo(CursorLockMode.None));
+            player.SendMessage("OnApplicationFocus", true);
+            Assert.That(player.MouseControlActive, Is.False,
+                "Returning focus must not undo an intentional Esc release.");
+            player.CaptureMouseControl();
+            Assert.That(player.MouseControlActive, Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator WorldWalkStillMovesTheLegAfterMultipleCycles()
         {
             yield return SceneManager.LoadSceneAsync("WorldPrototype");

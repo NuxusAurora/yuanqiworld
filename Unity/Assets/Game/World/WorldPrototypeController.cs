@@ -18,18 +18,36 @@ namespace YuanQi3D.World
         private InputAction moveAction;
         private InputAction lookAction;
         private InputAction zoomAction;
+        private InputAction releaseMouseAction;
+        private InputAction captureMouseAction;
         private InputActionAsset ownedActions;
         private Animator animator;
         private Vector2 orbitAngles;
         private float cameraDistance = 7f;
         private static readonly int MoveSpeed = Animator.StringToHash("MoveSpeed");
+        private const string WorldHint = "鼠标看 · 滚轮缩放 · WASD 移动 · Esc 释放鼠标";
         private bool loading;
 
         public Vector3 PlayerPosition => transform.position;
+        public bool MouseControlActive { get; private set; } = true;
         public string SuppressedReturnEvent { get; private set; }
         public void LeaveReturnEvent(string id)
         {
             if (SuppressedReturnEvent == id) SuppressedReturnEvent = null;
+        }
+
+        public void ReleaseMouseControl()
+        {
+            MouseControlActive = false;
+            SetCursorLocked(false);
+            if (status != null) status.text = "鼠标已释放 · 点击画面恢复视角";
+        }
+
+        public void CaptureMouseControl()
+        {
+            MouseControlActive = true;
+            SetCursorLocked(Application.isFocused && !loading);
+            if (status != null) status.text = WorldHint;
         }
 
         private void Awake()
@@ -45,6 +63,13 @@ namespace YuanQi3D.World
             moveAction = ownedActions.FindAction("Gameplay/Move");
             lookAction = ownedActions.FindAction("Gameplay/Look");
             zoomAction = ownedActions.FindAction("Gameplay/Zoom");
+            releaseMouseAction = new InputAction("ReleaseMouse", InputActionType.Button, "<Keyboard>/escape");
+            releaseMouseAction.performed += _ => ReleaseMouseControl();
+            captureMouseAction = new InputAction("CaptureMouse", InputActionType.Button, "<Mouse>/leftButton");
+            captureMouseAction.performed += _ =>
+            {
+                if (!MouseControlActive && !loading) CaptureMouseControl();
+            };
             if (moveAction == null)
                 Debug.LogError("找不到 Gameplay/Move 输入动作。");
             if (lookAction == null)
@@ -58,7 +83,9 @@ namespace YuanQi3D.World
             moveAction?.Enable();
             lookAction?.Enable();
             zoomAction?.Enable();
-            SetCursorLocked(true);
+            releaseMouseAction?.Enable();
+            captureMouseAction?.Enable();
+            SetCursorLocked(MouseControlActive && Application.isFocused);
         }
 
         private void OnDisable()
@@ -66,13 +93,15 @@ namespace YuanQi3D.World
             moveAction?.Disable();
             lookAction?.Disable();
             zoomAction?.Disable();
+            releaseMouseAction?.Disable();
+            captureMouseAction?.Disable();
             SetCursorLocked(false);
         }
 
         private void OnApplicationFocus(bool focused)
         {
             if (isActiveAndEnabled)
-                SetCursorLocked(focused && !loading);
+                SetCursorLocked(focused && MouseControlActive && !loading);
         }
 
         private static void SetCursorLocked(bool locked)
@@ -105,7 +134,7 @@ namespace YuanQi3D.World
             var canvas = SliceUi.Canvas("World UI");
             var panel = SliceUi.Panel(canvas, "World banner", new Vector2(0.02f, 0.84f), new Vector2(0.45f, 0.98f), new Color(0.04f, 0.12f, 0.16f, 0.78f));
             SliceUi.Label(panel, "元初岛 · 测试区", 31, new Vector2(24, -10), new Vector2(600, 54));
-            status = SliceUi.Label(panel, "鼠标看 · 滚轮缩放 · WASD 移动 · 前往发光点", 21, new Vector2(24, -62), new Vector2(630, 52));
+            status = SliceUi.Label(panel, WorldHint, 21, new Vector2(24, -62), new Vector2(630, 52));
         }
 
         private void Update()
@@ -161,6 +190,8 @@ namespace YuanQi3D.World
 
         private void OnDestroy()
         {
+            releaseMouseAction?.Dispose();
+            captureMouseAction?.Dispose();
             if (ownedActions != null) Destroy(ownedActions);
         }
 
@@ -197,7 +228,7 @@ namespace YuanQi3D.World
                 WorldBattleSession.Shared.Abort(eventId);
                 WorldBattleSession.Shared.TryTakeReturn(out _);
                 loading = false;
-                SetCursorLocked(true);
+                SetCursorLocked(MouseControlActive && Application.isFocused);
                 if (status != null)
                     status.text = "战斗场景加载失败，可重新进入事件点。";
                 yield break;
