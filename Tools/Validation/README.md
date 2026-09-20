@@ -29,6 +29,8 @@ rtk proxy python Tools/Validation/validate.py all
 
 额外传入 `-zoomReview` 会在世界场景通过 Input System 虚拟滚轮先向前、再向后滚动，检查镜头距离并输出 `world-zoom-near.png`、`world-zoom-far.png`，随后继续原有世界移动与战斗验收。
 
+额外传入 `-walkReview` 会在战斗场景记录实际 Animator 满速行走的 48 张 `walk-live-*.png`，并写入 `walk-timing.csv`（时间与 normalizedTime）。使用全身固定镜头及临时补光，显示手枪、双脚与加长披风；这是原地连续播放，世界位移仍由前面的虚拟键盘流程检查。可据时间戳组合预览，不得将其描述为真人操作录像。
+
 额外传入 `-hologramReview` 会通过虚拟键鼠验证四分类数字键、第 15 张 Shift 选择、返回、个人技能空位、鼠标转头点击卡片与对手、F6 人数预览；保存 `cards-*.png`、详情和 3–6 人截图，再完成原有战斗返回。此模式把验收时限延长至 135 秒。虚拟输入验收与真人手感评审分别记录。
 
 `YuanQi3D.Editor.YuanQi3DSliceScaffold.BuildBattlePreviewPlayer` 可单独构建 `Builds/Preview/SingleGunBattlePreview.exe`，第一场景直接为 BattlePrototype，方便体验卡片；完整流程验收仍使用主 Player。

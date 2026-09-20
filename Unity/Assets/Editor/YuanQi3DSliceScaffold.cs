@@ -608,9 +608,9 @@ namespace YuanQi3D.Editor
                     transition.AddCondition(AnimatorConditionMode.Less, 0.1f, "MoveSpeed");
                 }
                 // The authored support foot travels 1.2 metres per cycle.
-                // MoveSpeed is actual horizontal velocity / 3, including walls
+                // MoveSpeed is actual velocity / ordinary walk speed, including walls
                 // and analog input. Scale only Walk; combat timing is separate.
-                walk.speed = 3f * requiredClips["Walk"].length / 1.2f;
+                walk.speed = YuanQi3D.World.WorldPrototypeController.WalkSpeed * requiredClips["Walk"].length / 1.2f;
                 walk.speedParameter = "MoveSpeed";
                 walk.speedParameterActive = true;
             }

@@ -13,6 +13,7 @@ namespace YuanQi3D.World
     public sealed class WorldPrototypeController : MonoBehaviour
     {
         public const string EventId = "yuan-chu-first-fight";
+        public const float WalkSpeed = 1.35f;
         private CharacterController character;
         private Camera worldCamera;
         private Text status;
@@ -159,11 +160,11 @@ namespace YuanQi3D.World
             Vector3 cameraForward = worldCamera != null ? worldCamera.transform.forward : Quaternion.Euler(0f, orbitAngles.x, 0f) * Vector3.forward;
             float movementYaw = Mathf.Atan2(cameraForward.x, cameraForward.z) * Mathf.Rad2Deg;
             Vector3 direction = WorldDirection(move, movementYaw);
-            character.SimpleMove(direction * 3f);
+            character.SimpleMove(direction * WalkSpeed);
             if (direction.sqrMagnitude > 0.01f)
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 10f);
             if (animator != null)
-                animator.SetFloat(MoveSpeed, new Vector2(character.velocity.x, character.velocity.z).magnitude / 3f);
+                animator.SetFloat(MoveSpeed, new Vector2(character.velocity.x, character.velocity.z).magnitude / WalkSpeed);
         }
 
         public static Vector3 WorldDirection(Vector2 move, float yaw)

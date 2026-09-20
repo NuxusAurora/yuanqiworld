@@ -30,6 +30,15 @@ if '--walk-review' in sys.argv:
     floor=bpy.context.object
     mat=bpy.data.materials.new('Review ground'); mat.diffuse_color=(.12,.15,.18,1); floor.data.materials.append(mat)
     samples=[('ArmedWalk',frame) for frame in range(1,25)]
+if '--output' in sys.argv:
+    out=Path(sys.argv[sys.argv.index('--output')+1])
+    if not out.is_absolute(): out=ROOT/out
+    out.mkdir(parents=True,exist_ok=True)
+if '--rear' in sys.argv:
+    camera.location=(3,2.5,1.7)
+    camera.rotation_euler=(Vector((0,0,.82))-camera.location).to_track_quat('-Z','Y').to_euler()
+if '--keyframes' in sys.argv:
+    samples=[('ArmedWalk',frame) for frame in (1,7,13,19)]
 for state,frame in samples:
     rig.animation_data.action=bpy.data.actions[state]; scene.frame_set(frame)
     scene.render.filepath=str(out/f'{state}-{frame}.png'); bpy.ops.render.render(write_still=True)

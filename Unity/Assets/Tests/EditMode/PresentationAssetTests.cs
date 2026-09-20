@@ -65,7 +65,7 @@ namespace YuanQi3D.Tests
             {
                 float multiplier = walk.speedParameterActive && walk.speedParameter == "MoveSpeed" ? movement : 1f;
                 float footTravelPerSecond = 1.2f / clip.length * walk.speed * multiplier;
-                Assert.That(footTravelPerSecond, Is.EqualTo(3f * movement).Within(.03f),
+                Assert.That(footTravelPerSecond, Is.EqualTo(1.35f * movement).Within(.03f),
                     "Support foot travel must cancel world movement, including partial analog input.");
             }
         }
@@ -104,6 +104,48 @@ namespace YuanQi3D.Tests
                 }
             }
             finally { Object.DestroyImmediate(instance); }
+        }
+
+        [Test]
+        public void ArmedWalkMovesBothHandsAndDeformsLongCloakHem()
+        {
+            const string path = "Assets/Art/Characters/ZeroV04Game.fbx";
+            var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+            var mesh = new Mesh();
+            try
+            {
+                var clip = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
+                    .Single(c => c.name.EndsWith("|ArmedWalk") && !c.name.StartsWith("__preview__"));
+                var bones = instance.GetComponentsInChildren<Transform>();
+                var chest = bones.Single(b => b.name == "Chest");
+                var cape = instance.GetComponentsInChildren<SkinnedMeshRenderer>().Single(r => r.name == "Z03_Open_Front_Cape");
+                clip.SampleAnimation(instance, 0f);
+                cape.BakeMesh(mesh);
+                var vertices = mesh.vertices;
+                int hem = Enumerable.Range(0, vertices.Length).OrderBy(i => cape.transform.TransformPoint(vertices[i]).y).First();
+                Assert.That(cape.transform.TransformPoint(vertices[hem]).y, Is.LessThan(.70f), "Cloak must extend below the hips.");
+                var positions = new Vector3[3,24];
+                var left = bones.Single(b => b.name == "Hand.L");
+                var right = bones.Single(b => b.name == "Hand.R");
+                for (int frame = 0; frame < 24; frame++)
+                {
+                    clip.SampleAnimation(instance, frame / 24f * clip.length);
+                    positions[0,frame] = chest.InverseTransformPoint(left.position);
+                    positions[1,frame] = chest.InverseTransformPoint(right.position);
+                    cape.BakeMesh(mesh);
+                    positions[2,frame] = chest.InverseTransformPoint(cape.transform.TransformPoint(mesh.vertices[hem]));
+                }
+                for (int part = 0; part < 3; part++)
+                {
+                    float span = 0f;
+                    for (int a = 0; a < 24; a++)
+                        for (int b = a+1; b < 24; b++)
+                            span = Mathf.Max(span, Vector3.Distance(positions[part,a], positions[part,b]));
+                    Assert.That(span, Is.GreaterThan(part == 2 ? .10f : .18f),
+                        "Hands and cloth must move relative to the torso, not just follow its rotation. Part=" + part);
+                }
+            }
+            finally { Object.DestroyImmediate(mesh); Object.DestroyImmediate(instance); }
         }
 
         [Test]

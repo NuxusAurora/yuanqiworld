@@ -18,9 +18,13 @@
 
 `render_zero_motion.py` 从磁盘重新打开游戏 Blend，渲染 Walk 两个步态及 ArmedIdle/Fire；输出在 `Generated/Validation/zero-rig-20260920/`。最终枪械装配仍以 Unity 可见 Player 验收为准。
 
-行走已按 [参考案例及方案](../../Design/WALK_CYCLE_REFERENCES.md) 改为脚跟落地、承重、过步和蹬地，使用离线两节腿 IK 烘焙、骨盆升降、髋肩反向和错相摆臂。每循环对应 1.2 米位移，Unity Walk 倍速随实际速度变化。没有运行时坡面脚 IK。
+行走已按 [参考案例及方案](../../Design/WALK_CYCLE_REFERENCES.md) 改为脚跟落地、承重、过步和蹬地，使用离线两节腿 IK 烘焙、骨盆升降、髋肩反向和错相摆臂。每循环对应 1.2 米位移，普通行走速度现为 1.35 m/s，Unity Walk 倍速随实际速度变化。没有运行时坡面脚 IK。
+
+当前游戏骨架为 61 骨，披风左右中各三段，肩部固定、下摆延迟跟随；已加长至膝上，包边和缝线一同延伸。源 v06 保持不变，派生延长由 `lengthen_cloak` 在蒙皮前完成。测试覆盖手腕相对胸部摆幅、真实蒙皮披风下摆形变及肩部锚定。
 
 `test_zero_walk.py` 可独立快速验证骨架的接地漂移、摆腿净空、重心与循环；完整角色资产测试也调用它。`render_zero_motion.py -- --walk-review` 渲染持枪步态完整 24 帧到 `Generated/Validation/walk-20260920/frames/`，用于逐帧检查，不包含 Unity 中装配的手枪。游戏装配仍用 Player 的 `-weaponReview` 验收。
+
+渲染参数 `--rear` 可看后摆，`--keyframes` 只渲染 1/7/13/19 帧，`--output <目录>` 指定独立输出目录，相对路径以项目根目录解析。Player `-walkReview` 则以实际运行步频记录 48 帧全身播放及时间戳，便于检查游戏中的节奏和披风。
 
 ```powershell
 rtk "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python Tools/BlenderAutomation/test_single_gun_fighter.py

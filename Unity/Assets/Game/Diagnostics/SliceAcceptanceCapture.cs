@@ -77,7 +77,7 @@ namespace YuanQi3D.Diagnostics
                 Vector3 start = player.PlayerPosition;
                 acceptanceKeyboard = InputSystem.AddDevice<Keyboard>();
                 walkForward = true;
-                yield return new WaitForSecondsRealtime(.6f);
+                yield return new WaitForSecondsRealtime(.9f);
                 if (player.PlayerPosition.z - start.z < .8f ||
                     animator.GetFloat("MoveSpeed") < .1f ||
                     !animator.GetCurrentAnimatorStateInfo(0).IsName("Walk"))
@@ -104,6 +104,8 @@ namespace YuanQi3D.Diagnostics
                 yield return CaptureHologramReview(battle);
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-weaponReview") >= 0)
                 yield return CaptureWeaponReview();
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-walkReview") >= 0)
+                yield return CaptureWalkReview();
             battle.ConfirmPlayerAction(SliceSkill.Energy, 0);
             yield return new WaitUntil(() => !battle.IsPresenting);
             battle.AdvanceResult();
@@ -216,6 +218,52 @@ namespace YuanQi3D.Diagnostics
             foreach (var canvas in canvases) canvas.gameObject.SetActive(true);
             Destroy(fillObject);
             yield return new WaitForSecondsRealtime(.5f);
+        }
+
+        private IEnumerator CaptureWalkReview()
+        {
+            // Capture continuous, actual Animator playback at the game's full
+            // walking rate. Keep the complete feet and long cloak in frame.
+            deadline += 30f;
+            var orbit = FindFirstObjectByType<BattleOrbitView>();
+            bool orbitEnabled = orbit != null && orbit.enabled;
+            if (orbit != null) orbit.enabled = false;
+            Camera camera = Camera.main;
+            Vector3 position = camera.transform.position;
+            Quaternion rotation = camera.transform.rotation;
+            float fov = camera.fieldOfView;
+            bool orthographic = camera.orthographic;
+            Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+            foreach (var canvas in canvases) canvas.gameObject.SetActive(false);
+            var actor = GameObject.Find("PlayerCombatant");
+            var animator = actor.GetComponentInChildren<Animator>();
+            float movement = animator.GetFloat("MoveSpeed");
+            var lightObject = new GameObject("Walk review fill");
+            var light = lightObject.AddComponent<Light>();
+            light.type = LightType.Point; light.range = 10f; light.intensity = 5f;
+            light.transform.position = actor.transform.TransformPoint(new Vector3(-2f, 3f, 2f));
+            camera.orthographic = false; camera.fieldOfView = 35f;
+            camera.transform.position = actor.transform.TransformPoint(new Vector3(-2.9f, 1.45f, 3.4f));
+            camera.transform.LookAt(actor.transform.TransformPoint(new Vector3(0f, .86f, 0f)));
+            animator.enabled = true;
+            animator.SetFloat("MoveSpeed", 1f);
+            animator.Play("Walk", 0, 0f);
+            string timing = "frame,seconds,normalizedTime\n";
+            float start = Time.realtimeSinceStartup;
+            for (int i = 0; i < 48; i++)
+            {
+                yield return new WaitForSecondsRealtime(1f / 24f);
+                timing += $"{i},{(Time.realtimeSinceStartup-start).ToString(System.Globalization.CultureInfo.InvariantCulture)},{animator.GetCurrentAnimatorStateInfo(0).normalizedTime.ToString(System.Globalization.CultureInfo.InvariantCulture)}\n";
+                yield return Capture($"walk-live-{i:000}");
+            }
+            File.WriteAllText(Path.Combine(directory, "walk-timing.csv"), timing);
+            animator.SetFloat("MoveSpeed", movement);
+            animator.Play("Idle", 0, 0f);
+            Destroy(lightObject);
+            camera.transform.SetPositionAndRotation(position, rotation);
+            camera.fieldOfView = fov; camera.orthographic = orthographic;
+            foreach (var canvas in canvases) canvas.gameObject.SetActive(true);
+            if (orbit != null) orbit.enabled = orbitEnabled;
         }
 
         private IEnumerator CaptureWeaponReview()

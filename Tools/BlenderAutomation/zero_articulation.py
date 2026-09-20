@@ -37,13 +37,30 @@ def skeleton():
             add(f'Thumb.{j+1:02}',(s*(.379+j*.004),-.024,.884-j*.014),
                 (s*(.383+j*.004),-.024,.870-j*.014),'Hand' if j==0 else f'Thumb.{j:02}')
     for name,x in (('Cape.L',-.18),('Cape.C',0),('Cape.R',.18)):
-        bones[name]=((x,.055,1.30),(x,.09,.93),'Chest')
+        side=name[-1]
+        bones[name]=((x,.055,1.30),(x,.10,1.10),'Chest')
+        bones['CapeMid.'+side]=((x,.10,1.10),(x,.15,.87),name)
+        bones['CapeTip.'+side]=((x,.15,.87),(x,.21,.54),'CapeMid.'+side)
     return bones
 
 
 def smooth(value):
     t=max(0,min(1,value))
     return t*t*(3-2*t)
+
+
+def lengthen_cloak(obj):
+    """Extend the game cloak and its bound edges; keep the source sculpt intact."""
+    if 'Cape' not in obj.name:
+        return
+    inverse=obj.matrix_world.inverted()
+    for vertex in obj.data.vertices:
+        p=obj.matrix_world@vertex.co
+        lower=max(0,1.28-p.z)
+        p.z-=.48*lower
+        p.x*=1+.15*smooth(lower/.45)
+        p.y+=.07*smooth(lower/.45)
+        vertex.co=inverse@p
 
 
 def weights(obj, rig, fallback):
@@ -84,9 +101,17 @@ def weights(obj, rig, fallback):
                 w=pair('Foot.'+side,'Shin.'+side,smooth((z-.12)/.12))
             else:
                 w={'Shin.'+side if z<.55 else 'Leg.'+side:1}
-        elif any(t in name for t in ('Cape','BackHarness')):
-            bone='Cape.L' if p.x<-.08 else 'Cape.R' if p.x>.08 else 'Cape.C'
-            w=pair(bone,'Chest',smooth((z-1.24)/.10))
+        elif 'Cape' in name:
+            collar=smooth((z-1.24)/.10)
+            middle=smooth((1.18-z)/.22)
+            tip=smooth((.92-z)/.25)
+            lateral=smooth(abs(p.x)/.24)
+            w={'Chest':collar}
+            for section,amount in (('Cape',1-middle),('CapeMid',middle*(1-tip)),('CapeTip',middle*tip)):
+                for lane,weight in (('C',1-lateral),('L' if p.x<0 else 'R',lateral)):
+                    w[section+'.'+lane]=(1-collar)*amount*weight
+        elif 'BackHarness' in name:
+            w={'Chest':1}
         elif fallback=='Spine':
             if 'Neck' in name: w={'Neck':1}
             elif z<1.08: w=pair('Pelvis','Spine',smooth((z-.96)/.12))
@@ -163,8 +188,8 @@ def actions(rig):
             for side,s in (('L',-1),('R',1)):
                 swing=s*stride
                 arm_swing=s*math.cos(phase-.18)
-                pose['Arm.'+side]=(-17*arm_swing-2 if walking else -2,0,0)
-                pose['Forearm.'+side]=(-9-6*math.sin(phase-.5)*s if walking else -5-4*max(0,swing),0,0)
+                pose['Arm.'+side]=(-27*arm_swing-2 if walking else -2,0,0)
+                pose['Forearm.'+side]=(-10-8*math.sin(phase-.5)*s if walking else -5-4*max(0,swing),0,0)
                 # Turn palm inward from the source's forward-facing open palm.
                 pose['Hand.'+side]=(0,0,-s*75)
                 for finger in (*FINGERS,'Thumb'):
@@ -177,10 +202,13 @@ def actions(rig):
                 pose['Chest']=(-1,-.7*math.sin(phase),-3*math.cos(phase-.15))
                 pose['Neck']=(1,0,math.cos(phase-.15))
                 for i,side in enumerate(('L','C','R')):
-                    pose['Cape.'+side]=(3+2.5*math.sin(phase-.6-i*.2),0,.8*math.sin(phase-.4))
+                    wave=phase-.6-i*.25
+                    pose['Cape.'+side]=(5+4*math.sin(wave),0,1.5*math.sin(wave))
+                    pose['CapeMid.'+side]=(5+7*math.sin(wave-.45),0,2*math.sin(wave-.45))
+                    pose['CapeTip.'+side]=(6+10*math.sin(wave-.95),0,3*math.sin(wave-.95))
             if armed:
-                pose['Arm.R']=(-10-(5*math.cos(phase-.18) if walking else 0),0,0)
-                pose['Forearm.R']=(-19-(3*math.sin(phase-.5) if walking else 0),0,0)
+                pose['Arm.R']=(-6-22*math.cos(phase-.18) if walking else -10,0,0)
+                pose['Forearm.R']=(-12-7*math.sin(phase-.5) if walking else -19,0,0)
                 pose['Hand.R']=(0,0,-12)
                 for finger in (*FINGERS,'Thumb'):
                     for j in range(1,4):

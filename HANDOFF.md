@@ -1,5 +1,17 @@
 # 当前交接（2026-09-20）
 
+## 最新：舒缓步行、明显摆臂与膝上长披风
+
+用户反馈上一轮“脚太快、手臂和披风不动、像乐高小人”，并追加调查兵团式加长披风。当前普通行走已从 3 m/s 改为 1.35 m/s，Walk 随同改变，实际约 2.25 次落脚/秒（上一轮约 5 次）。双臂摆动及肘部延迟增大，持枪握指保留。不要沿用下文“最高速度 3 m/s 保持”的历史描述。
+
+后摆从约 0.784m 延至约 0.546m，接近膝上；保留灰蓝配色、领口，略加宽后摆，包边及缝线一起延伸。左右中各三段披风骨，共 61 根角色骨，肩部固定、下摆延迟摆动、跨段权重平滑。源雕塑 v04/v05/v06 保持字节一致，改动在可复现的游戏派生 Blend/FBX。参考与方案见 `Design/WALK_CYCLE_REFERENCES.md`。
+
+最终 Blender `Generated/Validation/walk-cloak-20260920/asset-final.log` 为 `ZERO_V04_GAME_CHARACTER_TEST_PASS`；Unity `Generated/Validation/20260920T114752607152Z/` 为 EditMode 134/134、PlayMode 40/40、主程序构建成功，同目录 preview.log 为预览版构建，两份回执与当前源摘要一致。新增真实蒙皮测试检查双腕/披风相对胸部运动，避免仅检查骨名或整体躯干转动。
+
+可见 Player `Generated/Acceptance/walk-cloak-20260920-01/` 退出 0，result PASS、日志 `YHRS_ACCEPTANCE_PASS`。新 `-walkReview` 录取 48 帧全身实际 Animator 播放，CSV 推算约 2.248 次落脚/秒，已查看关键连续帧；同目录 `walk-live.gif` 按实际时间戳组合。这是带验收补光的原地播放；世界位移、停步和完整战斗返回由虚拟输入流程另行验证。Blender front/rear 渲染确认加长后摆轮廓。
+
+程序 `Builds/SingleGunSlice.exe` 与 `Builds/Preview/SingleGunBattlePreview.exe` 已更新，重启后体验。工作记录 `WorkLogs/2026-09-20-09-natural-walk-long-cloak.md`。任务改动本地提交，Generated/Builds 为未入库验证产物。下一步依用户动态观感反馈调摆幅；披风仍无布料碰撞，极端姿势可能穿插，运行时地形脚 IK 与单独跑步状态尚未实现。
+
 ## 最新：参考案例重做承重步态与速度匹配
 
 用户反馈行走仍僵硬。本轮查阅 SideFX 步态案例、Animator Island 重心教学和 Daniel Holden 位移/动画同步案例，来源及采用范围见 `Design/WALK_CYCLE_REFERENCES.md`。没有导入第三方动作捕捉；在当前 55 骨上自编脚跟落地、承重、过步、蹬地轨迹，离线解析 IK 烘焙成 Walk/ArmedWalk。骨盆有真实升降及侧移，髋肩反向，肘腕和披风错相，持枪手保持小幅摆动与握指。首次渲染发现蹲行感，已调整过步阶段骨盆抬升。
