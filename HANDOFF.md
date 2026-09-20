@@ -1,5 +1,17 @@
 # 当前交接（2026-09-20）
 
+## 最新：身体下方落地、双手掌心朝内、移除背后小毛巾
+
+本节纠正下方第 13 轮的手腕判断。用户指出两只手均朝上，并要求跑步接地点在身体正下方。实测旧接地脚踝在髋部前 0.349 m；原模型掌心朝前，在屈肘后朝上，空手改为 10° 转角反而取消了掌心向内旋转，旧测试只检查局部角度，漏掉最终朝向。
+
+现在 Run/ArmedRun 接地脚踝在髋部垂线前约 0.039 m，单脚支撑占循环 25%，随后向后蹬地；1.8 m 循环行程与按实际速度驱动的步频继续匹配。双手掌心转向内侧、拇指边朝上，持枪各动作（含 Fire）的手腕方向统一为约 85°；已有挂枪流程在装配时校正，未增加运行时武器旋转覆盖。实际肘角仍约 83°～89°，持枪臂继续较小幅摆动。
+
+用户追加要求移除背后小毛巾。游戏派生资产排除 `Z06_Folded_Hood` 和 `Z06_Hood_Edge`，保留颈部围领；v06 源雕塑不改。`Generated/Validation/run-underbody-final-measurements.log` 确认布片和包边均不存在、围领仍在，并记录接地偏移约 0.039 m。
+
+新增骨骼回归先同时复现落点过前与掌心朝上，再通过；新增 Unity `RunningPalmsFaceInwardAndPistolStaysUpright` 先以掌心向上分量 0.891 失败，重建资产后通过。移除布片后的完整 Blender 资产日志 `Generated/Validation/run-no-back-cloth-asset-test.log` 为 PASS；最终 Unity `Generated/Validation/20260920T141139009767Z/`：EditMode 135/135、PlayMode 42/42、主程序构建成功。预览构建 `Generated/Validation/preview-run-nohood-20260920.log` 为 Success。
+
+最终可见 Player `Generated/Acceptance/run-underbody-nohood-20260920-01/` 退出 0、result PASS、日志 `YHRS_ACCEPTANCE_PASS`，覆盖实际 `W + Shift` 跑步。已查看带枪连续播放关键帧、背面移除布片截图和新增六张 `run-side-*.png` 冻结相位侧面图：0/0.5 是左右接地，0.125/0.625 为支撑，0.25/0.75 为离地。侧面冻结图不冒充世界输入录像。`Builds/SingleGunSlice.exe` 与预览版均已更新；Generated/Builds 留作未入库验证产物。源码、资产、交接及 `WorkLogs/2026-09-20-14-run-underbody-palms.md` 纳入本地提交。下一步重启主程序按住 W + Shift，结合用户动态观感继续判断落地与摆臂自然度。
+
 ## 最新：跑步空手手腕与轻握拳
 
 用户用跑步分解参考图指出一只手向上翻转。诊断为 Run/ArmedRun 沿用行走姿态约 75° 的空手手腕转角，接近 85° 的屈肘让掌心上翻更明显，手指仍近乎伸直。现在仅在跑步循环中把空手手腕调至约 10° 并轻握拳；ArmedRun 的持枪右手握枪曲线保持。两臂摆动、约 83°～89° 的实际肘角、1.8 m 循环与 Shift 跑速未改。`test_zero_run.py` 新增四个相位的手腕/手指断言，先对旧动作失败，修改后及完整 Blender 资产测试通过；重新生成游戏 Blend/FBX，Unity 重建 controller。

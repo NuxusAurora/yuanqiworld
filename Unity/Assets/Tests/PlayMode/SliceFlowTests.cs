@@ -151,7 +151,7 @@ namespace YuanQi3D.Tests
                 Vector3 relativeGrip = hand.InverseTransformPoint(grip.position);
                 Quaternion initialHand = hand.rotation;
                 float largestSwing = 0f;
-                foreach (string state in new[] { "Idle", "Charge", "Fire", "Hit" })
+                foreach (string state in new[] { "Idle", "Run", "Charge", "Fire", "Hit" })
                 {
                     foreach (float phase in new[] { 0f, .25f, .5f, .75f })
                     {
@@ -168,6 +168,41 @@ namespace YuanQi3D.Tests
                     }
                 }
                 Assert.That(largestSwing, Is.GreaterThan(5f), "The test must exercise a moving arm.");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator RunningPalmsFaceInwardAndPistolStaysUpright()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var actor = GameObject.Find("PlayerCombatant");
+            var animator = actor.GetComponentInChildren<Animator>();
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            animator.SetFloat("MoveSpeed", 3f);
+            animator.SetBool("Running", true);
+            Transform gun = FindChild(actor.transform, "SingleGunWeapon");
+            foreach (float phase in new[] { 0f, .25f, .5f, .75f })
+            {
+                animator.Play("Run", 0, phase);
+                animator.Update(0f);
+                foreach (string side in new[] { "L", "R" })
+                {
+                    Vector3 hand = FindChild(actor.transform, "Hand." + side).position;
+                    Vector3 index = FindChild(actor.transform, "Index.01." + side).position;
+                    Vector3 little = FindChild(actor.transform, "Little.01." + side).position;
+                    Vector3 thumbEdge = (index - little).normalized;
+                    Vector3 palmNormal = Vector3.Cross((index + little) * .5f - hand, thumbEdge).normalized;
+                    Assert.That(Mathf.Abs(Vector3.Dot(palmNormal, Vector3.up)), Is.LessThan(.4f),
+                        $"Run/{side}/{phase}: palm must not face upward.");
+                    Assert.That(thumbEdge.y, Is.GreaterThan(.7f),
+                        $"Run/{side}/{phase}: thumb side must be above the little finger.");
+                }
+                Assert.That(Vector3.Dot(gun.right, actor.transform.right), Is.GreaterThan(.7f),
+                    $"Run/{phase}: pistol is rolled sideways with the palm correction. right={gun.right}");
+                Vector3 barrel = FindChild(gun, "MuzzleAnchor").position - FindChild(gun, "GripAnchor").position;
+                Assert.That(Vector3.Dot(barrel.normalized, actor.transform.forward), Is.GreaterThan(.3f),
+                    $"Run/{phase}: pistol muzzle must remain forward. barrel={barrel}");
             }
         }
 

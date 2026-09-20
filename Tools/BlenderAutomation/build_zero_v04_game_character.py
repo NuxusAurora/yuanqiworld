@@ -56,7 +56,9 @@ def build_assets(blend_path, fbx_path):
     scene = bpy.data.scenes["Zero_Reference_Modeling"]
     bpy.context.window.scene = scene
     model = bpy.data.collections["ZERO_v02_Model"]
-    meshes = [obj for obj in model.objects if obj.type == "MESH" and 'Cape' not in obj.name]
+    omitted_back_cloth = {'Z06_Folded_Hood', 'Z06_Hood_Edge'}
+    meshes = [obj for obj in model.objects if obj.type == "MESH"
+              and 'Cape' not in obj.name and obj.name not in omitted_back_cloth]
     assert len(meshes) >= 150, "The character source is incomplete."
     for obj in list(bpy.data.objects):
         if obj not in meshes:

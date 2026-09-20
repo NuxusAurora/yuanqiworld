@@ -3,6 +3,7 @@ import sys
 import math
 from pathlib import Path
 import bpy
+from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_zero_v04_game_character import _rig
 from zero_articulation import actions
@@ -17,15 +18,26 @@ def check_run(rig):
             bpy.context.scene.frame_set(int(frame), subframe=frame % 1)
             return {b.name: b.matrix.copy() for b in rig.pose.bones}
         samples = [sample(i/48) for i in range(48)]
+        pose_errors = []
+        for side, offset in (('L', 0), ('R', .5)):
+            contact = sample(offset)
+            landing_offset = contact['Foot.'+side].translation.y-contact['Leg.'+side].translation.y
+            if abs(landing_offset) >= .12:
+                pose_errors.append(f'{name}/{side}: landing foot ahead of hip by {-landing_offset:.3f} m')
         for phase in (0, .25, .5, .75):
             sample(phase)
-            for side in (('L',) if name == 'ArmedRun' else ('L', 'R')):
+            for side, sign in (('L', -1), ('R', 1)):
                 hand = rig.pose.bones['Hand.'+side]
-                finger = rig.pose.bones['Index.01.'+side]
-                wrist_twist = math.degrees(hand.matrix_basis.to_quaternion().angle)
-                finger_curl = math.degrees(finger.matrix_basis.to_quaternion().angle)
-                assert wrist_twist < 25, (name, side, 'free wrist flips upward', wrist_twist)
-                assert finger_curl > 25, (name, side, 'free hand stays open', finger_curl)
+                index = rig.pose.bones['Index.01.'+side].head
+                little = rig.pose.bones['Little.01.'+side].head
+                thumb_edge = (index-little).normalized()
+                palm_length = (index+little)*.5-hand.head
+                palm_normal = palm_length.cross(thumb_edge).normalized()*sign
+                inward = palm_normal.dot(Vector((-sign, 0, 0)))
+                if inward < .7 or abs(palm_normal.z) > .4 or thumb_edge.z < .7:
+                    pose_errors.append(f'{name}/{side}/{phase}: palm inward={inward:.3f}, '
+                                       f'palm up={palm_normal.z:.3f}, thumb up={thumb_edge.z:.3f}')
+        assert not pose_errors, '\n'.join(pose_errors)
         pelvis_pitch = []
         elbows = {'L': [], 'R': []}
         for pose in samples:
@@ -48,15 +60,15 @@ def check_run(rig):
         assert any(min(p['Toe.L'].translation.z,p['Toe.R'].translation.z) > planted_toe_height+.025
                    for p in samples), (name,'no two-foot flight')
         for side, offset in (('L',0),('R',.5)):
-            feet=[sample((p+offset)%1)['Foot.'+side].translation for p in (.08,.18,.28)]
-            slip=[v.y-p*1.8 for v,p in zip(feet,(.08,.18,.28))]
+            feet=[sample((p+offset)%1)['Foot.'+side].translation for p in (.03,.08,.13)]
+            slip=[v.y-p*1.8 for v,p in zip(feet,(.03,.08,.13))]
             assert max(slip)-min(slip)<.015, (name,side,'support slide')
-            planted = sample((.18+offset)%1)['Foot.'+side].to_3x3().col[1]
-            pushing = sample((.37+offset)%1)['Foot.'+side].to_3x3().col[1]
+            planted = sample((.10+offset)%1)['Foot.'+side].to_3x3().col[1]
+            pushing = sample((.24+offset)%1)['Foot.'+side].to_3x3().col[1]
             toe_roll = math.degrees(planted.angle(pushing))
             assert toe_roll > 10, (name, side, 'missing toe push-off', toe_roll)
-            toe_positions = [sample((p+offset)%1)['Toe.'+side].translation for p in (.31,.35,.39)]
-            planted_toe = [v.y-1.8*p for v,p in zip(toe_positions,(.31,.35,.39))]
+            toe_positions = [sample((p+offset)%1)['Toe.'+side].translation for p in (.17,.21,.24)]
+            planted_toe = [v.y-1.8*p for v,p in zip(toe_positions,(.17,.21,.24))]
             assert max(planted_toe)-min(planted_toe) < .025, (
                 name, side, 'toe slides during push-off', planted_toe)
         if name == 'ArmedRun':

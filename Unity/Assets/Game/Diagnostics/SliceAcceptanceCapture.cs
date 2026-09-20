@@ -281,6 +281,26 @@ namespace YuanQi3D.Diagnostics
                 }
                 File.WriteAllText(Path.Combine(directory, state.ToLowerInvariant()+"-timing.csv"), timing);
             }
+            // Exact side views expose the landing position under the hip. These
+            // sampled poses supplement the continuous playback and Shift input run.
+            float orthographicSize = camera.orthographicSize;
+            camera.orthographic = true;
+            camera.orthographicSize = 1.0f;
+            camera.transform.position = actor.transform.TransformPoint(new Vector3(3f, .86f, 0f));
+            camera.transform.LookAt(actor.transform.TransformPoint(new Vector3(0f, .86f, 0f)));
+            foreach (float phase in new[] { 0f, .125f, .25f, .5f, .625f, .75f })
+            {
+                animator.enabled = true;
+                animator.Play("Run", 0, phase);
+                animator.Update(0f);
+                animator.enabled = false;
+                yield return Capture($"run-side-{Mathf.RoundToInt(phase * 1000):000}");
+            }
+            camera.transform.position = actor.transform.TransformPoint(new Vector3(0f, .86f, -3f));
+            camera.transform.LookAt(actor.transform.TransformPoint(new Vector3(0f, .86f, 0f)));
+            yield return Capture("run-back");
+            animator.enabled = true;
+            camera.orthographicSize = orthographicSize;
             animator.SetBool("Running", false);
             animator.SetFloat("MoveSpeed", movement);
             animator.Play("Idle", 0, 0f);

@@ -120,15 +120,15 @@ def walk_foot(phase, side):
 
 
 def run_foot(phase, side):
-    """40% support, toe-driven departure and a brief two-foot flight."""
+    """Land beneath the hip, travel backward in support, then recover in flight."""
     p = phase % 1
-    if p < .4:
-        y = -.36 + 1.8*p
+    if p < .25:
+        y = -.05 + 1.8*p
         height = 0
-        pitch = 20*smooth((p-.30)/.10)
+        pitch = 20*smooth((p-.15)/.10)
     else:
-        u = (p-.4)/.6
-        y = .36 + 1.08*u - 1.8*smooth(u)
+        u = (p-.25)/.75
+        y = .40 + 1.35*u - 1.8*smooth(u)
         height = .21*math.sin(math.pi*u)
         pitch = 20*(1-smooth(u/.22))
     rotation = Euler((math.radians(pitch),0,0)).to_matrix()
@@ -195,7 +195,7 @@ def actions(rig):
             if armed:
                 pose['Arm.R']=(-4-12*math.cos(phase-.18) if walking else -10,0,0)
                 pose['Forearm.R']=(-9-4*math.sin(phase-.5) if walking else -19,0,0)
-                pose['Hand.R']=(0,0,-12)
+                pose['Hand.R']=(0,0,-85)
                 for finger in (*FINGERS,'Thumb'):
                     for j in range(1,4):
                         curl=(34,62,48)[j-1] if finger!='Index' else (12,20,25)[j-1]
@@ -213,11 +213,10 @@ def actions(rig):
                 for side,s in (('L',-1),('R',1)):
                     pose['Arm.'+side]=(-8-22*s*math.cos(phase-.3),0,0)
                     pose['Forearm.'+side]=(-98-3*s*math.sin(phase-.5),0,0)
+                    # Roll the source's forward-facing palm inward. With a bent
+                    # elbow, leaving this roll near zero points the palm upward.
+                    pose['Hand.'+side]=(0,0,-s*85)
                     if not armed or side == 'L':
-                        # The near-right-angle elbow needs a neutral wrist and
-                        # a loose fist; the walk pose's 75-degree palm turn
-                        # reads as an upward flip once the forearm comes forward.
-                        pose['Hand.'+side]=(0,0,-s*10)
                         for finger in (*FINGERS,'Thumb'):
                             curl=(42,58,42) if finger!='Thumb' else (20,32,22)
                             for j in range(1,4):
@@ -234,7 +233,7 @@ def actions(rig):
             if name=='Fire':
                 recoil=max(0,1-abs(frame-4)/5)
                 pose['Arm.R']=(-35,0,0); pose['Forearm.R']=(-20-8*recoil,0,0)
-                pose['Hand.R']=(-3*recoil,0,0)
+                pose['Hand.R']=(-3*recoil,0,-85)
                 pose['Clavicle.R']=(-2*recoil,0,0)
                 pose['Index.02.R']=(-38-12*recoil,0,0)
                 pose['Chest']=(2*recoil,0,0)

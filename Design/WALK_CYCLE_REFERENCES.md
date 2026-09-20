@@ -4,7 +4,9 @@
 
 用户本轮要求优先于下方历史方案。当前普通走路为 0.8 m/s、0.8 m 循环（约每秒两次落脚），代替原来的 1.35 m/s、1.2 m 循环。降低骨盆起伏、脚部净空及摆臂角度，保持髋肩反向与肘部滞后。脚部抬高轨迹为 4.5 cm，实际鞋底高度还受滚动影响。
 
-新增参考：[Adobe — How to create an animated run cycle](https://www.adobe.com/uk/creativecloud/animation/discover/animation-run-cycle.html)，区分较直立、始终至少一脚支撑的走路，以及身体前倾、屈肘、后脚先离地的跑步。本轮采用独立 Run/ArmedRun：1.8 m 循环，单脚支撑 40%，有短暂腾空，躯干前倾与弯肘摆臂。另参考 [Rusty Animator 的逐姿势跑步教学](https://rustyanimator.com/run-cycle/)中的前倾与胸髋扭转示范。不导入第三方动作文件，不称为动作捕捉。
+新增参考：[Adobe — How to create an animated run cycle](https://www.adobe.com/uk/creativecloud/animation/discover/animation-run-cycle.html)，区分较直立、始终至少一脚支撑的走路，以及身体前倾、屈肘、后脚先离地的跑步。另参考 [Rusty Animator 的逐姿势跑步教学](https://rustyanimator.com/run-cycle/)中的前倾与胸髋扭转示范。不导入第三方动作文件，不称为动作捕捉。
+
+用户后续提供 Contact/Down/Passing/Up 分解图，并要求双手自然摆动、肘角约 85°、接地点靠近身体正下方。当前自编 Run/ArmedRun 使用 1.8 m 循环、单脚支撑 25%，接地时脚踝在髋部垂线前约 4 cm，随后向后蹬地并腾空。该时序是本角色的实现选择。掌心保持朝内、拇指边朝上，持枪右臂采用较小摆幅；Unity 侧面相位截图用于核对落点。
 
 按住左或右 Shift 加移动键以 3 m/s 跑步；松开恢复走路，单独 Shift 不移动。Idle/Walk/Run 有各自空手/持枪分支，使用 0.16 秒过渡，步频按实际水平速度计算；当前世界角色持枪。战斗动作及结算保持。两节腿 IK 在 Blender 生成时烘焙，没有增加运行时地形 IK。
 
