@@ -21,6 +21,7 @@ def main():
         blend = Path(directory) / "ZeroV04Game.blend"
         fbx = Path(directory) / "ZeroV04Game.fbx"
         builder.build_assets(blend, fbx)
+        bpy.ops.wm.open_mainfile(filepath=str(blend))
 
         # Unity culls back faces: Blender's two-sided render can hide reversed
         # facial surfaces and an inward-facing scalp, including during head pitch.
@@ -59,6 +60,20 @@ def main():
             assert center(f"Z03_Glove_Knuckle_{side}0").y > palm.y, f"{side} knuckle armor faces the palm"
         assert {"Idle", "Walk", "Charge", "Fire", "Hit", "Defeat"} <= set(bpy.data.actions.keys())
         rig = bpy.data.objects["ZeroV04Rig"]
+        required = {'Chest', 'Pelvis', 'Neck', 'Forearm.R', 'Hand.R', 'Shin.L', 'Foot.L', 'Index.02.R'}
+        assert required <= set(rig.pose.bones.keys()), 'Missing articulated elbows, wrists, fingers and knees'
+        for frame in range(1, 25):
+            rig.animation_data.action = bpy.data.actions['Walk']
+            bpy.context.scene.frame_set(frame)
+            for side in ('L', 'R'):
+                shoulder = rig.pose.bones['Arm.' + side].head
+                wrist = rig.pose.bones['Hand.' + side].head
+                assert shoulder.z - wrist.z > .32, f'Walk arm is not hanging down: {side}/{frame}'
+                assert abs(wrist.x - shoulder.x) < .20, f'Walk arm spreads sideways: {side}/{frame}'
+        rig.animation_data.action = bpy.data.actions['ArmedIdle']
+        bpy.context.scene.frame_set(1)
+        assert abs(rig.pose.bones['Middle.02.R'].rotation_euler.x) > .5, 'Gun fingers must curl'
+        assert abs(rig.pose.bones['Forearm.R'].rotation_euler.x) > .1, 'Gun elbow needs its own pose'
         rig.animation_data.action = bpy.data.actions["Walk"]
         bpy.context.scene.frame_set(7)
         left_leg = rig.pose.bones["Leg.L"].rotation_euler.x
@@ -72,7 +87,7 @@ def main():
         bpy.context.scene.frame_set(24)
         assert abs(rig.pose.bones["Leg.L"].rotation_euler.x - start) < 0.001
         socket = bpy.data.objects.get("WeaponSocket")
-        assert socket is not None and socket.parent_bone == "Arm.R"
+        assert socket is not None and socket.parent_bone == "Hand.R"
         assert 0.8 < socket.matrix_world.translation.z < 1.5
         assert blend.is_file() and fbx.is_file() and fbx.stat().st_size > 100_000
 

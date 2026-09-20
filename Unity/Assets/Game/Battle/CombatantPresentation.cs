@@ -70,6 +70,9 @@ namespace YuanQi3D.Battle
             muzzle = FindChild(mountedWeapon, "MuzzleAnchor");
             if (muzzle == null)
                 throw new System.InvalidOperationException($"{weaponPrefab.name} has no MuzzleAnchor.");
+            if (animator != null)
+                foreach (var parameter in animator.parameters)
+                    if (parameter.name == "WeaponEquipped") animator.SetFloat("WeaponEquipped", 1f);
         }
 
         private void Start()

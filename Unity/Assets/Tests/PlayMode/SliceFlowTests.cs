@@ -144,7 +144,7 @@ namespace YuanQi3D.Tests
                 var actor = GameObject.Find(name);
                 var animator = actor.GetComponentInChildren<Animator>();
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                Transform hand = FindChild(actor.transform, "Arm.R");
+                Transform hand = FindChild(actor.transform, "Hand.R") ?? FindChild(actor.transform, "Arm.R");
                 Transform gun = FindChild(actor.transform, "SingleGunWeapon");
                 Transform grip = FindChild(gun, "GripAnchor");
                 Quaternion relativeRotation = Quaternion.Inverse(hand.rotation) * gun.rotation;
@@ -169,6 +169,44 @@ namespace YuanQi3D.Tests
                 }
                 Assert.That(largestSwing, Is.GreaterThan(5f), "The test must exercise a moving arm.");
             }
+        }
+
+        [UnityTest]
+        public IEnumerator WorldArmsHangDownAndBattleUsesWeaponSpecificHands()
+        {
+            yield return SceneManager.LoadSceneAsync("WorldPrototype");
+            yield return null;
+            var world = Object.FindFirstObjectByType<WorldPrototypeController>();
+            var animator = world.GetComponentInChildren<Animator>();
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            Transform wrist = FindChild(world.transform, "Hand.R");
+            Assert.That(wrist, Is.Not.Null, "Character needs an independently animated wrist.");
+            Transform shoulder = FindChild(world.transform, "Arm.R");
+            foreach (float phase in new[] { 0f, .25f, .5f, .75f, 2.25f })
+            {
+                animator.Play("Walk", 0, phase);
+                animator.Update(0f);
+                Assert.That(shoulder.position.y - wrist.position.y, Is.GreaterThan(.30f),
+                    "Walking arms must remain beside the body, below the shoulder.");
+            }
+            // The current world prefab also mounts a pistol. Sample the unarmed
+            // branch explicitly before comparing the battle's equipped branch.
+            animator.SetFloat("WeaponEquipped", 0f);
+            animator.Play("Idle", 0, 0f);
+            animator.Update(0f);
+            Transform finger = FindChild(world.transform, "Middle.02.R");
+            Quaternion relaxedFinger = finger.localRotation;
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var actor = GameObject.Find("PlayerCombatant");
+            animator = actor.GetComponentInChildren<Animator>();
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            animator.Play("Idle", 0, 0f);
+            animator.Update(0f);
+            Assert.That(animator.GetFloat("WeaponEquipped"), Is.EqualTo(1f));
+            finger = FindChild(actor.transform, "Middle.02.R");
+            Assert.That(Quaternion.Angle(relaxedFinger, finger.localRotation), Is.GreaterThan(30f),
+                $"Mounted weapon must select a closed grip instead of the open walking hand: relaxed={relaxedFinger.eulerAngles}, armed={finger.localEulerAngles}.");
         }
 
         [UnityTest]

@@ -1,5 +1,17 @@
 # 当前交接（2026-09-20）
 
+## 最新：55 骨关节、下垂行走与持枪专用动作
+
+游戏派生角色已从 7 骨升级为 55 骨，源雕塑 v04/v05/v06 保持字节不变。`Tools/BlenderAutomation/zero_articulation.py` 增加骨盆、胸、颈、肩、肘、腕、双手各五指三节、膝踝趾及披风控制骨；衣袖、裤腿、靴口、披风与手指使用分段权重。动画按角色坐标转换到各骨骼本地轴，Walk 双臂下垂、掌心向内，避免横向展开。`ArmedIdle/ArmedWalk` 提供稳定右肘腕和握指；Fire 使用肘腕后坐及食指动作。枪口与结算规则保持原流程，WeaponSocket 改随 `Hand.R`。
+
+Unity Idle/Walk 使用 `WeaponEquipped` 混合树，由挂枪成功自动选择。**纠正旧交接：当前磁盘 WorldPlayer 也有 CombatantPresentation 和 weaponPrefab，因此世界与战斗都使用持枪分支。** 空手分支仍可用且已单独测试。八个动作设置保留引用，重开 `ZeroV04Game.blend` 不再丢失非活动动作。
+
+验证：Blender 新测试先复现缺关节，再通过逐帧下垂、反相步态、循环、握指、手部挂点和 FBX 往返；另先复现重开 Blend 丢失动作，再验证保存修复。最终 `Generated/Validation/zero-rig-20260920/blender-green.log` 为 `ZERO_V04_GAME_CHARACTER_TEST_PASS`。`render_zero_motion.py` 输出并已查看 Walk 两帧、ArmedIdle、Fire。Unity 最终 `rtk proxy python -X utf8 Tools/Validation/validate.py all` 成功：EditMode 131/131、PlayMode 40/40、主程序构建；证据 `Generated/Validation/20260920T102911102061Z/`，同目录 preview.log 为战斗版构建证据，两份构建回执摘要与当前 Unity 源文件一致。
+
+可见 Player `Generated/Acceptance/zero-rig-20260920-01/` 退出 0，result 为 PASS，日志含 `YHRS_ACCEPTANCE_PASS`。已查看世界移动、持枪 Walk 两帧、Idle、Charge、Fire 和头部中立画面，双臂保持身体两侧、右手握指且枪随腕。流程包含战斗及返回世界；近景为真实动画采样，世界移动为虚拟输入，不能当作真人操作评价。首次 Unity 新测试误以为世界角色空手，比较到两个相同握指姿态后失败；调查序列化场景纠正测试，未改变世界挂枪配置。
+
+程序已更新：`Builds/SingleGunSlice.exe`、`Builds/Preview/SingleGunBattlePreview.exe`。工作记录：`WorkLogs/2026-09-20-07-articulated-character.md`。后续可在本套骨架上精修逐指与扳机/握把的贴合、肩部极限姿态及足底接地；当前没有手部 IK、足底 IK、布料模拟或面部表情骨。披风为三骨近似，不能保证任意动作无穿插。所有任务改动随本轮本地提交；Generated 与 Builds 作为本地验证产物不提交。
+
 ## 最新：高细节 v06 重建与手掌朝向
 
 用户认为 v05 仍过于粗糙，本轮新建 `Blender/Characters/ZeroHighDetail_v06.blend`，由 `Tools/BlenderAutomation/build_zero_high_detail.py` 可复现。源模型包含 382 个网格分件、145,694 个求值顶点、286,504 个三角面；重建眼窝与面部起伏、眼睑、曲面发束、披风与围领、衣物褶皱、缝线、铆钉、指节和鞋底。完整渲染 `ZeroHigh_v06_front/left/back/right/review/face/garment/hand.png`，已逐轮检查实际模型。v04 与 v05 源文件均保留，字节摘要已核对一致。

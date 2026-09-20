@@ -12,7 +12,11 @@
 
 手掌朝前时，两只手的拇指位于身体外侧；食指到小指由外向内排列，指甲与手背护片在背面，掌侧指节褶线贴合手指。整体绕掌心旋转校正，保留掌心位置与骨骼。Blender 测试覆盖这些解剖方向，`ZeroHigh_v06_hand.png` 提供手部近景。
 
-`build_zero_v04_game_character.py` 当前读取 v06，游戏派生网格降低细分级别并应用表面修改器，固定三角面划分以防 Unity 丢弃倒角多边形，再根据部件 `deform_bone` 属性绑定；沿用 `ZeroV04Game.blend` / FBX 和 `ZeroV04Visual.prefab` 的稳定路径与 GUID。包含循环 `Walk` 和五个战斗动作，Unity 的 `HeadLookPose` 在世界和战斗中提供左右转头及上下俯仰。分件刚性权重是当前接入用绑定，精细蒙皮、手指握持和布料动画仍待制作。高细节重建没有升级这套 7 骨绑定，也不包含运行时 LOD。
+`build_zero_v04_game_character.py` 当前读取 v06，游戏派生网格降低细分级别并固定三角面，沿用 `ZeroV04Game.blend` / FBX 和 `ZeroV04Visual.prefab` 的稳定路径与 GUID。`zero_articulation.py` 提供 55 骨：躯干、肩肘腕、双手各五指三节、髋膝踝趾及三根披风骨。衣袖、裤腿、靴口和披风使用跨关节权重；手掌与硬质附件保持刚性，手指按指节渐变蒙皮。按角色坐标编写旋转后转换到骨骼坐标，避免复用原型欧拉角导致侧举。
+
+空手 `Idle/Walk` 双臂向下、掌心朝内；`ArmedIdle/ArmedWalk` 保持右肘弯曲、稳定手腕与握指，`Fire` 增加肘腕后坐和食指动作。八个动作均保留在可重新打开的 Blender 文件。Unity 的 Idle/Walk 混合树通过 `WeaponEquipped` 自动选择分支；当前世界与战斗角色均挂枪，挂载成功后启用持枪分支。`WeaponSocket` 改为右手腕下的手部骨，枪随手而非整条上臂。`HeadLookPose` 继续提供上下/左右转头。披风是骨骼近似，不是布料模拟，运行时 LOD 尚未制作。
+
+`render_zero_motion.py` 从磁盘重新打开游戏 Blend，渲染 Walk 两个步态及 ArmedIdle/Fire；输出在 `Generated/Validation/zero-rig-20260920/`。最终枪械装配仍以 Unity 可见 Player 验收为准。
 
 ```powershell
 rtk "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python Tools/BlenderAutomation/test_single_gun_fighter.py

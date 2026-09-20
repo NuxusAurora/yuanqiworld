@@ -400,13 +400,16 @@ namespace YuanQi3D.Editor
         {
             var importer = AssetImporter.GetAtPath(modelPath) as ModelImporter;
             if (importer == null) throw new System.InvalidOperationException($"Missing model importer for {modelPath}.");
-            ModelImporterClipAnimation[] clips = importer.clipAnimations.Length > 0
-                ? importer.clipAnimations : importer.defaultClipAnimations;
-            ModelImporterClipAnimation walk = clips.FirstOrDefault(clip => clip.name.EndsWith("Walk"));
-            if (walk == null) throw new System.InvalidOperationException($"Missing Walk clip in {modelPath}.");
-            if (walk.loopTime) return;
-            walk.loopTime = true;
-            importer.clipAnimations = clips;
+            var clips = importer.clipAnimations.ToList();
+            foreach (var clip in importer.defaultClipAnimations)
+                if (!clips.Any(existing => existing.takeName == clip.takeName)) clips.Add(clip);
+            bool changed = clips.Count != importer.clipAnimations.Length;
+            foreach (var clip in clips.Where(clip => clip.name.EndsWith("Walk") || clip.name.EndsWith("Idle")))
+            {
+                if (!clip.loopTime) { clip.loopTime = true; changed = true; }
+            }
+            if (!changed) return;
+            importer.clipAnimations = clips.ToArray();
             importer.SaveAndReimport();
         }
 
@@ -552,7 +555,7 @@ namespace YuanQi3D.Editor
             string[] names = includeWalk
                 ? new[] { "Idle", "Walk", "Charge", "Fire", "Hit", "Defeat" }
                 : new[] { "Idle", "Charge", "Fire", "Hit", "Defeat" };
-            var requiredClips = names.ToDictionary(name => name, name => clips.FirstOrDefault(c => c.name.EndsWith(name)));
+            var requiredClips = names.ToDictionary(name => name, name => clips.FirstOrDefault(c => c.name == name || c.name.EndsWith("|" + name)));
             foreach (var entry in requiredClips)
                 if (entry.Value == null) throw new System.InvalidOperationException($"Missing imported animation clip {entry.Key}.");
             AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
@@ -567,6 +570,25 @@ namespace YuanQi3D.Editor
             }
             if (includeWalk)
             {
+                if (!controller.parameters.Any(parameter => parameter.name == "WeaponEquipped"))
+                    controller.AddParameter("WeaponEquipped", AnimatorControllerParameterType.Float);
+                foreach (string locomotion in new[] { "Idle", "Walk" })
+                {
+                    var state = stateMachine.states.Select(child => child.state).First(s => s.name == locomotion);
+                    string treeName = locomotion + "WeaponBlend";
+                    var tree = AssetDatabase.LoadAllAssetsAtPath(controllerPath).OfType<BlendTree>().FirstOrDefault(t => t.name == treeName);
+                    if (tree == null) { tree = new BlendTree { name = treeName }; AssetDatabase.AddObjectToAsset(tree, controller); }
+                    var armed = clips.First(c => c.name.EndsWith("|Armed" + locomotion));
+                    tree.blendType = BlendTreeType.Simple1D;
+                    tree.blendParameter = "WeaponEquipped";
+                    tree.useAutomaticThresholds = false;
+                    tree.children = new[] {
+                        new ChildMotion { motion = requiredClips[locomotion], threshold = 0f, timeScale = 1f },
+                        new ChildMotion { motion = armed, threshold = 1f, timeScale = 1f }
+                    };
+                    state.motion = tree;
+                    EditorUtility.SetDirty(tree);
+                }
                 if (!controller.parameters.Any(parameter => parameter.name == "MoveSpeed"))
                     controller.AddParameter("MoveSpeed", AnimatorControllerParameterType.Float);
                 AnimatorState idle = stateMachine.states.Select(child => child.state).First(state => state.name == "Idle");

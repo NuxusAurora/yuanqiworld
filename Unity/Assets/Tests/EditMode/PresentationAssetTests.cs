@@ -83,11 +83,12 @@ namespace YuanQi3D.Tests
         public void WorldWalkKeepsAnimatingAfterTheFirstStride()
         {
             const string path = "Assets/Art/Characters/ZeroV04Game.fbx";
-            AnimationClip walk = AssetDatabase.LoadAllAssetsAtPath(path)
-                .OfType<AnimationClip>()
-                .Single(clip => clip.name.EndsWith("Walk") && !clip.name.StartsWith("__preview__"));
-
-            Assert.That(walk.isLooping, Is.True, "A non-looping Walk freezes while the controller keeps moving.");
+            foreach (string state in new[] { "Walk", "ArmedWalk" })
+            {
+                AnimationClip walk = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
+                    .Single(clip => clip.name.EndsWith("|" + state) && !clip.name.StartsWith("__preview__"));
+                Assert.That(walk.isLooping, Is.True, "A non-looping Walk freezes while the controller keeps moving.");
+            }
         }
 
         [Test]

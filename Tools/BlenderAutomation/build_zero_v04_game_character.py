@@ -8,7 +8,7 @@ import bpy
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
-from build_single_gun_fighter import _action, _build_actions, _skin_to_bone
+from zero_articulation import skeleton, weights, actions
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -22,15 +22,7 @@ def _rig():
     bpy.context.view_layer.objects.active = rig
     rig.select_set(True)
     bpy.ops.object.mode_set(mode="EDIT")
-    bones = {
-        "Root": ((0, 0, 0), (0, 0, 0.2), None),
-        "Spine": ((0, 0, 0.78), (0, 0, 1.42), "Root"),
-        "Head": ((0, 0, 1.475), (0, 0, 1.68), "Spine"),
-        "Arm.L": ((-0.23, 0, 1.36), (-0.28, -0.07, 0.9), "Spine"),
-        "Arm.R": ((0.23, 0, 1.36), (0.28, -0.07, 0.9), "Spine"),
-        "Leg.L": ((-0.14, 0, 0.78), (-0.15, 0, 0.08), "Root"),
-        "Leg.R": ((0.14, 0, 0.78), (0.15, 0, 0.08), "Root"),
-    }
+    bones = skeleton()
     for name, (head, tail, _) in bones.items():
         bone = data.edit_bones.new(name)
         bone.head = head
@@ -82,7 +74,7 @@ def build_assets(blend_path, fbx_path):
         triangulate = obj.modifiers.new("Portable surface triangles", "TRIANGULATE")
         bpy.ops.object.modifier_apply(modifier=triangulate.name)
         # New face, hair and hardware carry their owning bone in the editable source.
-        _skin_to_bone(obj, rig, obj.get("deform_bone", _bone_for(obj.name)))
+        weights(obj, rig, obj.get("deform_bone", _bone_for(obj.name)))
 
     socket = bpy.data.objects.new("WeaponSocket", None)
     scene.collection.objects.link(socket)
@@ -94,23 +86,11 @@ def build_assets(blend_path, fbx_path):
     world = socket.matrix_world.copy()
     socket.parent = rig
     socket.parent_type = "BONE"
-    socket.parent_bone = "Arm.R"
+    socket.parent_bone = "Hand.R"
     socket.matrix_world = world
     bpy.context.view_layer.update()
 
-    _build_actions(rig)
-    _action(rig, "Walk", [
-        (1, {"Spine": (2, 0, 0), "Leg.L": (0, 0, 0), "Leg.R": (0, 0, 0),
-             "Arm.L": (-8, 0, -6), "Arm.R": (-12, 0, 5)}, {"Root": (0, 0, 0)}),
-        (7, {"Spine": (3, 0, 3), "Leg.L": (24, 0, 0), "Leg.R": (-24, 0, 0),
-             "Arm.L": (-27, 0, -6), "Arm.R": (12, 0, 5)}, {"Root": (0, 0, 0.025)}),
-        (13, {"Spine": (2, 0, 0), "Leg.L": (0, 0, 0), "Leg.R": (0, 0, 0),
-              "Arm.L": (-8, 0, -6), "Arm.R": (-12, 0, 5)}, {"Root": (0, 0, 0)}),
-        (19, {"Spine": (3, 0, -3), "Leg.L": (-24, 0, 0), "Leg.R": (24, 0, 0),
-              "Arm.L": (12, 0, -6), "Arm.R": (-27, 0, 5)}, {"Root": (0, 0, 0.025)}),
-        (24, {"Spine": (2, 0, 0), "Leg.L": (0, 0, 0), "Leg.R": (0, 0, 0),
-              "Arm.L": (-8, 0, -6), "Arm.R": (-12, 0, 5)}, {"Root": (0, 0, 0)}),
-    ])
+    actions(rig)
     rig.animation_data.action = bpy.data.actions["Idle"]
     scene.render.fps = 24
     scene.frame_start = 1
