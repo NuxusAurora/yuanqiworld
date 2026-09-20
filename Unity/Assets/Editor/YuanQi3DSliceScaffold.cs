@@ -404,7 +404,7 @@ namespace YuanQi3D.Editor
             foreach (var clip in importer.defaultClipAnimations)
                 if (!clips.Any(existing => existing.takeName == clip.takeName)) clips.Add(clip);
             bool changed = clips.Count != importer.clipAnimations.Length;
-            foreach (var clip in clips.Where(clip => clip.name.EndsWith("Walk") || clip.name.EndsWith("Idle")))
+            foreach (var clip in clips.Where(clip => clip.name.EndsWith("Walk") || clip.name.EndsWith("Run") || clip.name.EndsWith("Idle")))
             {
                 if (!clip.loopTime) { clip.loopTime = true; changed = true; }
             }
@@ -553,7 +553,7 @@ namespace YuanQi3D.Editor
                 throw new System.InvalidOperationException($"No animation clips imported from {modelPath}.");
 
             string[] names = includeWalk
-                ? new[] { "Idle", "Walk", "Charge", "Fire", "Hit", "Defeat" }
+                ? new[] { "Idle", "Walk", "Run", "Charge", "Fire", "Hit", "Defeat" }
                 : new[] { "Idle", "Charge", "Fire", "Hit", "Defeat" };
             var requiredClips = names.ToDictionary(name => name, name => clips.FirstOrDefault(c => c.name == name || c.name.EndsWith("|" + name)));
             foreach (var entry in requiredClips)
@@ -572,7 +572,7 @@ namespace YuanQi3D.Editor
             {
                 if (!controller.parameters.Any(parameter => parameter.name == "WeaponEquipped"))
                     controller.AddParameter("WeaponEquipped", AnimatorControllerParameterType.Float);
-                foreach (string locomotion in new[] { "Idle", "Walk" })
+                foreach (string locomotion in new[] { "Idle", "Walk", "Run" })
                 {
                     var state = stateMachine.states.Select(child => child.state).First(s => s.name == locomotion);
                     string treeName = locomotion + "WeaponBlend";
@@ -591,31 +591,44 @@ namespace YuanQi3D.Editor
                 }
                 if (!controller.parameters.Any(parameter => parameter.name == "MoveSpeed"))
                     controller.AddParameter("MoveSpeed", AnimatorControllerParameterType.Float);
+                if (!controller.parameters.Any(parameter => parameter.name == "Running"))
+                    controller.AddParameter("Running", AnimatorControllerParameterType.Bool);
                 AnimatorState idle = stateMachine.states.Select(child => child.state).First(state => state.name == "Idle");
                 AnimatorState walk = stateMachine.states.Select(child => child.state).First(state => state.name == "Walk");
-                if (!idle.transitions.Any(transition => transition.destinationState == walk))
-                {
-                    AnimatorStateTransition transition = idle.AddTransition(walk);
-                    transition.hasExitTime = false;
-                    transition.duration = 0.12f;
-                    transition.AddCondition(AnimatorConditionMode.Greater, 0.1f, "MoveSpeed");
-                }
-                if (!walk.transitions.Any(transition => transition.destinationState == idle))
-                {
-                    AnimatorStateTransition transition = walk.AddTransition(idle);
-                    transition.hasExitTime = false;
-                    transition.duration = 0.12f;
-                    transition.AddCondition(AnimatorConditionMode.Less, 0.1f, "MoveSpeed");
-                }
-                // The authored support foot travels 1.2 metres per cycle.
+                AnimatorState run = stateMachine.states.Select(child => child.state).First(state => state.name == "Run");
+                // The authored support foot travels 0.8 metres per walk cycle.
                 // MoveSpeed is actual velocity / ordinary walk speed, including walls
                 // and analog input. Scale only Walk; combat timing is separate.
-                walk.speed = YuanQi3D.World.WorldPrototypeController.WalkSpeed * requiredClips["Walk"].length / 1.2f;
+                walk.speed = YuanQi3D.World.WorldPrototypeController.WalkSpeed * requiredClips["Walk"].length / .8f;
                 walk.speedParameter = "MoveSpeed";
                 walk.speedParameterActive = true;
+                run.speed = YuanQi3D.World.WorldPrototypeController.WalkSpeed * requiredClips["Run"].length / 1.8f;
+                run.speedParameter = "MoveSpeed";
+                run.speedParameterActive = true;
+                // Own only locomotion links; leave custom/combat transitions intact.
+                foreach (var state in new[] { idle, walk, run })
+                    foreach (var transition in state.transitions.Where(t => t.destinationState == idle || t.destinationState == walk || t.destinationState == run).ToArray())
+                        state.RemoveTransition(transition);
+                AddLocomotionTransition(idle, walk, true, false);
+                AddLocomotionTransition(idle, run, true, true);
+                AddLocomotionTransition(walk, idle, false, null);
+                AddLocomotionTransition(walk, run, true, true);
+                AddLocomotionTransition(run, idle, false, null);
+                AddLocomotionTransition(run, walk, true, false);
             }
             EditorUtility.SetDirty(controller);
             return controller;
+        }
+
+        private static void AddLocomotionTransition(AnimatorState from, AnimatorState to, bool moving, bool? running)
+        {
+            var transition = from.AddTransition(to);
+            transition.hasExitTime = false;
+            transition.hasFixedDuration = true;
+            transition.duration = .16f;
+            transition.AddCondition(moving ? AnimatorConditionMode.Greater : AnimatorConditionMode.Less, .1f, "MoveSpeed");
+            if (running.HasValue)
+                transition.AddCondition(running.Value ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0f, "Running");
         }
 
         private static void Ground(string name, float scale, Material material) =>

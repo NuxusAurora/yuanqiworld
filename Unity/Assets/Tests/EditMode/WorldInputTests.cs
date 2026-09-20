@@ -8,6 +8,23 @@ namespace YuanQi3D.Tests
     public sealed class WorldInputTests
     {
         [Test]
+        public void RunBindingResolvesBothShiftKeys()
+        {
+            var actions = Object.Instantiate(Resources.Load<InputActionAsset>("YuanQiGameplay"));
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                var run = actions.FindAction("Gameplay/Run");
+                Assert.That(run, Is.Not.Null);
+                run.Enable();
+                Assert.That(run.controls, Does.Contain(keyboard.leftShiftKey));
+                Assert.That(run.controls, Does.Contain(keyboard.rightShiftKey));
+                Assert.That(run.type, Is.EqualTo(InputActionType.Button));
+            }
+            finally { InputSystem.RemoveDevice(keyboard); Object.DestroyImmediate(actions); }
+        }
+
+        [Test]
         public void GameplayMoveActionSupportsKeyboardAndGamepad()
         {
             InputActionAsset actions = Resources.Load<InputActionAsset>("YuanQiGameplay");

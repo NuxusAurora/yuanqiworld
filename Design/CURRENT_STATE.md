@@ -1,5 +1,12 @@
 # 当前状态（2026-09-20）
 
+## 最新：短步走路 / Shift 跑步 / 无披风
+
+- [IMPLEMENTED] 普通步行 0.8 m/s、0.8 m 循环，降低抬脚、重心起伏及摆臂幅度；按住任一 Shift 加移动键以 3 m/s 跑步，松开回走，单独 Shift 不移动。Run/ArmedRun 有前倾、弯肘、短暂腾空，按实际速度播放。
+- [IMPLEMENTED] 游戏模型移除披风及附属边缘和九根披风骨，保留 52 骨关节、握枪及头部跟随；源雕塑未改。下面 7 骨和披风待办是历史记录，不代表当前资产。
+- [VERIFIED] Blender 步态/完整资产检查、Unity EditMode 135/135、PlayMode 41/41，主/预览构建成功。可见程序 `Generated/Acceptance/relaxed-run-20260920-01/` PASS，已检查世界跑步及连续 Walk/Run 全身画面。交接见 HANDOFF 与本日 10 号 WorkLog。
+- [PENDING] 用户实际体验反馈；运行时地形脚 IK 尚未制作，坡面/台阶/急转及短暂混合可能脚滑。
+
 ## 最新：角色 v06 高细节重建
 
 - [IMPLEMENTED] 新源模型 `ZeroHighDetail_v06.blend`：286,504 三角面，面部起伏、眼睑、曲面发束、带厚度的披风与围领、衣物褶皱、缝线、指节和鞋底；保留 v04/v05。生成器和八张实际渲染位于 `Tools/BlenderAutomation/`、`Blender/Characters/`。

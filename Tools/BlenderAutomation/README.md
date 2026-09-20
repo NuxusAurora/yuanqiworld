@@ -1,5 +1,13 @@
 # Blender 自动化
 
+## 当前步态更新（2026-09-20）
+
+本节优先于下方历史实现描述。游戏派生模型已移除全部 Cape 网格及九根披风骨，剩余 52 骨；源雕塑保持不变。现在有十个动作，新增 `Run/ArmedRun`。普通走路 0.8 m/s、0.8 m 循环，低抬脚、小摆臂；跑步 3 m/s、1.8 m 循环，有前倾、屈肘与腾空。Unity 按住任一 Shift 跑步，松开回走。
+
+`test_zero_run.py` 快速检查两类 Walk 和 Run 的实际骨骼运动，完整资产测试同样覆盖；披风测试已替换为无披风检查。Player `-walkReview` 分别记录 Walk/Run 的 48 帧与时间戳。参考和边界见 `Design/WALK_CYCLE_REFERENCES.md`。
+
+## 基础流水线与历史说明
+
 `build_single_gun_fighter.py` 使用 Blender 5.2.1 LTS 的 Python API，确定性生成 `[PLACEHOLDER]` 身份的低多边形战斗角色、右手 `WeaponSocket`、Rig 和 `Idle` / `Charge` / `Fire` / `Hit` / `Defeat` 动作。`build_single_gun_weapon.py` 单独生成以 1911 为外形原型、前段略加长的手枪，含 `GripAnchor` 与 `MuzzleAnchor`。
 
 `refine_zero_v05.py` 从阶段采用的 v04 源雕塑生成 `ZeroReferenceSculpt_v05.blend`，优化四视图对应的发束、眉眼下颌、围领与披风层次，修复面部/头皮朝内的面，并渲染四视图及近景。原 v04 源文件不被修改。

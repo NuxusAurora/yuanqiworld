@@ -39,6 +39,8 @@ if '--rear' in sys.argv:
     camera.rotation_euler=(Vector((0,0,.82))-camera.location).to_track_quat('-Z','Y').to_euler()
 if '--keyframes' in sys.argv:
     samples=[('ArmedWalk',frame) for frame in (1,7,13,19)]
+if '--run-review' in sys.argv:
+    samples=[('ArmedRun',frame) for _,frame in samples]
 for state,frame in samples:
     rig.animation_data.action=bpy.data.actions[state]; scene.frame_set(frame)
     scene.render.filepath=str(out/f'{state}-{frame}.png'); bpy.ops.render.render(write_still=True)

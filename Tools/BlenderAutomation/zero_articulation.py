@@ -36,31 +36,12 @@ def skeleton():
         for j in range(3):
             add(f'Thumb.{j+1:02}',(s*(.379+j*.004),-.024,.884-j*.014),
                 (s*(.383+j*.004),-.024,.870-j*.014),'Hand' if j==0 else f'Thumb.{j:02}')
-    for name,x in (('Cape.L',-.18),('Cape.C',0),('Cape.R',.18)):
-        side=name[-1]
-        bones[name]=((x,.055,1.30),(x,.10,1.10),'Chest')
-        bones['CapeMid.'+side]=((x,.10,1.10),(x,.15,.87),name)
-        bones['CapeTip.'+side]=((x,.15,.87),(x,.21,.54),'CapeMid.'+side)
     return bones
 
 
 def smooth(value):
     t=max(0,min(1,value))
     return t*t*(3-2*t)
-
-
-def lengthen_cloak(obj):
-    """Extend the game cloak and its bound edges; keep the source sculpt intact."""
-    if 'Cape' not in obj.name:
-        return
-    inverse=obj.matrix_world.inverted()
-    for vertex in obj.data.vertices:
-        p=obj.matrix_world@vertex.co
-        lower=max(0,1.28-p.z)
-        p.z-=.48*lower
-        p.x*=1+.15*smooth(lower/.45)
-        p.y+=.07*smooth(lower/.45)
-        vertex.co=inverse@p
 
 
 def weights(obj, rig, fallback):
@@ -101,15 +82,6 @@ def weights(obj, rig, fallback):
                 w=pair('Foot.'+side,'Shin.'+side,smooth((z-.12)/.12))
             else:
                 w={'Shin.'+side if z<.55 else 'Leg.'+side:1}
-        elif 'Cape' in name:
-            collar=smooth((z-1.24)/.10)
-            middle=smooth((1.18-z)/.22)
-            tip=smooth((.92-z)/.25)
-            lateral=smooth(abs(p.x)/.24)
-            w={'Chest':collar}
-            for section,amount in (('Cape',1-middle),('CapeMid',middle*(1-tip)),('CapeTip',middle*tip)):
-                for lane,weight in (('C',1-lateral),('L' if p.x<0 else 'R',lateral)):
-                    w[section+'.'+lane]=(1-collar)*amount*weight
         elif 'BackHarness' in name:
             w={'Chest':1}
         elif fallback=='Spine':
@@ -125,7 +97,7 @@ def weights(obj, rig, fallback):
 
 
 def walk_foot(phase, side):
-    """In-place 1.2m cycle: 60% support, heel roll, toe-off, then clearance.
+    """In-place 0.8m relaxed cycle: 60% support and low foot clearance.
 
     Authoring reference: SideFX Character Walk Cycle Workshop (four poses).
     The support interval moves at constant velocity, so game translation can
@@ -133,18 +105,33 @@ def walk_foot(phase, side):
     """
     p = phase % 1
     if p < .6:
-        y = -.36 + 1.2*p
-        pitch = -12*(1-smooth(p/.10)) if p < .10 else 22*smooth((p-.45)/.15)
+        y = -.24 + .8*p
+        pitch = -7*(1-smooth(p/.10)) if p < .10 else 12*smooth((p-.45)/.15)
         height = 0
     else:
         u = (p-.6)/.4
-        y = .36 + .48*u - 1.2*smooth(u)
-        pitch = 22 - 34*smooth(u)
-        height = .11*math.sin(math.pi*u)**2
+        y = .24 + .32*u - .8*smooth(u)
+        pitch = 12 - 19*smooth(u)
+        height = .045*math.sin(math.pi*u)**2
     rotation = Euler((math.radians(pitch),0,0)).to_matrix()
     pivot = Vector((0,.045,-.10)) if pitch < 0 else Vector((0,-.17,-.10))
     roll = pivot - rotation @ pivot
     return Vector((side*.153,y+roll.y,.13+height+roll.z)), rotation
+
+
+def run_foot(phase, side):
+    """40% support leaves two flight intervals; 1.8m travel per cycle."""
+    p = phase % 1
+    if p < .4:
+        y = -.36 + 1.8*p
+        height = 0
+        pitch = 0
+    else:
+        u = (p-.4)/.6
+        y = .36 + 1.08*u - 1.8*smooth(u)
+        height = .26*math.sin(math.pi*u)
+        pitch = 22*math.sin(math.pi*u)
+    return Vector((side*.145,y,.13+height)), Euler((math.radians(pitch),0,0)).to_matrix()
 
 
 def solve_walk_leg(rig, side, target, foot_rotation):
@@ -155,7 +142,7 @@ def solve_walk_leg(rig, side, target, foot_rotation):
     distance = direction.length
     axis = direction.normalized()
     upper, lower = thigh.bone.length, shin.bone.length
-    assert abs(upper-lower) < distance < upper+lower, 'Walk target exceeds leg reach'
+    assert abs(upper-lower) < distance < upper+lower, f'{rig.animation_data.action.name}/{side} target={target[:]} hip={hip[:]} distance={distance} reach={upper+lower}'
     along = (upper*upper-lower*lower+distance*distance)/(2*distance)
     pole = Vector((0,-1,0))
     bend = (pole-axis*pole.dot(axis)).normalized()
@@ -175,46 +162,50 @@ def actions(rig):
     Fully key every bone to prevent a previously sampled action leaking a pose.
     Negative world X raises the downward arm toward character forward (-Y).
     """
-    for name in ('Idle','Walk','ArmedIdle','ArmedWalk','Charge','Fire','Hit','Defeat'):
+    for name in ('Idle','Walk','ArmedIdle','ArmedWalk','Run','ArmedRun','Charge','Fire','Hit','Defeat'):
         action=bpy.data.actions.new(name); rig.animation_data_create(); rig.animation_data.action=action
         action.use_fake_user=True
         walking=name.endswith('Walk')
+        running=name.endswith('Run')
+        moving=walking or running
         # Bake at 96 Hz for smooth knees and contact arcs, including the seam.
-        frames=[1+i/4 for i in range(93)] if walking else (1,4,7,10,13,16,19,22,24)
+        frames=[1+i/4 for i in range(93)] if moving else (1,4,7,10,13,16,19,22,24)
         for frame in frames:
             phase=(frame-1)/23*math.tau; stride=math.sin(phase); lift=math.sin(phase)**2
-            armed=name not in ('Idle','Walk'); walking=name.endswith('Walk')
-            pose={}; root=(0,0,0 if walking else .003*(1-math.cos(phase)))
+            armed=name not in ('Idle','Walk','Run')
+            pose={}; root=(0,0,0 if moving else .003*(1-math.cos(phase)))
             for side,s in (('L',-1),('R',1)):
                 swing=s*stride
                 arm_swing=s*math.cos(phase-.18)
-                pose['Arm.'+side]=(-27*arm_swing-2 if walking else -2,0,0)
-                pose['Forearm.'+side]=(-10-8*math.sin(phase-.5)*s if walking else -5-4*max(0,swing),0,0)
+                pose['Arm.'+side]=(-14*arm_swing-2 if walking else -2,0,0)
+                pose['Forearm.'+side]=(-7-4*math.sin(phase-.5)*s if walking else -5-4*max(0,swing),0,0)
                 # Turn palm inward from the source's forward-facing open palm.
                 pose['Hand.'+side]=(0,0,-s*75)
                 for finger in (*FINGERS,'Thumb'):
                     for j in range(1,4): pose[f'{finger}.{j:02}.{side}']=(-7 if finger!='Thumb' else -3,0,0)
             pose['Chest']=(0,0,1.5*stride if walking else .4*stride)
-            for side in ('L','C','R'): pose['Cape.'+side]=(2*stride if walking else .5*stride,0,0)
             if walking:
-                pose['Pelvis']=(1,2*math.sin(phase),3*math.cos(phase))
-                pose['Spine']=(-2,-1.3*math.sin(phase),-2*math.cos(phase))
-                pose['Chest']=(-1,-.7*math.sin(phase),-3*math.cos(phase-.15))
+                pose['Pelvis']=(1,1.5*math.sin(phase),2*math.cos(phase))
+                pose['Spine']=(0,-math.sin(phase),-1.5*math.cos(phase))
+                pose['Chest']=(-1,-.5*math.sin(phase),-2*math.cos(phase-.25))
                 pose['Neck']=(1,0,math.cos(phase-.15))
-                for i,side in enumerate(('L','C','R')):
-                    wave=phase-.6-i*.25
-                    pose['Cape.'+side]=(5+4*math.sin(wave),0,1.5*math.sin(wave))
-                    pose['CapeMid.'+side]=(5+7*math.sin(wave-.45),0,2*math.sin(wave-.45))
-                    pose['CapeTip.'+side]=(6+10*math.sin(wave-.95),0,3*math.sin(wave-.95))
             if armed:
-                pose['Arm.R']=(-6-22*math.cos(phase-.18) if walking else -10,0,0)
-                pose['Forearm.R']=(-12-7*math.sin(phase-.5) if walking else -19,0,0)
+                pose['Arm.R']=(-4-12*math.cos(phase-.18) if walking else -10,0,0)
+                pose['Forearm.R']=(-9-4*math.sin(phase-.5) if walking else -19,0,0)
                 pose['Hand.R']=(0,0,-12)
                 for finger in (*FINGERS,'Thumb'):
                     for j in range(1,4):
                         curl=(34,62,48)[j-1] if finger!='Index' else (12,20,25)[j-1]
                         if finger=='Thumb': curl=(20,30,22)[j-1]
                         pose[f'{finger}.{j:02}.R']=(-curl,0,0)
+            if running:
+                pose['Pelvis']=(7,2*math.sin(phase),4*math.cos(phase))
+                pose['Spine']=(8,-math.sin(phase),-3*math.cos(phase))
+                pose['Chest']=(3,-math.sin(phase),-5*math.cos(phase-.2))
+                pose['Neck']=(-8,0,2*math.cos(phase))
+                for side,s in (('L',-1),('R',1)):
+                    pose['Arm.'+side]=(-8-30*s*math.cos(phase-.3),0,0)
+                    pose['Forearm.'+side]=(-62-10*s*math.sin(phase-.5),0,0)
             if name=='Charge':
                 amount=math.sin((frame-1)/23*math.pi)
                 pose['Arm.L']=(-24*amount,0,0); pose['Forearm.L']=(-45*amount,0,0)
@@ -235,13 +226,14 @@ def actions(rig):
                 rotation=Euler(tuple(math.radians(a) for a in angles),'XYZ').to_matrix()
                 bone.rotation_euler=(basis.inverted()@rotation@basis).to_euler('XYZ')
                 bone.location=root if bone.name=='Root' else (0,0,0)
-                if walking and bone.name=='Pelvis':
+                if moving and bone.name=='Pelvis':
                     # Pose location is in bone rest axes, not character axes.
-                    bone.location=basis.inverted()@Vector((-.018*math.sin(phase),0,-.062-.04*math.cos(2*phase-.55)))
-            if walking:
+                    displacement = (-.012*math.sin(phase),0,-.03-.012*math.cos(2*phase-.55)) if walking else (-.012*math.sin(phase),0,-.125+.025*math.cos(2*phase+.6))
+                    bone.location=basis.inverted()@Vector(displacement)
+            if moving:
                 bpy.context.view_layer.update()
                 for side,s,offset in (('L',-1,0),('R',1,.5)):
-                    target,rotation=walk_foot((frame-1)/23+offset,s)
+                    target,rotation=(run_foot if running else walk_foot)((frame-1)/23+offset,s)
                     solve_walk_leg(rig,side,target,rotation)
             for bone in rig.pose.bones:
                 bone.keyframe_insert('rotation_euler',frame=frame,group=bone.name)

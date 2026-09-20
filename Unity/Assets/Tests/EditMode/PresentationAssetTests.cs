@@ -64,8 +64,8 @@ namespace YuanQi3D.Tests
             foreach (float movement in new[] { .25f, .5f, 1f })
             {
                 float multiplier = walk.speedParameterActive && walk.speedParameter == "MoveSpeed" ? movement : 1f;
-                float footTravelPerSecond = 1.2f / clip.length * walk.speed * multiplier;
-                Assert.That(footTravelPerSecond, Is.EqualTo(1.35f * movement).Within(.03f),
+                float footTravelPerSecond = .8f / clip.length * walk.speed * multiplier;
+                Assert.That(footTravelPerSecond, Is.EqualTo(.8f * movement).Within(.03f),
                     "Support foot travel must cancel world movement, including partial analog input.");
             }
         }
@@ -94,12 +94,12 @@ namespace YuanQi3D.Tests
                         Assert.That(support.Max(p => p.y) - support.Min(p => p.y), Is.LessThan(.008f), state + side);
                         for (int i = 1; i < support.Length; i++)
                         {
-                            Assert.That(Vector3.Distance(support[i], support[i-1]), Is.EqualTo(.12f).Within(.012f),
+                            Assert.That(Vector3.Distance(support[i], support[i-1]), Is.EqualTo(.08f).Within(.012f),
                                 "Imported support foot must travel uniformly with the movement controller.");
                             Assert.That(Vector3.Distance(support[i]-support[i-1], support[1]-support[0]), Is.LessThan(.012f));
                         }
                         clip.SampleAnimation(instance, ((.8f + offset) % 1f) * clip.length);
-                        Assert.That(foot.position.y - support.Max(p => p.y), Is.GreaterThan(.065f), state + side);
+                        Assert.That(foot.position.y - support.Max(p => p.y), Is.InRange(.025f, .065f), state + side);
                     }
                 }
             }
@@ -107,24 +107,18 @@ namespace YuanQi3D.Tests
         }
 
         [Test]
-        public void ArmedWalkMovesBothHandsAndDeformsLongCloakHem()
+        public void ArmedWalkHasRelaxedHandSwingWithoutCloak()
         {
             const string path = "Assets/Art/Characters/ZeroV04Game.fbx";
             var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
-            var mesh = new Mesh();
             try
             {
                 var clip = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
                     .Single(c => c.name.EndsWith("|ArmedWalk") && !c.name.StartsWith("__preview__"));
                 var bones = instance.GetComponentsInChildren<Transform>();
                 var chest = bones.Single(b => b.name == "Chest");
-                var cape = instance.GetComponentsInChildren<SkinnedMeshRenderer>().Single(r => r.name == "Z03_Open_Front_Cape");
-                clip.SampleAnimation(instance, 0f);
-                cape.BakeMesh(mesh);
-                var vertices = mesh.vertices;
-                int hem = Enumerable.Range(0, vertices.Length).OrderBy(i => cape.transform.TransformPoint(vertices[i]).y).First();
-                Assert.That(cape.transform.TransformPoint(vertices[hem]).y, Is.LessThan(.70f), "Cloak must extend below the hips.");
-                var positions = new Vector3[3,24];
+                Assert.That(instance.GetComponentsInChildren<Renderer>().Any(r => r.name.Contains("Cape")), Is.False);
+                var positions = new Vector3[2,24];
                 var left = bones.Single(b => b.name == "Hand.L");
                 var right = bones.Single(b => b.name == "Hand.R");
                 for (int frame = 0; frame < 24; frame++)
@@ -132,20 +126,18 @@ namespace YuanQi3D.Tests
                     clip.SampleAnimation(instance, frame / 24f * clip.length);
                     positions[0,frame] = chest.InverseTransformPoint(left.position);
                     positions[1,frame] = chest.InverseTransformPoint(right.position);
-                    cape.BakeMesh(mesh);
-                    positions[2,frame] = chest.InverseTransformPoint(cape.transform.TransformPoint(mesh.vertices[hem]));
                 }
-                for (int part = 0; part < 3; part++)
+                for (int part = 0; part < 2; part++)
                 {
                     float span = 0f;
                     for (int a = 0; a < 24; a++)
                         for (int b = a+1; b < 24; b++)
                             span = Mathf.Max(span, Vector3.Distance(positions[part,a], positions[part,b]));
-                    Assert.That(span, Is.GreaterThan(part == 2 ? .10f : .18f),
-                        "Hands and cloth must move relative to the torso, not just follow its rotation. Part=" + part);
+                    Assert.That(span, Is.InRange(.08f, .27f),
+                        "Relaxed hands must move relative to the torso, not just follow its rotation. Part=" + part);
                 }
             }
-            finally { Object.DestroyImmediate(mesh); Object.DestroyImmediate(instance); }
+            finally { Object.DestroyImmediate(instance); }
         }
 
         [Test]
@@ -153,7 +145,7 @@ namespace YuanQi3D.Tests
         {
             var visual = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/ZeroV04Visual.prefab");
             var renderers = visual.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-            foreach (string surface in new[] { "Z03_Open_Front_Cape", "Z02_Tailored_Jacket" })
+            foreach (string surface in new[] { "Z02_Tailored_Jacket" })
             {
                 var renderer = renderers.Single(r => r.name == surface);
                 var material = renderer.sharedMaterial;
@@ -177,7 +169,7 @@ namespace YuanQi3D.Tests
         public void WorldWalkKeepsAnimatingAfterTheFirstStride()
         {
             const string path = "Assets/Art/Characters/ZeroV04Game.fbx";
-            foreach (string state in new[] { "Walk", "ArmedWalk" })
+            foreach (string state in new[] { "Walk", "ArmedWalk", "Run", "ArmedRun" })
             {
                 AnimationClip walk = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
                     .Single(clip => clip.name.EndsWith("|" + state) && !clip.name.StartsWith("__preview__"));

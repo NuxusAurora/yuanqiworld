@@ -1,5 +1,17 @@
 # 当前交接（2026-09-20）
 
+## 最新：短步松弛行走、Shift 跑步、去掉披风
+
+用户否定上一轮大步行走观感，并明确要求移除披风、Shift 跑步和跑步前倾。本节覆盖下方旧速度和长披风描述。普通走路现在为 0.8 m/s、0.8 m 循环，降低脚部净空、骨盆起伏及肩臂摆幅；跑步为 3 m/s、1.8 m 循环，新增 Run/ArmedRun，带前倾、屈肘和短暂腾空。按住左/右 Shift 加移动键跑，松开回走，单独 Shift 不移动。Idle/Walk/Run 按实际水平速度驱动，过渡 0.16 秒。
+
+游戏派生 Blend/FBX 移除 Cape 网格（含边缘/缝线）和九根披风骨，剩余 52 骨。源 v04/v05/v06 摘要与 HEAD 一致，稳定资产路径和 GUID 保留，世界仍持枪，战斗规则保持。查阅 Adobe 与 Rusty Animator 跑步教学，链接和采用范围见 `Design/WALK_CYCLE_REFERENCES.md`；自编烘焙动作，不是动作捕捉。
+
+验证：Blender `Generated/Validation/run-asset-test.log` 为 `ZERO_V04_GAME_CHARACTER_TEST_PASS`，`run-gait-final.log` 为 `ZERO_LOCOMOTION_TEST_PASS`。Unity `Generated/Validation/20260920T121250434893Z/`：EditMode 135/135、PlayMode 41/41；新运行测试覆盖左右 Shift、速度、Run/Walk/Idle。主构建与预览构建在 `Generated/Validation/20260920T121433209515Z/` 成功，回执摘要与当前 Unity 源一致。
+
+可见 Player `Generated/Acceptance/relaxed-run-20260920-01/` 退出 0，result PASS、日志 `YHRS_ACCEPTANCE_PASS`。世界验收覆盖跑步和松键回走、停步、战斗及返回；`-walkReview` 同时捕获 Walk/Run 各 48 帧与时间戳。已查看 Unity 连续关键帧、世界跑步及 Blender 侧前方姿态；实测约 2.000 / 3.334 次落脚每秒。目录内 `walk-live.gif` / `run-live.gif` 按实际时间戳组合，为有补光的原地 Animator 播放；不冒充真人操作录像。
+
+程序 `Builds/SingleGunSlice.exe` 和 `Builds/Preview/SingleGunBattlePreview.exe` 已更新，重启体验。任务源码、资产、交接和 `WorkLogs/2026-09-20-10-relaxed-walk-shift-run.md` 随本轮本地提交；Generated/Builds 验证产物不入库。下一步按用户观感微调松弛度；仍没有运行时地形脚 IK，坡面、台阶、急转及短暂走跑混合可能滑步。
+
 ## 最新：舒缓步行、明显摆臂与膝上长披风
 
 用户反馈上一轮“脚太快、手臂和披风不动、像乐高小人”，并追加调查兵团式加长披风。当前普通行走已从 3 m/s 改为 1.35 m/s，Walk 随同改变，实际约 2.25 次落脚/秒（上一轮约 5 次）。双臂摆动及肘部延迟增大，持枪握指保留。不要沿用下文“最高速度 3 m/s 保持”的历史描述。

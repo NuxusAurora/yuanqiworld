@@ -8,7 +8,7 @@ import bpy
 SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
-from zero_articulation import skeleton, weights, actions, lengthen_cloak
+from zero_articulation import skeleton, weights, actions
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -56,7 +56,7 @@ def build_assets(blend_path, fbx_path):
     scene = bpy.data.scenes["Zero_Reference_Modeling"]
     bpy.context.window.scene = scene
     model = bpy.data.collections["ZERO_v02_Model"]
-    meshes = [obj for obj in model.objects if obj.type == "MESH"]
+    meshes = [obj for obj in model.objects if obj.type == "MESH" and 'Cape' not in obj.name]
     assert len(meshes) >= 150, "The character source is incomplete."
     for obj in list(bpy.data.objects):
         if obj not in meshes:
@@ -73,7 +73,6 @@ def build_assets(blend_path, fbx_path):
         # non-planar bevel ngons on the toe plates as self-intersecting polygons.
         triangulate = obj.modifiers.new("Portable surface triangles", "TRIANGULATE")
         bpy.ops.object.modifier_apply(modifier=triangulate.name)
-        lengthen_cloak(obj)
         # New face, hair and hardware carry their owning bone in the editable source.
         weights(obj, rig, obj.get("deform_bone", _bone_for(obj.name)))
 

@@ -42,12 +42,10 @@ def main():
         assert top.normal.z > .5, 'Scalp crown must face outward, not disappear in Unity.'
 
         meshes = {obj.name for obj in bpy.context.scene.objects if obj.type == "MESH"}
-        assert {"Z03_Head_Facial_Loops", "Z03_Open_Front_Cape", "Z02_Tailored_Jacket"} <= meshes
+        assert {"Z03_Head_Facial_Loops", "Z02_Tailored_Jacket"} <= meshes
         assert "Body" not in meshes and "Visor" not in meshes
         assert len(meshes) >= 150, len(meshes)
-        cape=bpy.data.objects['Z03_Open_Front_Cape']
-        hem=min((cape.matrix_world@v.co).z for v in cape.data.vertices)
-        assert .48 < hem < .65, f'Long cloak should reach just above knee: hem={hem:.3f}m'
+        assert not any('Cape' in name for name in meshes), 'Game cloak must be removed'
         def center(name):
             obj = bpy.data.objects[name]
             return sum((obj.matrix_world @ v.co for v in obj.data.vertices), Vector()) / len(obj.data.vertices)
@@ -83,10 +81,11 @@ def main():
         bpy.context.scene.frame_set(1)
         feet = rig.pose.bones['Foot.L'].head.y-rig.pose.bones['Foot.R'].head.y
         hands = rig.pose.bones['Hand.L'].head.y-rig.pose.bones['Hand.R'].head.y
-        assert abs(feet) > .45 and feet*hands < 0, (feet,hands)
-        from test_zero_walk import check_walk, check_cape_skin
+        assert  .25 < abs(feet) < .45 and feet*hands < 0, (feet,hands)
+        from test_zero_walk import check_walk
+        from test_zero_run import check_run
         check_walk(rig)
-        check_cape_skin(rig)
+        check_run(rig)
         rig.animation_data.action = bpy.data.actions['Walk']
         bpy.context.scene.frame_set(1)
         start = rig.pose.bones["Leg.L"].rotation_euler.x

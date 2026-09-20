@@ -22,6 +22,7 @@ namespace YuanQi3D.Diagnostics
         private Keyboard acceptanceKeyboard;
         private Mouse acceptanceMouse;
         private bool walkForward;
+        private bool runForward;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Initialize()
@@ -42,7 +43,7 @@ namespace YuanQi3D.Diagnostics
         private void Update()
         {
             if (walkForward && acceptanceKeyboard != null)
-                InputSystem.QueueStateEvent(acceptanceKeyboard, new KeyboardState(Key.W));
+                InputSystem.QueueStateEvent(acceptanceKeyboard, runForward ? new KeyboardState(Key.W, Key.LeftShift) : new KeyboardState(Key.W));
             if (Time.realtimeSinceStartup > deadline)
             {
                 Debug.LogError("Acceptance capture timed out.");
@@ -78,11 +79,20 @@ namespace YuanQi3D.Diagnostics
                 acceptanceKeyboard = InputSystem.AddDevice<Keyboard>();
                 walkForward = true;
                 yield return new WaitForSecondsRealtime(.9f);
-                if (player.PlayerPosition.z - start.z < .8f ||
+                if (player.PlayerPosition.z - start.z < .5f ||
                     animator.GetFloat("MoveSpeed") < .1f ||
                     !animator.GetCurrentAnimatorStateInfo(0).IsName("Walk"))
                     throw new InvalidOperationException($"World locomotion failed: start={start}, current={player.PlayerPosition}, animation={animator.GetCurrentAnimatorStateInfo(0).shortNameHash}, speed={animator.GetFloat("MoveSpeed")}");
                 yield return Capture("world-walk");
+                runForward = true;
+                yield return new WaitForSecondsRealtime(.45f);
+                if (!animator.GetCurrentAnimatorStateInfo(0).IsName("Run") || animator.GetFloat("MoveSpeed") < 3f)
+                    throw new InvalidOperationException("Holding Shift did not run.");
+                yield return Capture("world-run");
+                runForward = false;
+                yield return new WaitForSecondsRealtime(.3f);
+                if (!animator.GetCurrentAnimatorStateInfo(0).IsName("Walk"))
+                    throw new InvalidOperationException("Releasing Shift did not restore Walk.");
                 walkForward = false;
                 InputSystem.QueueStateEvent(acceptanceKeyboard, new KeyboardState());
                 yield return new WaitForSecondsRealtime(.3f);
@@ -223,7 +233,7 @@ namespace YuanQi3D.Diagnostics
         private IEnumerator CaptureWalkReview()
         {
             // Capture continuous, actual Animator playback at the game's full
-            // walking rate. Keep the complete feet and long cloak in frame.
+            // walking/running rates. Keep the complete feet in frame.
             deadline += 30f;
             var orbit = FindFirstObjectByType<BattleOrbitView>();
             bool orbitEnabled = orbit != null && orbit.enabled;
@@ -246,17 +256,22 @@ namespace YuanQi3D.Diagnostics
             camera.transform.position = actor.transform.TransformPoint(new Vector3(-2.9f, 1.45f, 3.4f));
             camera.transform.LookAt(actor.transform.TransformPoint(new Vector3(0f, .86f, 0f)));
             animator.enabled = true;
-            animator.SetFloat("MoveSpeed", 1f);
-            animator.Play("Walk", 0, 0f);
-            string timing = "frame,seconds,normalizedTime\n";
-            float start = Time.realtimeSinceStartup;
-            for (int i = 0; i < 48; i++)
+            foreach (string state in new[] { "Walk", "Run" })
             {
-                yield return new WaitForSecondsRealtime(1f / 24f);
-                timing += $"{i},{(Time.realtimeSinceStartup-start).ToString(System.Globalization.CultureInfo.InvariantCulture)},{animator.GetCurrentAnimatorStateInfo(0).normalizedTime.ToString(System.Globalization.CultureInfo.InvariantCulture)}\n";
-                yield return Capture($"walk-live-{i:000}");
+                animator.SetBool("Running", state == "Run");
+                animator.SetFloat("MoveSpeed", state == "Run" ? WorldPrototypeController.RunSpeed / WorldPrototypeController.WalkSpeed : 1f);
+                animator.Play(state, 0, 0f);
+                string timing = "frame,seconds,normalizedTime\n";
+                float start = Time.realtimeSinceStartup;
+                for (int i = 0; i < 48; i++)
+                {
+                    yield return new WaitForSecondsRealtime(1f / 24f);
+                    timing += $"{i},{(Time.realtimeSinceStartup-start).ToString(System.Globalization.CultureInfo.InvariantCulture)},{animator.GetCurrentAnimatorStateInfo(0).normalizedTime.ToString(System.Globalization.CultureInfo.InvariantCulture)}\n";
+                    yield return Capture($"{state.ToLowerInvariant()}-live-{i:000}");
+                }
+                File.WriteAllText(Path.Combine(directory, state.ToLowerInvariant()+"-timing.csv"), timing);
             }
-            File.WriteAllText(Path.Combine(directory, "walk-timing.csv"), timing);
+            animator.SetBool("Running", false);
             animator.SetFloat("MoveSpeed", movement);
             animator.Play("Idle", 0, 0f);
             Destroy(lightObject);
