@@ -67,9 +67,14 @@ namespace YuanQi3D.Diagnostics
                 yield return Capture("bootstrap");
                 FindFirstObjectByType<BootstrapController>().EnterWorld();
                 yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "WorldPrototype");
+                // Keep physical mouse movement from steering the automated W/Shift run.
+                var player = FindFirstObjectByType<WorldPrototypeController>();
+                player.ReleaseMouseControl();
+                typeof(WorldPrototypeController).GetField("orbitAngles",
+                    System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
+                    .SetValue(player, new Vector2(0f, 12f));
                 yield return new WaitForSecondsRealtime(.5f);
                 yield return Capture("world");
-                var player = FindFirstObjectByType<WorldPrototypeController>();
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "-headReview") >= 0)
                     yield return CaptureHeadReview(player, player.transform, "world");
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "-zoomReview") >= 0)
@@ -89,6 +94,11 @@ namespace YuanQi3D.Diagnostics
                 if (!animator.GetCurrentAnimatorStateInfo(0).IsName("Run") || animator.GetFloat("MoveSpeed") < 3f)
                     throw new InvalidOperationException("Holding Shift did not run.");
                 yield return Capture("world-run");
+                for (int i = 0; i < 2; i++)
+                {
+                    yield return new WaitForSecondsRealtime(1f / 30f);
+                    yield return Capture($"world-run-live-{i:000}");
+                }
                 runForward = false;
                 yield return new WaitForSecondsRealtime(.3f);
                 if (!animator.GetCurrentAnimatorStateInfo(0).IsName("Walk"))

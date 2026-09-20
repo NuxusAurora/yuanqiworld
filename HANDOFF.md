@@ -1,5 +1,15 @@
 # 当前交接（2026-09-20）
 
+## 最新：持枪跑步脚尖蹬地与约 85° 肘角
+
+本轮检查确认 Run/ArmedRun 位于 `Unity/Assets/Art/Characters/ZeroV04Game.fbx`，由 `Tools/BlenderAutomation/zero_articulation.py` 生成；Rig 为 Generic。Root 原地、Animator `Apply Root Motion` 为关，`WorldPrototypeController` 用 `CharacterController.SimpleMove` 驱动世界位移。脚部双骨 IK 只在 Blender 中求解并烘焙，项目没有运行时 Foot IK 或 Animation Rigging。Run 的支撑脚原先始终平放，ArmedRun 的右臂持枪姿势又被通用跑步摆臂覆盖；这两处与用户指出的蹬地不足、枪手摆动失控相符。
+
+现将支撑末段脚掌滚向脚尖，再进入短暂双脚离地；摆腿高度略收，仍保留 1.8 m 原地循环、按实际水平速度驱动的动画步频、骨盆动态俯仰以及 0.16 秒 Idle/Walk/Run 过渡。持枪右臂保留可见但较小的摆动，两侧实际肘角为 83.2°～88.6°。未改 Mesh、比例、武器模型、移动速度或 Root Motion 模式，也没有增设运行时 IK。
+
+回归先复现旧动作没有脚尖蹬地、旧肘角约 114°；中途试用的 3° 持枪臂摆动仅产生约 0.086 m 右手行程，低于用户要求，随后增大至可见但较小的摆幅。修改后 `test_zero_run.py` 和完整 Blender 资产检查通过。Unity 首轮与 Blender 渲染并行时，战斗演出限时用例 40/41 超时；后台空闲后 `Generated/Validation/20260920T131605424939Z/` 的 EditMode 135/135、PlayMode 41/41 均通过。主程序构建 `Generated/Validation/20260920T131741578926Z/` 成功；预览构建日志 `Generated/Validation/preview-run-elbow-20260920.log` 记录 `Build Finished, Result: Success.`。可见 Player `Generated/Acceptance/run-elbow-20260920-01/` 以实际 `W + Shift` 进入 Run，退出 0、result PASS、日志 `YHRS_ACCEPTANCE_PASS`；侧面审查图在 `Generated/Validation/run-side-20260920/`。验收驱动固定自动操作时的镜头朝向，避免物理鼠标把虚拟 W 转成侧移。当前程序须重启才能加载新 FBX；真人侧面连续跑步的最终审美仍需用户体验判断。
+
+本轮源文件、派生 Blend/FBX、测试、验收驱动、文档和 `WorkLogs/2026-09-20-12-run-cycle-elbow.md` 纳入本地提交；`Generated/` 与 `Builds/` 保留为未入库验证产物。下一步在 `Builds/SingleGunSlice.exe` 中按住 `W + Shift`，转到侧面观察一整轮落地、蹬地和腾空，并重点检查持枪摆臂及手枪是否贴近身体但不穿模。
+
 ## 最新：跑步骨盆动态前倾
 
 用户指出胯部固定。实际骨架采样确认 Run 骨盆俯仰只有 6.925°～7.063°，而膝关节已有约 23°～127°屈伸。本轮将 Run/ArmedRun 骨盆改为约 7°～13°的每步俯仰，腰椎反向补偿 65%，保持上身前倾与原有脚步轨迹。不是没有骨盆骨或膝盖不弯；本轮解决固定俯仰，不宣称所有僵硬观感均已消除。

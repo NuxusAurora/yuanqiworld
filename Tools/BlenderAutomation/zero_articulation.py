@@ -120,18 +120,21 @@ def walk_foot(phase, side):
 
 
 def run_foot(phase, side):
-    """40% support leaves two flight intervals; 1.8m travel per cycle."""
+    """40% support, toe-driven departure and a brief two-foot flight."""
     p = phase % 1
     if p < .4:
         y = -.36 + 1.8*p
         height = 0
-        pitch = 0
+        pitch = 20*smooth((p-.30)/.10)
     else:
         u = (p-.4)/.6
         y = .36 + 1.08*u - 1.8*smooth(u)
-        height = .26*math.sin(math.pi*u)
-        pitch = 22*math.sin(math.pi*u)
-    return Vector((side*.145,y,.13+height)), Euler((math.radians(pitch),0,0)).to_matrix()
+        height = .21*math.sin(math.pi*u)
+        pitch = 20*(1-smooth(u/.22))
+    rotation = Euler((math.radians(pitch),0,0)).to_matrix()
+    toe = Vector((0,-.17,-.10))
+    roll = toe - rotation @ toe
+    return Vector((side*.145,y+roll.y,.13+height+roll.z)), rotation
 
 
 def solve_walk_leg(rig, side, target, foot_rotation):
@@ -208,8 +211,13 @@ def actions(rig):
                 pose['Chest']=(3,-math.sin(phase),-5*math.cos(phase-.2))
                 pose['Neck']=(-8,0,2*math.cos(phase))
                 for side,s in (('L',-1),('R',1)):
-                    pose['Arm.'+side]=(-8-30*s*math.cos(phase-.3),0,0)
-                    pose['Forearm.'+side]=(-62-10*s*math.sin(phase-.5),0,0)
+                    pose['Arm.'+side]=(-8-22*s*math.cos(phase-.3),0,0)
+                    pose['Forearm.'+side]=(-98-3*s*math.sin(phase-.5),0,0)
+                if armed:
+                    # Swing the pistol arm opposite the leading leg, with
+                    # less travel than the free arm and a flexed elbow.
+                    pose['Arm.R']=(-15-10*math.cos(phase-.3),0,0)
+                    pose['Forearm.R']=(-98+2*math.cos(phase-.3)-2*math.sin(phase-.5),0,0)
             if name=='Charge':
                 amount=math.sin((frame-1)/23*math.pi)
                 pose['Arm.L']=(-24*amount,0,0); pose['Forearm.L']=(-45*amount,0,0)
