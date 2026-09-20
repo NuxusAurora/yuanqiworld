@@ -119,6 +119,74 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator ResultWithoutPresentationAutomaticallyStartsNextRound()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            controller.CycleParticipants();
+            Assert.That(controller.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.True);
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
+
+            yield return new WaitForSeconds(1.2f);
+
+            Assert.That(controller.CurrentBattle.Round, Is.EqualTo(2));
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.PlayerInput));
+        }
+
+        [UnityTest]
+        public IEnumerator CompletedPresentationAutomaticallyStartsNextRound()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            Assert.That(controller.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.True);
+            Assert.That(controller.IsPresenting, Is.True);
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
+
+            yield return new WaitUntil(() => !controller.IsPresenting);
+
+            Assert.That(controller.CurrentBattle.Round, Is.EqualTo(2));
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.PlayerInput));
+        }
+
+        [UnityTest]
+        public IEnumerator FinalPresentationStopsAtBattleEnd()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            Assert.That(controller.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.True);
+            yield return new WaitUntil(() => !controller.IsPresenting);
+            Assert.That(controller.CurrentBattle.Round, Is.EqualTo(2));
+
+            Assert.That(controller.ConfirmPlayerAction(SliceSkill.SingleGun, 2), Is.True);
+            yield return new WaitUntil(() => !controller.IsPresenting);
+            yield return new WaitForSeconds(.2f);
+
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.BattleEnd));
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("BattlePrototype"));
+        }
+
+        [UnityTest]
+        public IEnumerator FrozenPlayerRoundAlsoAutomaticallyAdvancesAfterItsResult()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            Assert.That(controller.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.True);
+            controller.CurrentBattle.Classic.DebugFreezePlayer(1);
+            yield return new WaitUntil(() => !controller.IsPresenting);
+            Assert.That(controller.CurrentBattle.Round, Is.EqualTo(2));
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
+
+            yield return new WaitForSeconds(1.2f);
+
+            Assert.That(controller.CurrentBattle.Round, Is.EqualTo(3));
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.PlayerInput));
+        }
+
+        [UnityTest]
         public IEnumerator ThreeSeatPracticeResolvesAfterTheHumanAction()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");

@@ -1,6 +1,14 @@
 # 当前交接（2026-09-20）
 
-## 最新：战斗确认改为鼠标点击
+## 最新：结算后自动进入下一局
+
+行动仍通过点击招式详情卡确认。结算有专属演出时，演出和声音结束后自动推进；没有专属演出时，结果显示约 0.9 秒后自动推进。若玩家冰冻导致新局立即再次结算，自动推进会继续直到需要玩家行动。决出胜负时停在结束画面，点击画面返回世界。旧版战斗结算规则没有改动。
+
+验证：新增 PlayMode 测试先复现有演出、无演出均停在第 1 局，以及冰冻连续结算停在第 2 局；修复后 `rtk proxy python -X utf8 Tools/Validation/validate.py all` 通过，EditMode 130/130、PlayMode 37/37、Windows 主程序构建成功，证据 `Generated/Validation/20260920T083815606768Z/`。直接进战斗体验版已重新构建，`preview.log` 有 `YHRS_BATTLE_PREVIEW_READY`；主程序构建回执源码摘要与当前 Unity 工程一致。主程序可见验收 `Generated/Acceptance/auto-round-20260920-01/` 退出 0，`result.txt` 为 PASS，日志有 `YHRS_ACCEPTANCE_PASS`；已查看胜利结束画面截图，结束状态与点击返回提示可见。自动进局由 PlayMode 测试验证；可见验收脚本仍调用一次 `AdvanceResult()`，此时已经由自动流程推进，该调用不会再推进一局。
+
+程序：主流程 `Builds/SingleGunSlice.exe`；直接进入战斗 `Builds/Preview/SingleGunBattlePreview.exe`。本轮记录：`WorkLogs/2026-09-20-04-auto-next-round.md`。
+
+## 前轮：战斗确认改为鼠标点击
 
 选中招式后，点击展开的详情卡确认行动；需要目标的招式先点击目标，多枪全部分配后再点击详情卡。结算画面点击任意位置继续，战斗结束后点击返回世界。战斗输入不再绑定 Enter，界面提示与设计文档已同步。合法目标和旧版行动锁定、结算规则保持不变。
 

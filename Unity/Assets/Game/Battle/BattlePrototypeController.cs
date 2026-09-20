@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
@@ -198,8 +199,9 @@ namespace YuanQi3D.Battle
                 menu.InputEnabled = false;
                 bool slicePresentation = battle.ParticipantCount == 2 && battle.LastResults.Count == 2 &&
                     battle.LastResults.All(result => result.Skill != SliceSkill.Other);
-                if (slicePresentation) presentation.Play(battle, () => Refresh(status));
+                if (slicePresentation) presentation.Play(battle, AdvanceResult);
                 Refresh(DescribeResult());
+                if (!slicePresentation) StartCoroutine(AutoAdvanceResult(battle.Round));
                 return;
             }
             if (battle.Phase == SlicePhase.SecondaryChoice)
@@ -208,6 +210,13 @@ namespace YuanQi3D.Battle
                 Refresh($"玩家{activeSeat}：神秘变化，选择基础或高级元素。");
             }
             else Refresh("等待电脑行动结算。");
+        }
+
+        private IEnumerator AutoAdvanceResult(int resultRound)
+        {
+            yield return new WaitForSeconds(.9f);
+            if (battle != null && battle.Round == resultRound && battle.Phase == SlicePhase.ShowingResult)
+                AdvanceResult();
         }
 
         public void BeginNewMoonChoice()
@@ -248,6 +257,8 @@ namespace YuanQi3D.Battle
             Refresh(battle.Phase == SlicePhase.BattleEnd
                 ? (battle.WinnerId == 1 ? "胜利 · 点击画面返回世界" : "战败 · 点击画面返回世界")
                 : battle.Phase == SlicePhase.ShowingResult ? DescribeResult() : $"第 {battle.Round} 局 · 选择分类、招式与目标。");
+            if (battle.Phase == SlicePhase.ShowingResult)
+                StartCoroutine(AutoAdvanceResult(battle.Round));
         }
 
         public void ReturnToWorld()
