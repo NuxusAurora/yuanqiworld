@@ -19,6 +19,17 @@ scene.collection.objects.link(camera); scene.camera=camera; data.type='ORTHO'; d
 camera.location=(2,-4,2); camera.rotation_euler=(Vector((0,0,.87))-camera.location).to_track_quat('-Z','Y').to_euler()
 rig=bpy.data.objects['ZeroV04Rig']
 out=ROOT/'Generated/Validation/zero-rig-20260920'; out.mkdir(parents=True,exist_ok=True)
-for state,frame in [('Walk',7),('Walk',19),('ArmedIdle',1),('Fire',4)]:
+samples=[('Walk',7),('Walk',19),('ArmedIdle',1),('Fire',4)]
+if '--walk-review' in sys.argv:
+    out=ROOT/'Generated/Validation/walk-20260920/frames'; out.mkdir(parents=True,exist_ok=True)
+    scene.render.engine='CYCLES'; scene.cycles.samples=8
+    scene.render.resolution_x=480; scene.render.resolution_y=600
+    camera.location=(3,-1.7,1.6)
+    camera.rotation_euler=(Vector((0,0,.82))-camera.location).to_track_quat('-Z','Y').to_euler()
+    bpy.ops.mesh.primitive_plane_add(size=200,location=(0,0,.02))
+    floor=bpy.context.object
+    mat=bpy.data.materials.new('Review ground'); mat.diffuse_color=(.12,.15,.18,1); floor.data.materials.append(mat)
+    samples=[('ArmedWalk',frame) for frame in range(1,25)]
+for state,frame in samples:
     rig.animation_data.action=bpy.data.actions[state]; scene.frame_set(frame)
     scene.render.filepath=str(out/f'{state}-{frame}.png'); bpy.ops.render.render(write_still=True)

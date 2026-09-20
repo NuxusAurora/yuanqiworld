@@ -55,6 +55,58 @@ namespace YuanQi3D.Tests
         }
 
         [Test]
+        public void WalkCadenceMatchesTravelAtFullAndPartialSpeed()
+        {
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/Art/Characters/ZeroV04Game.controller");
+            var walk = controller.layers[0].stateMachine.states.Single(s => s.state.name == "Walk").state;
+            var clip = AssetDatabase.LoadAllAssetsAtPath("Assets/Art/Characters/ZeroV04Game.fbx")
+                .OfType<AnimationClip>().Single(c => c.name.EndsWith("|Walk") && !c.name.StartsWith("__preview__"));
+            foreach (float movement in new[] { .25f, .5f, 1f })
+            {
+                float multiplier = walk.speedParameterActive && walk.speedParameter == "MoveSpeed" ? movement : 1f;
+                float footTravelPerSecond = 1.2f / clip.length * walk.speed * multiplier;
+                Assert.That(footTravelPerSecond, Is.EqualTo(3f * movement).Within(.03f),
+                    "Support foot travel must cancel world movement, including partial analog input.");
+            }
+        }
+
+        [Test]
+        public void ImportedWalkPlantsSupportFootAndClearsSwingFoot()
+        {
+            const string path = "Assets/Art/Characters/ZeroV04Game.fbx";
+            var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+            try
+            {
+                foreach (string state in new[] { "Walk", "ArmedWalk" })
+                {
+                    var clip = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
+                        .Single(c => c.name.EndsWith("|" + state) && !c.name.StartsWith("__preview__"));
+                    foreach (string side in new[] { "L", "R" })
+                    {
+                        var foot = instance.GetComponentsInChildren<Transform>().Single(t => t.name == "Foot." + side);
+                        float offset = side == "L" ? 0f : .5f;
+                        Vector3[] support = new Vector3[4];
+                        for (int i = 0; i < support.Length; i++)
+                        {
+                            clip.SampleAnimation(instance, ((.12f + .1f * i + offset) % 1f) * clip.length);
+                            support[i] = foot.position;
+                        }
+                        Assert.That(support.Max(p => p.y) - support.Min(p => p.y), Is.LessThan(.008f), state + side);
+                        for (int i = 1; i < support.Length; i++)
+                        {
+                            Assert.That(Vector3.Distance(support[i], support[i-1]), Is.EqualTo(.12f).Within(.012f),
+                                "Imported support foot must travel uniformly with the movement controller.");
+                            Assert.That(Vector3.Distance(support[i]-support[i-1], support[1]-support[0]), Is.LessThan(.012f));
+                        }
+                        clip.SampleAnimation(instance, ((.8f + offset) % 1f) * clip.length);
+                        Assert.That(foot.position.y - support.Max(p => p.y), Is.GreaterThan(.065f), state + side);
+                    }
+                }
+            }
+            finally { Object.DestroyImmediate(instance); }
+        }
+
+        [Test]
         public void HighDetailSurfacesKeepTexturesAndHeadBindingInGamePrefab()
         {
             var visual = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/ZeroV04Visual.prefab");

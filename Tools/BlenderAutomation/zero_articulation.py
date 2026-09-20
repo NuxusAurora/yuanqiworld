@@ -2,7 +2,7 @@
 import math
 import re
 import bpy
-from mathutils import Vector, Euler
+from mathutils import Vector, Euler, Matrix
 
 FINGERS = ('Index', 'Middle', 'Ring', 'Little')
 
@@ -99,6 +99,51 @@ def weights(obj, rig, fallback):
     mod=obj.modifiers.new('Articulated skin','ARMATURE'); mod.object=rig
 
 
+def walk_foot(phase, side):
+    """In-place 1.2m cycle: 60% support, heel roll, toe-off, then clearance.
+
+    Authoring reference: SideFX Character Walk Cycle Workshop (four poses).
+    The support interval moves at constant velocity, so game translation can
+    cancel it. IK is baked here; no runtime constraints are exported.
+    """
+    p = phase % 1
+    if p < .6:
+        y = -.36 + 1.2*p
+        pitch = -12*(1-smooth(p/.10)) if p < .10 else 22*smooth((p-.45)/.15)
+        height = 0
+    else:
+        u = (p-.6)/.4
+        y = .36 + .48*u - 1.2*smooth(u)
+        pitch = 22 - 34*smooth(u)
+        height = .11*math.sin(math.pi*u)**2
+    rotation = Euler((math.radians(pitch),0,0)).to_matrix()
+    pivot = Vector((0,.045,-.10)) if pitch < 0 else Vector((0,-.17,-.10))
+    roll = pivot - rotation @ pivot
+    return Vector((side*.153,y+roll.y,.13+height+roll.z)), rotation
+
+
+def solve_walk_leg(rig, side, target, foot_rotation):
+    """Analytic two-bone solve with forward knee pole, baked to local keys."""
+    thigh, shin, foot = (rig.pose.bones[n+'.'+side] for n in ('Leg','Shin','Foot'))
+    hip = thigh.head.copy()
+    direction = target-hip
+    distance = direction.length
+    axis = direction.normalized()
+    upper, lower = thigh.bone.length, shin.bone.length
+    assert abs(upper-lower) < distance < upper+lower, 'Walk target exceeds leg reach'
+    along = (upper*upper-lower*lower+distance*distance)/(2*distance)
+    pole = Vector((0,-1,0))
+    bend = (pole-axis*pole.dot(axis)).normalized()
+    knee = hip+axis*along+bend*math.sqrt(max(0,upper*upper-along*along))
+    for bone, head, tail in ((thigh,hip,knee),(shin,knee,target)):
+        rest = bone.bone.matrix_local.to_quaternion()
+        rotation = (bone.bone.tail_local-bone.bone.head_local).rotation_difference(tail-head) @ rest
+        bone.matrix = Matrix.LocRotScale(head,rotation,Vector((1,1,1)))
+        bpy.context.view_layer.update()
+    foot.matrix = Matrix.LocRotScale(target,(foot_rotation @ foot.bone.matrix_local.to_3x3()).to_quaternion(),Vector((1,1,1)))
+    bpy.context.view_layer.update()
+
+
 def actions(rig):
     """Author rotations in character axes, then convert to each bone's rest axes.
 
@@ -108,27 +153,34 @@ def actions(rig):
     for name in ('Idle','Walk','ArmedIdle','ArmedWalk','Charge','Fire','Hit','Defeat'):
         action=bpy.data.actions.new(name); rig.animation_data_create(); rig.animation_data.action=action
         action.use_fake_user=True
-        for frame in (1,4,7,10,13,16,19,22,24):
+        walking=name.endswith('Walk')
+        # Bake at 96 Hz for smooth knees and contact arcs, including the seam.
+        frames=[1+i/4 for i in range(93)] if walking else (1,4,7,10,13,16,19,22,24)
+        for frame in frames:
             phase=(frame-1)/23*math.tau; stride=math.sin(phase); lift=math.sin(phase)**2
             armed=name not in ('Idle','Walk'); walking=name.endswith('Walk')
-            pose={}; root=(0,0,.009*lift if walking else .003*(1-math.cos(phase)))
+            pose={}; root=(0,0,0 if walking else .003*(1-math.cos(phase)))
             for side,s in (('L',-1),('R',1)):
                 swing=s*stride
-                pose['Arm.'+side]=(-14*swing if walking else -2,0,0)
-                pose['Forearm.'+side]=(-5-4*max(0,swing),0,0)
+                arm_swing=s*math.cos(phase-.18)
+                pose['Arm.'+side]=(-17*arm_swing-2 if walking else -2,0,0)
+                pose['Forearm.'+side]=(-9-6*math.sin(phase-.5)*s if walking else -5-4*max(0,swing),0,0)
                 # Turn palm inward from the source's forward-facing open palm.
                 pose['Hand.'+side]=(0,0,-s*75)
-                if walking:
-                    pose['Leg.'+side]=(19*swing,0,0)
-                    pose['Shin.'+side]=(25*max(0,-swing),0,0)
-                    pose['Foot.'+side]=(-10*max(0,-swing),0,0)
                 for finger in (*FINGERS,'Thumb'):
                     for j in range(1,4): pose[f'{finger}.{j:02}.{side}']=(-7 if finger!='Thumb' else -3,0,0)
             pose['Chest']=(0,0,1.5*stride if walking else .4*stride)
             for side in ('L','C','R'): pose['Cape.'+side]=(2*stride if walking else .5*stride,0,0)
+            if walking:
+                pose['Pelvis']=(1,2*math.sin(phase),3*math.cos(phase))
+                pose['Spine']=(-2,-1.3*math.sin(phase),-2*math.cos(phase))
+                pose['Chest']=(-1,-.7*math.sin(phase),-3*math.cos(phase-.15))
+                pose['Neck']=(1,0,math.cos(phase-.15))
+                for i,side in enumerate(('L','C','R')):
+                    pose['Cape.'+side]=(3+2.5*math.sin(phase-.6-i*.2),0,.8*math.sin(phase-.4))
             if armed:
-                pose['Arm.R']=(-10-(2*stride if walking else 0),0,0)
-                pose['Forearm.R']=(-19,0,0)
+                pose['Arm.R']=(-10-(5*math.cos(phase-.18) if walking else 0),0,0)
+                pose['Forearm.R']=(-19-(3*math.sin(phase-.5) if walking else 0),0,0)
                 pose['Hand.R']=(0,0,-12)
                 for finger in (*FINGERS,'Thumb'):
                     for j in range(1,4):
@@ -155,6 +207,15 @@ def actions(rig):
                 rotation=Euler(tuple(math.radians(a) for a in angles),'XYZ').to_matrix()
                 bone.rotation_euler=(basis.inverted()@rotation@basis).to_euler('XYZ')
                 bone.location=root if bone.name=='Root' else (0,0,0)
+                if walking and bone.name=='Pelvis':
+                    # Pose location is in bone rest axes, not character axes.
+                    bone.location=basis.inverted()@Vector((-.018*math.sin(phase),0,-.062-.04*math.cos(2*phase-.55)))
+            if walking:
+                bpy.context.view_layer.update()
+                for side,s,offset in (('L',-1,0),('R',1,.5)):
+                    target,rotation=walk_foot((frame-1)/23+offset,s)
+                    solve_walk_leg(rig,side,target,rotation)
+            for bone in rig.pose.bones:
                 bone.keyframe_insert('rotation_euler',frame=frame,group=bone.name)
                 bone.keyframe_insert('location',frame=frame,group=bone.name)
             action.frame_start=1; action.frame_end=24

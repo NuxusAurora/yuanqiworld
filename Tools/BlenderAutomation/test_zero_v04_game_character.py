@@ -75,13 +75,15 @@ def main():
         assert abs(rig.pose.bones['Middle.02.R'].rotation_euler.x) > .5, 'Gun fingers must curl'
         assert abs(rig.pose.bones['Forearm.R'].rotation_euler.x) > .1, 'Gun elbow needs its own pose'
         rig.animation_data.action = bpy.data.actions["Walk"]
-        bpy.context.scene.frame_set(7)
-        left_leg = rig.pose.bones["Leg.L"].rotation_euler.x
-        right_leg = rig.pose.bones["Leg.R"].rotation_euler.x
-        left_arm = rig.pose.bones["Arm.L"].rotation_euler.x
-        right_arm = rig.pose.bones["Arm.R"].rotation_euler.x
-        assert left_leg * right_leg < 0, (left_leg, right_leg)
-        assert left_arm * right_arm < 0, (left_arm, right_arm)
+        # At contact the feet separate, with the opposite hand leading. Local
+        # thigh angle signs at passing are not a valid invariant for bent knees.
+        bpy.context.scene.frame_set(1)
+        feet = rig.pose.bones['Foot.L'].head.y-rig.pose.bones['Foot.R'].head.y
+        hands = rig.pose.bones['Hand.L'].head.y-rig.pose.bones['Hand.R'].head.y
+        assert abs(feet) > .45 and feet*hands < 0, (feet,hands)
+        from test_zero_walk import check_walk
+        check_walk(rig)
+        rig.animation_data.action = bpy.data.actions['Walk']
         bpy.context.scene.frame_set(1)
         start = rig.pose.bones["Leg.L"].rotation_euler.x
         bpy.context.scene.frame_set(24)

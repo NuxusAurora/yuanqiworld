@@ -1,5 +1,17 @@
 # 当前交接（2026-09-20）
 
+## 最新：参考案例重做承重步态与速度匹配
+
+用户反馈行走仍僵硬。本轮查阅 SideFX 步态案例、Animator Island 重心教学和 Daniel Holden 位移/动画同步案例，来源及采用范围见 `Design/WALK_CYCLE_REFERENCES.md`。没有导入第三方动作捕捉；在当前 55 骨上自编脚跟落地、承重、过步、蹬地轨迹，离线解析 IK 烘焙成 Walk/ArmedWalk。骨盆有真实升降及侧移，髋肩反向，肘腕和披风错相，持枪手保持小幅摆动与握指。首次渲染发现蹲行感，已调整过步阶段骨盆抬升。
+
+Unity Walk 现在随实际水平移动速度改变步频，每循环对应 1.2 米，原有最高移动速度 3 m/s 不变，因此满速为快步。源 v04/v05/v06 摘要与 HEAD 一致，游戏 Blend/FBX 路径与 GUID 保留，战斗玩法保持。前文“没有足底 IK”须区分：本轮新增的是 Blender 生成期两节腿 IK 烘焙，仍没有 Unity 运行时地形适配。
+
+验证：旧骨架支撑阶段上下漂移 0.0163m 的测试先失败；旧固定倍速的部分输入测试也先失败。最终 Blender `Generated/Validation/walk-20260920/asset-final.log` 有 `ZERO_V04_GAME_CHARACTER_TEST_PASS`。最终 Unity `Generated/Validation/20260920T113046281913Z/`：EditMode 133/133、PlayMode 40/40、主构建成功，同目录 preview.log 为战斗版构建，两个回执与当前 Unity 源摘要一致。
+
+已查看最终 24 帧中的关键姿势联系图；本地 `Generated/Validation/walk-20260920/walk-cycle.gif` 为 Blender 编排速度预览，不含 Unity 手枪。可见 Player `Generated/Acceptance/walk-20260920-01/` 退出 0、result PASS、日志含 `YHRS_ACCEPTANCE_PASS`；已查看世界移动与两帧持枪行走，流程包含停步、战斗和返回。近景采样下缘截到小腿，完整脚底形态以 Blender 渲染和 Unity 导入后脚轨迹测试验证；虚拟输入与真人手感评审分开记录。
+
+程序 `Builds/SingleGunSlice.exe`、`Builds/Preview/SingleGunBattlePreview.exe` 已更新。工作记录 `WorkLogs/2026-09-20-08-walk-cycle-polish.md`。任务改动按本轮本地提交；Builds/Generated 是不提交的验证产物。下一步按实际手感反馈决定是否增加慢走/跑步两个档位；坡面、台阶、快速转向仍未做运行时锁脚，披风仍为三骨近似。
+
 ## 最新：55 骨关节、下垂行走与持枪专用动作
 
 游戏派生角色已从 7 骨升级为 55 骨，源雕塑 v04/v05/v06 保持字节不变。`Tools/BlenderAutomation/zero_articulation.py` 增加骨盆、胸、颈、肩、肘、腕、双手各五指三节、膝踝趾及披风控制骨；衣袖、裤腿、靴口、披风与手指使用分段权重。动画按角色坐标转换到各骨骼本地轴，Walk 双臂下垂、掌心向内，避免横向展开。`ArmedIdle/ArmedWalk` 提供稳定右肘腕和握指；Fire 使用肘腕后坐及食指动作。枪口与结算规则保持原流程，WeaponSocket 改随 `Hand.R`。

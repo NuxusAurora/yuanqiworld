@@ -607,7 +607,12 @@ namespace YuanQi3D.Editor
                     transition.duration = 0.12f;
                     transition.AddCondition(AnimatorConditionMode.Less, 0.1f, "MoveSpeed");
                 }
-                walk.speed = 1.8f;
+                // The authored support foot travels 1.2 metres per cycle.
+                // MoveSpeed is actual horizontal velocity / 3, including walls
+                // and analog input. Scale only Walk; combat timing is separate.
+                walk.speed = 3f * requiredClips["Walk"].length / 1.2f;
+                walk.speedParameter = "MoveSpeed";
+                walk.speedParameterActive = true;
             }
             EditorUtility.SetDirty(controller);
             return controller;

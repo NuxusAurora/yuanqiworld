@@ -18,6 +18,10 @@
 
 `render_zero_motion.py` 从磁盘重新打开游戏 Blend，渲染 Walk 两个步态及 ArmedIdle/Fire；输出在 `Generated/Validation/zero-rig-20260920/`。最终枪械装配仍以 Unity 可见 Player 验收为准。
 
+行走已按 [参考案例及方案](../../Design/WALK_CYCLE_REFERENCES.md) 改为脚跟落地、承重、过步和蹬地，使用离线两节腿 IK 烘焙、骨盆升降、髋肩反向和错相摆臂。每循环对应 1.2 米位移，Unity Walk 倍速随实际速度变化。没有运行时坡面脚 IK。
+
+`test_zero_walk.py` 可独立快速验证骨架的接地漂移、摆腿净空、重心与循环；完整角色资产测试也调用它。`render_zero_motion.py -- --walk-review` 渲染持枪步态完整 24 帧到 `Generated/Validation/walk-20260920/frames/`，用于逐帧检查，不包含 Unity 中装配的手枪。游戏装配仍用 Player 的 `-weaponReview` 验收。
+
 ```powershell
 rtk "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python Tools/BlenderAutomation/test_single_gun_fighter.py
 rtk "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python Tools/BlenderAutomation/build_single_gun_fighter.py
