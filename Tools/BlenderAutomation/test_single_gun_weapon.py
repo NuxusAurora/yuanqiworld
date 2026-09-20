@@ -30,7 +30,7 @@ def main():
         assert not any("Stock" in obj.name or "Foregrip" in obj.name for obj in meshes)
         assert all(obj.parent == root for obj in meshes)
         assert grip.parent == root and muzzle.parent == root
-        assert tuple(round(value, 3) for value in grip.location) == (0.0, 0.0, 0.0)
+        assert 0.06 < grip.location.y < 0.13 and -0.15 < grip.location.z < -0.02, "Grip anchor must sit inside the handle, not at the trigger"
         assert -0.40 < muzzle.location.y < -0.32, "The longer 1911 barrel must stay ahead of the grip"
         assert blend_path.stat().st_size > 10_000
         assert fbx_path.stat().st_size > 10_000

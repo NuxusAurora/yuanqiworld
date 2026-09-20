@@ -63,6 +63,7 @@ namespace YuanQi3D.Battle
                 Vector3 from = origin.MuzzleWorldPosition;
                 Vector3 to = result.TargetId == 0 ? from + origin.transform.forward * 5f : Actor(result.TargetId).transform.position + Vector3.up * 1.15f;
                 origin.PlayFire(to);
+                from = origin.MuzzleWorldPosition;
                 projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                 projectile.name = "SingleGun projectile";
                 projectile.transform.SetParent(transform, true);

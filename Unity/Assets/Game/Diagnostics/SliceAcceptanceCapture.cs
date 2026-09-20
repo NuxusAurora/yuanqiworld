@@ -91,6 +91,8 @@ namespace YuanQi3D.Diagnostics
             yield return new WaitForSecondsRealtime(.5f);
             var battle = FindFirstObjectByType<BattlePrototypeController>();
             yield return Capture("battle-initial");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-weaponReview") >= 0)
+                yield return CaptureWeaponReview();
             battle.ConfirmPlayerAction(SliceSkill.Energy, 0);
             yield return new WaitUntil(() => !battle.IsPresenting);
             battle.AdvanceResult();
@@ -118,6 +120,41 @@ namespace YuanQi3D.Diagnostics
         {
             if (acceptanceKeyboard != null)
                 InputSystem.RemoveDevice(acceptanceKeyboard);
+        }
+
+        private IEnumerator CaptureWeaponReview()
+        {
+            Camera camera = Camera.main;
+            Vector3 position = camera.transform.position;
+            Quaternion rotation = camera.transform.rotation;
+            bool orthographic = camera.orthographic;
+            float fieldOfView = camera.fieldOfView;
+            Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+            foreach (Canvas canvas in canvases) canvas.gameObject.SetActive(false);
+            var actor = GameObject.Find("PlayerCombatant");
+            var animator = actor.GetComponentInChildren<Animator>();
+            camera.orthographic = false;
+            camera.fieldOfView = 35f;
+            foreach (string state in new[] { "Idle", "Walk", "Charge", "Fire", "Hit" })
+            {
+                foreach (float phase in new[] { .25f, .75f })
+                {
+                    animator.enabled = true;
+                    animator.Play(state, 0, phase);
+                    animator.Update(0f);
+                    animator.enabled = false;
+                    camera.transform.position = actor.transform.TransformPoint(new Vector3(-1.55f, 1.15f, 1.7f));
+                    camera.transform.LookAt(actor.transform.TransformPoint(new Vector3(-.15f, .95f, 0f)));
+                    yield return null;
+                    yield return Capture($"weapon-{state}-{phase:0.00}");
+                }
+            }
+            animator.enabled = true;
+            animator.Play("Idle", 0, 0f);
+            camera.transform.SetPositionAndRotation(position, rotation);
+            camera.orthographic = orthographic;
+            camera.fieldOfView = fieldOfView;
+            foreach (Canvas canvas in canvases) canvas.gameObject.SetActive(true);
         }
     }
 }

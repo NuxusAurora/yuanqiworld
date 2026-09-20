@@ -25,6 +25,8 @@ rtk proxy python Tools/Validation/validate.py all
 
 窗口必须可见且能正常渲染；隐藏窗口可能导致 `CaptureScreenshotAsTexture` 返回空纹理。每次使用新的输出目录并同时检查进程退出码，不能把以前留下的 `result.txt` 当作本轮成功。此驱动针对从 Bootstrap 启动的主 Player，预览构建不在此验收路径内。
 
+额外传入 `-weaponReview` 会在战斗初始画面后，临时隐藏 UI 并近拍主角 Idle、Walk、Charge、Fire、Hit 各两个姿态，输出 `weapon-*.png`，随后恢复镜头并继续完整战斗验收。Walk 在战斗场景手动采样，用于持枪随动检查，不代表世界角色已配置武器。
+
 诊断未开启时不创建验收对象或输出文件。声音事件通过真实音效配置播放；可记录系统回环验证输出，不能用组件存在或无图形测试冒充试听。
 
 ## 资产生成

@@ -1,5 +1,15 @@
 # 当前交接（2026-09-19）
 
+## 本轮修复：手枪随手臂摆动、握持点与尺寸
+
+删除 `CombatantPresentation.LateUpdate` 每帧强制枪朝向角色前方的覆盖，只在挂接时校准 FBX 轴向与 Prefab 握持角，之后完整继承右臂骨骼。v04 的 `WeaponSocket` 改到源雕塑右手心；武器的 `GripAnchor` 改到实际握把内部，装配时两点对齐。枪的游戏尺寸改为 0.45 倍（约 23.1 厘米长），采用 55° 下垂角，避免原水平枪尾进入护腕。同步重新生成游戏角色及枪的 Blend/FBX，已采用的源雕塑不变。开枪时先求值 Fire 姿态，再从同一实际枪口生成闪光和弹丸，避免沿用上一帧位置。
+
+验证：`rtk proxy python Tools/Validation/validate.py all` 成功，EditMode 35/35、PlayMode 20/20、Windows Player 构建成功；证据 `Generated/Validation/20260920T034701908905Z/`。两个 Blender 资产测试均输出 `*_TEST_PASS`。新增测试先复现了枪相对手旋转漂移、约 51 厘米枪体、握持点偏移约 12 厘米；补充测试还复现了弹丸和闪光起点偏移约 19 厘米，最终全部通过。构建源码摘要与当前 Unity 文件一致。
+
+可见 Player 验收：`Generated/Acceptance/pistol-20260919-03/`，进程退出 0、`result.txt` 为 PASS、日志包含 `YHRS_ACCEPTANCE_PASS`。已查看 Idle/Walk/Charge/Fire/Hit 各两张近景和实战开枪截图，枪随手摆动、尺寸收小，原枪尾穿入护腕现象已纠正。新增可选 `-weaponReview` 近景采样模式；Walk 在战斗场景采样，不代表世界角色已挂枪。第二次验收与后台测试同时运行时未收到虚拟移动输入而失败，最终单独运行的新目录验收通过，不使用失败截图作成功证据。
+
+剩余美术限制：当前仍是刚性分件手部，手指保持简易张开手型，未精修闭合握枪与食指扣扳机；这与本轮枪体刚性随动修复区分记录。后续从 `Tools/BlenderAutomation/build_zero_v04_game_character.py` 细化握枪手型，再用 `-weaponReview` 复查。最新程序 `Builds/SingleGunSlice.exe`；本轮记录 `WorkLogs/2026-09-19-13-pistol-hand-follow.md`。
+
 ## 本轮修复：Windows 窗口最大化
 
 Unity Player 的 `resizableWindow` 原为 0，导致 Windows 程序窗口无法最大化。现已在 `Unity/ProjectSettings/ProjectSettings.asset` 中改为 1，并重新构建 `Builds/SingleGunSlice.exe`。`rtk proxy python Tools/Validation/validate.py build` 成功，构建记录位于 `Generated/Validation/20260919T142704967016Z/`。本轮尚未用人工点击新程序的最大化按钮进行视觉验收。

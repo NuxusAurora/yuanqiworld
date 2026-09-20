@@ -118,6 +118,85 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator PistolKeepsItsGripAndRotationRelativeToTheAnimatedHand()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            foreach (string name in new[] { "PlayerCombatant", "EnemyCombatant" })
+            {
+                var actor = GameObject.Find(name);
+                var animator = actor.GetComponentInChildren<Animator>();
+                animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+                Transform hand = FindChild(actor.transform, "Arm.R");
+                Transform gun = FindChild(actor.transform, "SingleGunWeapon");
+                Transform grip = FindChild(gun, "GripAnchor");
+                Quaternion relativeRotation = Quaternion.Inverse(hand.rotation) * gun.rotation;
+                Vector3 relativeGrip = hand.InverseTransformPoint(grip.position);
+                Quaternion initialHand = hand.rotation;
+                float largestSwing = 0f;
+                foreach (string state in new[] { "Idle", "Charge", "Fire", "Hit" })
+                {
+                    foreach (float phase in new[] { 0f, .25f, .5f, .75f })
+                    {
+                        animator.Play(state, 0, phase);
+                        animator.Update(0f);
+                        animator.enabled = false;
+                        yield return null; // Include presentation LateUpdate, where the old override ran.
+                        largestSwing = Mathf.Max(largestSwing, Quaternion.Angle(initialHand, hand.rotation));
+                        Assert.That(Quaternion.Angle(relativeRotation, Quaternion.Inverse(hand.rotation) * gun.rotation),
+                            Is.LessThan(.1f), $"{name}/{state}/{phase}: gun must rotate with the hand.");
+                        Assert.That(Vector3.Distance(relativeGrip, hand.InverseTransformPoint(grip.position)),
+                            Is.LessThan(.001f), $"{name}/{state}/{phase}: grip must not slide in the hand.");
+                        animator.enabled = true;
+                    }
+                }
+                Assert.That(largestSwing, Is.GreaterThan(5f), "The test must exercise a moving arm.");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator MountedPistolFitsAHandgunScale()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            foreach (string name in new[] { "PlayerCombatant", "EnemyCombatant" })
+            {
+                Transform gun = FindChild(GameObject.Find(name).transform, "SingleGunWeapon");
+                var bounds = new Bounds(Vector3.zero, Vector3.zero);
+                foreach (var filter in gun.GetComponentsInChildren<MeshFilter>())
+                {
+                    Bounds meshBounds = filter.sharedMesh.bounds;
+                    for (int corner = 0; corner < 8; corner++)
+                    {
+                        Vector3 vertex = meshBounds.center + Vector3.Scale(meshBounds.extents,
+                            new Vector3((corner & 1) == 0 ? -1 : 1, (corner & 2) == 0 ? -1 : 1,
+                                (corner & 4) == 0 ? -1 : 1));
+                        bounds.Encapsulate(Quaternion.Inverse(gun.rotation) *
+                            (filter.transform.TransformPoint(vertex) - gun.position));
+                    }
+                }
+                Assert.That(Mathf.Max(bounds.size.x, bounds.size.y, bounds.size.z), Is.InRange(.20f, .30f),
+                    $"{name}: a pistol should be roughly palm-to-forearm length, not half a metre. Bounds={bounds.size}");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator PlayerPistolGripSitsInsideThePalm()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var actor = GameObject.Find("PlayerCombatant");
+            Transform grip = FindChild(actor.transform, "GripAnchor");
+            var glove = FindChild(actor.transform, "Z02_Glove_R").GetComponent<SkinnedMeshRenderer>();
+            var mesh = new Mesh();
+            glove.BakeMesh(mesh);
+            Vector3 palm = glove.transform.TransformPoint(mesh.bounds.center);
+            Object.Destroy(mesh);
+            Assert.That(Vector3.Distance(grip.position, palm), Is.LessThan(.025f),
+                $"Grip must sit in the palm: grip={grip.position}, palm={palm}.");
+        }
+
+        [UnityTest]
         public IEnumerator EachCombatantMountsAnIndependentSharedGunAndUsesItsMuzzle()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");
@@ -135,8 +214,8 @@ namespace YuanQi3D.Tests
                 Assert.That(gun, Is.Not.SameAs(previousGun));
                 Transform muzzle = FindChild(gun, "MuzzleAnchor");
                 Assert.That(muzzle, Is.Not.Null, name);
-                Assert.That(muzzle.position.y, Is.GreaterThan(0.8f),
-                    $"The holstered pistol is too low; socket={socket.position}, muzzle={muzzle.position}.");
+                Assert.That(muzzle.position.y, Is.GreaterThan(0.5f),
+                    $"The lowered pistol must remain above the knees; socket={socket.position}, muzzle={muzzle.position}.");
                 Transform grip = FindChild(gun, "GripAnchor");
                 Assert.That(grip, Is.Not.Null, name);
                 Assert.That(Vector3.Distance(combatant.GetComponent<CombatantPresentation>().MuzzleWorldPosition,
@@ -202,6 +281,15 @@ namespace YuanQi3D.Tests
             yield return WaitForPresentation(battle);
             battle.AdvanceResult();
             Assert.That(battle.ConfirmPlayerAction(SliceSkill.SingleGun, 2), Is.True);
+            var initialFlash = GameObject.Find("SingleGun muzzle flash");
+            var initialProjectile = GameObject.Find("SingleGun projectile");
+            Assert.That(initialFlash, Is.Not.Null);
+            Assert.That(initialProjectile, Is.Not.Null);
+            Vector3 firingMuzzle = GameObject.Find("PlayerCombatant").GetComponent<CombatantPresentation>().MuzzleWorldPosition;
+            Assert.That(Vector3.Distance(initialFlash.transform.position, firingMuzzle), Is.LessThan(.001f),
+                "Flash must originate from the firing pose.");
+            Assert.That(Vector3.Distance(initialProjectile.transform.position, firingMuzzle), Is.LessThan(.001f),
+                "Projectile must use the same firing-pose muzzle as the flash.");
             yield return new WaitForSeconds(0.05f);
 
             GameObject muzzle = GameObject.Find("SingleGun muzzle flash");

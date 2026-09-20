@@ -429,6 +429,8 @@ namespace YuanQi3D.Editor
             GameObject root = existing == null ? new GameObject("SingleGunWeapon") : PrefabUtility.LoadPrefabContents(prefabPath);
             try
             {
+                root.transform.localScale = Vector3.one * 0.45f;
+                root.transform.localRotation = Quaternion.Euler(55f, 0f, 0f);
                 if (existing == null || obsoleteRifleOverrides)
                 {
                     foreach (Transform child in root.transform.Cast<Transform>().ToArray())

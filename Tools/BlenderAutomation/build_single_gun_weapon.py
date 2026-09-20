@@ -161,7 +161,7 @@ def build_assets(blend_path, fbx_path, preview_path):
         for index in range(6):
             _part(f"RearSerration{side}{index}", (x, 0.046 + index * 0.010, 0.162),
                   (0.002, 0.002, 0.027), inset, 0.0005)
-    grip_anchor = _anchor("GripAnchor", (0, 0, 0))
+    grip_anchor = _anchor("GripAnchor", (0, 0.10, -0.08))
     muzzle_anchor = _anchor("MuzzleAnchor", (0, -0.338, 0.157))
 
     export_objects = [root, grip_anchor, muzzle_anchor]

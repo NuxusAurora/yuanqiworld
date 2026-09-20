@@ -59,8 +59,14 @@ namespace YuanQi3D.Battle
                 mountedWeapon = instance.transform;
             }
             mountedWeapon.localPosition = Vector3.zero;
-            mountedWeapon.localScale = Vector3.one;
-            mountedWeapon.rotation = transform.rotation;
+            mountedWeapon.localScale = weaponPrefab.transform.localScale;
+            // Calibrate the imported FBX axes once in the bind pose, then inherit
+            // every hand rotation. Reapplying actor rotation detaches the grip during animation.
+            mountedWeapon.rotation = transform.rotation * weaponPrefab.transform.localRotation;
+            Transform grip = FindChild(mountedWeapon, "GripAnchor");
+            if (grip == null)
+                throw new System.InvalidOperationException($"{weaponPrefab.name} has no GripAnchor.");
+            mountedWeapon.position += socket.position - grip.position;
             muzzle = FindChild(mountedWeapon, "MuzzleAnchor");
             if (muzzle == null)
                 throw new System.InvalidOperationException($"{weaponPrefab.name} has no MuzzleAnchor.");
@@ -69,13 +75,6 @@ namespace YuanQi3D.Battle
         private void Start()
         {
             PlayState("Idle", 0f);
-        }
-
-        private void LateUpdate()
-        {
-            // The placeholder arm bone supplies hand position, but its FBX axis is not an aim direction.
-            if (mountedWeapon != null)
-                mountedWeapon.rotation = transform.rotation;
         }
 
         public void PlayCharge()
@@ -90,6 +89,9 @@ namespace YuanQi3D.Battle
             if (defeated)
                 return;
             PlayTemporaryState("Fire", 0.58f);
+            // Spawn from the firing pose, not the previous frame's lowered hand.
+            if (animator != null && animator.runtimeAnimatorController != null)
+                animator.Update(0f);
             SpawnMuzzleFlash(target);
         }
 

@@ -77,7 +77,8 @@ def build_assets(blend_path, fbx_path):
     scene.collection.objects.link(socket)
     socket.empty_display_type = "ARROWS"
     socket.empty_display_size = 0.06
-    socket.location = (0.28, -0.13, 0.91)
+    # Match the accepted sculpt's right palm; the arm tail is not the hand centre.
+    socket.location = (0.351, -0.025, 0.889)
     bpy.context.view_layer.update()
     world = socket.matrix_world.copy()
     socket.parent = rig
