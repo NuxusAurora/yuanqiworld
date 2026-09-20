@@ -43,10 +43,10 @@ namespace YuanQi3D.Tests
             Assert.That(zoom.bindings, Has.Some.Matches<InputBinding>(binding => binding.effectivePath == "<Mouse>/scroll"));
         }
 
-        [TestCase(7f, 120f, 5.8f)]
-        [TestCase(7f, -120f, 8.2f)]
-        [TestCase(2.5f, 120f, 2.5f)]
-        [TestCase(12f, -120f, 12f)]
+        [TestCase(7f, 1f, 6.7f)]
+        [TestCase(7f, -1f, 7.3f)]
+        [TestCase(2.5f, 1f, 2.5f)]
+        [TestCase(12f, -1f, 12f)]
         public void MouseWheelChangesCameraDistanceWithinLimits(float current, float scrollY, float expected)
         {
             Assert.That(WorldPrototypeController.ZoomDistance(current, scrollY), Is.EqualTo(expected).Within(.001f));

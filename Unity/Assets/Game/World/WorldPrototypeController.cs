@@ -139,7 +139,7 @@ namespace YuanQi3D.World
                 Mathf.Clamp(angles.y - mouseDelta.y * 0.15f, -25f, 70f));
 
         public static float ZoomDistance(float distance, float scrollY) =>
-            Mathf.Clamp(distance - scrollY * 0.01f, 2.5f, 12f);
+            Mathf.Clamp(distance - scrollY * 0.3f, 2.5f, 12f);
 
         public static Vector3 CameraOffset(Vector2 angles, float distance)
         {

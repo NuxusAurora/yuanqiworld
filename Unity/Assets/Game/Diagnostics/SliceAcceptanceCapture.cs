@@ -133,11 +133,11 @@ namespace YuanQi3D.Diagnostics
             Vector3 target = player.transform.position + Vector3.up * 1.3f;
             Camera camera = Camera.main;
             float initial = Vector3.Distance(camera.transform.position, target);
-            InputSystem.QueueStateEvent(acceptanceMouse, new MouseState { scroll = new Vector2(0f, 120f) });
+            InputSystem.QueueStateEvent(acceptanceMouse, new MouseState { scroll = new Vector2(0f, 5f) });
             yield return new WaitForSecondsRealtime(.7f);
             float near = Vector3.Distance(camera.transform.position, target);
             yield return Capture("world-zoom-near");
-            InputSystem.QueueStateEvent(acceptanceMouse, new MouseState { scroll = new Vector2(0f, -240f) });
+            InputSystem.QueueStateEvent(acceptanceMouse, new MouseState { scroll = new Vector2(0f, -10f) });
             yield return new WaitForSecondsRealtime(.7f);
             float far = Vector3.Distance(camera.transform.position, target);
             yield return Capture("world-zoom-far");
