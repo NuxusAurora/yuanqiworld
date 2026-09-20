@@ -1,6 +1,14 @@
 # 当前交接（2026-09-20）
 
-## 最新：普通对战排除冒险招式，招式卡延后显示详情
+## 最新：战斗确认改为鼠标点击
+
+选中招式后，点击展开的详情卡确认行动；需要目标的招式先点击目标，多枪全部分配后再点击详情卡。结算画面点击任意位置继续，战斗结束后点击返回世界。战斗输入不再绑定 Enter，界面提示与设计文档已同步。合法目标和旧版行动锁定、结算规则保持不变。
+
+验证：新增 PlayMode 测试先复现结算画面点击后未进入下一局，再验证修复。`rtk proxy python -X utf8 Tools/Validation/validate.py all` 通过，EditMode 130/130、PlayMode 33/33、Windows 主程序构建成功，证据 `Generated/Validation/20260920T082400046464Z/`。直接进入战斗的体验版也已重新构建，`preview.log` 有 `YHRS_BATTLE_PREVIEW_READY`；主程序构建回执源码摘要与当前工程一致。主程序可见验收 `Generated/Acceptance/click-confirm-20260920-02/` 退出 0，`result.txt` 为 PASS，日志有 `YHRS_ACCEPTANCE_PASS`；已查看详情卡截图，点击提示可见。该可见验收的战斗确认仍由验收脚本直接调用，实际鼠标确认手感可请用户体验。体验版首次套用世界事件验收脚本时在事件完成检查处失败，原因是直接进战斗的入口没有世界事件；改用主程序重跑通过。
+
+程序：主流程 `Builds/SingleGunSlice.exe`；直接进入战斗 `Builds/Preview/SingleGunBattlePreview.exe`。本轮记录：`WorkLogs/2026-09-20-03-click-confirm.md`。
+
+## 前轮：普通对战排除冒险招式，招式卡延后显示详情
 
 旧项目当前源码的普通对战默认配置排除元波1–6与杠杆步枪。3D 单人对战现沿用此配置，2–6 个席位均不可使用这七个冒险专属招式；全息卡目录从完整 43 张资源快照中只展示其余 36 张。冒险资源继续保留，分类勘误见 `Design/HolographicBattle.md` 与 `Reference/BATTLE_RULES_PORT.md`。
 

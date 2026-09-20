@@ -64,7 +64,7 @@ namespace YuanQi3D.UI
                 "准备行动", "",
                 $"攻 {card.attack} / 防 {card.defense}   目标 {card.TargetLabel}\n\n{card.description}" +
                 (string.IsNullOrWhiteSpace(card.notes) ? "" : "\n待确认：" + card.notes),
-                "选定目标后 Enter 确认", confirm, false, card.cost, card.gain);
+                "选定目标后点击卡面确认", confirm, false, card.cost, card.gain);
             selected?.Invoke(card);
         }
         private void Add(string key, int slot, int index, int count, BattleCardCategory category,

@@ -99,6 +99,26 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator ClickingTheResultContinuesToTheNextRound()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            controller.CycleParticipants();
+            controller.Menu.OpenCategory(BattleCardCategory.Foundation);
+            int slot = System.Array.FindIndex(BattleSkillCatalog.In(BattleCardCategory.Foundation), card => card.id == "Duang") + 1;
+            controller.Menu.ChooseSlot(slot);
+            controller.ConfirmSelection();
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
+
+            typeof(BattlePrototypeController).GetMethod("ClickScene", BindingFlags.NonPublic | BindingFlags.Instance)
+                .Invoke(controller, null);
+
+            Assert.That(controller.CurrentBattle.Round, Is.EqualTo(2));
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.PlayerInput));
+        }
+
+        [UnityTest]
         public IEnumerator ThreeSeatPracticeResolvesAfterTheHumanAction()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");

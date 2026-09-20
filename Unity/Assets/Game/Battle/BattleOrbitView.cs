@@ -21,7 +21,7 @@ namespace YuanQi3D.Battle
         private Quaternion headRest;
         private MaterialPropertyBlock ringColors;
         public event Action<int> Shortcut;
-        public event Action Click, Back, Toggle, Confirm, EmptyTarget, SelfTarget, ChangeCount, NewMoon, PointerUpdated, Exit;
+        public event Action Click, Back, Toggle, EmptyTarget, SelfTarget, ChangeCount, NewMoon, PointerUpdated, Exit;
         public bool MouseControlActive { get; private set; } = true;
         public int ParticipantCount => actors.Count;
         public IReadOnlyList<Transform> Actors => actors;
@@ -73,7 +73,6 @@ namespace YuanQi3D.Battle
             Bind("Back", "<Mouse>/rightButton", () => Back?.Invoke());
             Bind("Back key", "<Keyboard>/backspace", () => Back?.Invoke());
             Bind("Menu", "<Keyboard>/tab", () => Toggle?.Invoke());
-            Bind("Confirm", "<Keyboard>/enter", () => Confirm?.Invoke());
             Bind("Empty", "<Keyboard>/0", () => EmptyTarget?.Invoke());
             Bind("Self", "<Keyboard>/f", () => SelfTarget?.Invoke());
             Bind("Count", "<Keyboard>/f6", () => ChangeCount?.Invoke());

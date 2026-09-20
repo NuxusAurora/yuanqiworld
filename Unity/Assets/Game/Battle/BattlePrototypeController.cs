@@ -58,7 +58,6 @@ namespace YuanQi3D.Battle
             orbit.Shortcut += menu.ChooseSlot;
             orbit.Back += BackMenu;
             orbit.Toggle += menu.Toggle;
-            orbit.Confirm += ConfirmSelection;
             orbit.EmptyTarget += () => SelectTarget(0);
             orbit.SelfTarget += () => SelectTarget(1);
             orbit.Click += ClickScene;
@@ -95,12 +94,12 @@ namespace YuanQi3D.Battle
                 if (assigned >= skill.SalvoCount) { Refresh("枪数已分配完；右键返回可重新选择。"); return; }
                 gunAllocations[target] = gunAllocations.TryGetValue(target, out int shots) ? shots + 1 : 1;
                 selectedTarget = target;
-                Refresh($"{menu.Selection.title} 已分配 {assigned + 1}/{skill.SalvoCount} 发 · 逐发点击目标，Enter 确认");
+                Refresh($"{menu.Selection.title} 已分配 {assigned + 1}/{skill.SalvoCount} 发 · 逐发点击目标，点击详情卡确认");
                 return;
             }
             gunAllocations.Clear();
             selectedTarget = target;
-            Refresh($"{menu.Selection.title} → {TargetName(target)} · Enter 确认");
+            Refresh($"{menu.Selection.title} → {TargetName(target)} · 点击详情卡确认");
         }
         public void ConfirmSelection()
         {
@@ -148,6 +147,8 @@ namespace YuanQi3D.Battle
         private string TargetName(int target) => target == 0 ? "对空" : target == activeSeat ? "自己" : "玩家" + target;
         private void ClickScene()
         {
+            if (battle != null && (battle.Phase == SlicePhase.ShowingResult || battle.Phase == SlicePhase.BattleEnd))
+            { ConfirmSelection(); return; }
             if (!CanSelect) return;
             if (menu.Click()) return;
             int target = orbit.TargetUnderRay(orbit.AimRay);
@@ -245,7 +246,7 @@ namespace YuanQi3D.Battle
                 menu.ShowCategories();
             }
             Refresh(battle.Phase == SlicePhase.BattleEnd
-                ? (battle.WinnerId == 1 ? "胜利 · Enter 返回世界" : "战败 · Enter 返回世界")
+                ? (battle.WinnerId == 1 ? "胜利 · 点击画面返回世界" : "战败 · 点击画面返回世界")
                 : battle.Phase == SlicePhase.ShowingResult ? DescribeResult() : $"第 {battle.Round} 局 · 选择分类、招式与目标。");
         }
 
