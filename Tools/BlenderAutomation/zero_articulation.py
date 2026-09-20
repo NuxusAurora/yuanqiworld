@@ -199,8 +199,12 @@ def actions(rig):
                         if finger=='Thumb': curl=(20,30,22)[j-1]
                         pose[f'{finger}.{j:02}.R']=(-curl,0,0)
             if running:
-                pose['Pelvis']=(7,2*math.sin(phase),4*math.cos(phase))
-                pose['Spine']=(8,-math.sin(phase),-3*math.cos(phase))
+                # Yield at load and roll forward into push-off twice per stride.
+                # Counter-motion in the lumbar spine keeps the chest steady
+                # while the hip sockets actually carry the leg roots with them.
+                hip_pitch = 3*math.sin(2*phase-.65)
+                pose['Pelvis']=(10+hip_pitch,2*math.sin(phase),4*math.cos(phase))
+                pose['Spine']=(5-.65*hip_pitch,-math.sin(phase),-3*math.cos(phase))
                 pose['Chest']=(3,-math.sin(phase),-5*math.cos(phase-.2))
                 pose['Neck']=(-8,0,2*math.cos(phase))
                 for side,s in (('L',-1),('R',1)):

@@ -1,5 +1,15 @@
 # 当前交接（2026-09-20）
 
+## 最新：跑步骨盆动态前倾
+
+用户指出胯部固定。实际骨架采样确认 Run 骨盆俯仰只有 6.925°～7.063°，而膝关节已有约 23°～127°屈伸。本轮将 Run/ArmedRun 骨盆改为约 7°～13°的每步俯仰，腰椎反向补偿 65%，保持上身前倾与原有脚步轨迹。不是没有骨盆骨或膝盖不弯；本轮解决固定俯仰，不宣称所有僵硬观感均已消除。
+
+新增实际骨架角度测试先以 `pelvis pitch locked` 失败，修改后步态及完整 Blender 资产检查通过。Unity `Generated/Validation/20260920T123548945228Z/`：EditMode 135/135、PlayMode 41/41，主构建和 preview.log 中预览构建成功，两份回执摘要与当前源一致。游戏 Blend/FBX 已重新生成；配置流程重建 controller 过渡对象 ID，原有条件与时长保持。源 v04/v05/v06 SHA256 与 HEAD 一致。
+
+可见 Player `Generated/Acceptance/pelvis-run-20260920-01/` 退出 0、result PASS、日志 `YHRS_ACCEPTANCE_PASS`，录取 Walk/Run 各 48 帧。已查看 Blender 侧面关键姿态和 Unity 六帧联系图；固定镜头原地 Animator 采样不等同真人操控或自然度最终验收。程序 `Builds/SingleGunSlice.exe`、`Builds/Preview/SingleGunBattlePreview.exe` 已更新，需重启体验。
+
+本轮源码、资产、交接和 `WorkLogs/2026-09-20-11-run-pelvis-motion.md` 纳入本地提交；Generated/Builds 保留为未入库证据。下一步按用户侧面连续跑步观感判断是否还需调整承重节奏或腿部蒙皮，不仅凭测试通过继续扩大幅度。
+
 ## 最新：短步松弛行走、Shift 跑步、去掉披风
 
 用户否定上一轮大步行走观感，并明确要求移除披风、Shift 跑步和跑步前倾。本节覆盖下方旧速度和长披风描述。普通走路现在为 0.8 m/s、0.8 m 循环，降低脚部净空、骨盆起伏及肩臂摆幅；跑步为 3 m/s、1.8 m 循环，新增 Run/ArmedRun，带前倾、屈肘和短暂腾空。按住左/右 Shift 加移动键跑，松开回走，单独 Shift 不移动。Idle/Walk/Run 按实际水平速度驱动，过渡 0.16 秒。

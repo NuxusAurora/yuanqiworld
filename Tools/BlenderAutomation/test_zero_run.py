@@ -17,6 +17,12 @@ def check_run(rig):
             bpy.context.scene.frame_set(int(frame), subframe=frame % 1)
             return {b.name: b.matrix.copy() for b in rig.pose.bones}
         samples = [sample(i/48) for i in range(48)]
+        pelvis_pitch = []
+        for pose in samples:
+            axis = pose['Pelvis'].to_3x3().col[1]
+            pelvis_pitch.append(math.degrees(math.atan2(-axis.y, axis.z)))
+        assert max(pelvis_pitch)-min(pelvis_pitch) > 4, (name, 'pelvis pitch locked', pelvis_pitch)
+        assert 4 < min(pelvis_pitch) < max(pelvis_pitch) < 16, (name, 'pelvis tilt excessive')
         for pose in samples:
             torso = pose['Neck'].translation-pose['Pelvis'].translation
             lean = math.degrees(math.atan2(-torso.y, torso.z))
