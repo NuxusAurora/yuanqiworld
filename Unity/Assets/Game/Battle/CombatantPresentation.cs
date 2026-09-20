@@ -11,10 +11,18 @@ namespace YuanQi3D.Battle
         private Animator animator;
         private Transform muzzle;
         private Transform mountedWeapon;
+        private Transform rightBoot;
+        private Transform leftWaist;
+        private Transform rightWaist;
+        private Transform leftBlade;
+        private Transform rightBlade;
         private Renderer[] renderers;
         private Color[][] baseColors;
         private Material[][] ownedMaterials;
         private readonly List<GameObject> effects = new List<GameObject>();
+        private readonly List<Material> bladeMaterials = new List<Material>();
+        private readonly List<Mesh> bladeMeshes = new List<Mesh>();
+        private readonly List<Renderer> stowedKnifeHandles = new List<Renderer>();
         private int animationToken;
         private bool defeated;
 
@@ -70,9 +78,147 @@ namespace YuanQi3D.Battle
             muzzle = FindChild(mountedWeapon, "MuzzleAnchor");
             if (muzzle == null)
                 throw new System.InvalidOperationException($"{weaponPrefab.name} has no MuzzleAnchor.");
-            if (animator != null)
-                foreach (var parameter in animator.parameters)
-                    if (parameter.name == "WeaponEquipped") animator.SetFloat("WeaponEquipped", 1f);
+            EnsureHolsters();
+            StowWeapons();
+        }
+
+        private void EnsureHolsters()
+        {
+            if (rightBoot != null) return;
+            rightBoot = new GameObject("RightBootQuickDrawHolster").transform;
+            leftWaist = new GameObject("LeftWaistSheath").transform;
+            rightWaist = new GameObject("RightWaistSheath").transform;
+            Transform shin = FindChild(transform, "Shin.R");
+            rightBoot.SetParent(shin != null ? shin : transform, false);
+            leftWaist.SetParent(transform, false);
+            rightWaist.SetParent(transform, false);
+            rightBoot.SetPositionAndRotation(transform.TransformPoint(new Vector3(.19f, .32f, .02f)), transform.rotation);
+            leftWaist.localPosition = new Vector3(-.20f, .86f, .02f);
+            rightWaist.localPosition = new Vector3(.20f, .86f, .02f);
+            AddBladePart(rightBoot, "Quick draw boot sleeve", new Vector3(0f, -.105f, .025f),
+                new Vector3(.08f, .17f, .075f), new Color(.035f, .045f, .055f));
+            AddBladePart(rightBoot, "Upper boot strap", new Vector3(-.045f, .015f, .005f),
+                new Vector3(.14f, .025f, .12f), new Color(.08f, .07f, .065f));
+            AddBladePart(rightBoot, "Lower boot strap", new Vector3(-.045f, -.18f, .005f),
+                new Vector3(.14f, .025f, .12f), new Color(.08f, .07f, .065f));
+            foreach (var renderer in GetComponentsInChildren<Renderer>(true))
+                if (renderer.name.StartsWith("Z02_Knife_Grip") || renderer.name.StartsWith("Z02_Knife_Guard") ||
+                    renderer.name.StartsWith("Z02_Grip_Binding") || renderer.name.StartsWith("Z02_Second_Knife_Grip") ||
+                    renderer.name.StartsWith("Z02_Second_Knife_Guard") || renderer.name.StartsWith("Z02_Second_Grip_Binding"))
+                    stowedKnifeHandles.Add(renderer);
+            leftBlade = CreateBlade("LeftBlade", leftWaist, Vector3.zero);
+            rightBlade = CreateBlade("RightBlade", rightWaist, Vector3.zero);
+        }
+
+        private Transform CreateBlade(string name, Transform parent, Vector3 offset)
+        {
+            var blade = new GameObject(name).transform;
+            blade.SetParent(parent, false);
+            blade.localPosition = offset;
+            blade.localRotation = Quaternion.Euler(0f, 0f, 180f);
+            AddBladePart(blade, "Grip", new Vector3(0f, -.04f, 0f), new Vector3(.035f, .12f, .035f), new Color(.10f, .07f, .055f));
+            AddBladePart(blade, "Guard", new Vector3(0f, .025f, 0f), new Vector3(.12f, .025f, .035f), new Color(.20f, .23f, .25f));
+            AddBladeSteel(blade);
+            return blade;
+        }
+
+        private void AddBladePart(Transform parent, string name, Vector3 position, Vector3 scale, Color color)
+        {
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = name;
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = position;
+            part.transform.localScale = scale;
+            Destroy(part.GetComponent<Collider>());
+            var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            material.color = color;
+            part.GetComponent<Renderer>().sharedMaterial = material;
+            bladeMaterials.Add(material);
+        }
+
+        private void AddBladeSteel(Transform parent)
+        {
+            var part = new GameObject("Steel");
+            part.transform.SetParent(parent, false);
+            var mesh = new Mesh { name = "Double blade tapered steel" };
+            mesh.vertices = new[] {
+                new Vector3(-.015f, .035f, -.003f), new Vector3(.015f, .035f, -.003f),
+                new Vector3(-.015f, .035f, .003f), new Vector3(.015f, .035f, .003f),
+                new Vector3(0f, .27f, -.001f), new Vector3(0f, .27f, .001f)
+            };
+            mesh.triangles = new[] { 0, 1, 4, 3, 2, 5, 2, 0, 4, 2, 4, 5,
+                1, 3, 5, 1, 5, 4, 0, 2, 3, 0, 3, 1 };
+            mesh.RecalculateNormals();
+            part.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            material.color = new Color(.68f, .78f, .82f);
+            part.AddComponent<MeshRenderer>().sharedMaterial = material;
+            bladeMeshes.Add(mesh);
+            bladeMaterials.Add(material);
+        }
+
+        public void StowWeapons()
+        {
+            if (mountedWeapon != null && rightBoot != null)
+            {
+                mountedWeapon.SetParent(rightBoot, false);
+                mountedWeapon.localPosition = Vector3.zero;
+                mountedWeapon.localRotation = weaponPrefab.transform.localRotation;
+                Transform grip = FindChild(mountedWeapon, "GripAnchor");
+                Vector3 barrel = muzzle.position - grip.position;
+                mountedWeapon.rotation = Quaternion.FromToRotation(barrel, Vector3.down) * mountedWeapon.rotation;
+                mountedWeapon.position += rightBoot.position - grip.position;
+            }
+            if (leftBlade != null)
+            {
+                leftBlade.SetParent(leftWaist, false);
+                leftBlade.localPosition = Vector3.zero;
+                leftBlade.localRotation = Quaternion.Euler(0f, 0f, 180f);
+                rightBlade.SetParent(rightWaist, false);
+                rightBlade.localPosition = Vector3.zero;
+                rightBlade.localRotation = Quaternion.Euler(0f, 0f, 180f);
+                leftBlade.gameObject.SetActive(stowedKnifeHandles.Count == 0);
+                rightBlade.gameObject.SetActive(stowedKnifeHandles.Count == 0);
+            }
+            foreach (var handle in stowedKnifeHandles)
+                handle.enabled = true;
+            SetWeaponBlend(0f);
+        }
+
+        public void DrawGun()
+        {
+            if (mountedWeapon == null) return;
+            Transform socket = FindChild(transform, "WeaponSocket");
+            mountedWeapon.SetParent(socket, false);
+            mountedWeapon.localPosition = Vector3.zero;
+            mountedWeapon.rotation = transform.rotation * weaponPrefab.transform.localRotation;
+            Transform grip = FindChild(mountedWeapon, "GripAnchor");
+            mountedWeapon.position += socket.position - grip.position;
+            SetWeaponBlend(1f);
+        }
+
+        public void DrawDoubleBlades()
+        {
+            if (leftBlade == null) return;
+            StowWeapons();
+            Transform leftHand = FindChild(transform, "Hand.L") ?? FindChild(transform, "Arm.L");
+            Transform rightHand = FindChild(transform, "Hand.R") ?? FindChild(transform, "Arm.R");
+            if (leftHand == null || rightHand == null) return;
+            leftBlade.SetParent(rightHand, false);
+            rightBlade.SetParent(leftHand, false);
+            leftBlade.gameObject.SetActive(true);
+            rightBlade.gameObject.SetActive(true);
+            foreach (var handle in stowedKnifeHandles)
+                handle.enabled = false;
+            leftBlade.localPosition = rightBlade.localPosition = new Vector3(0f, -.04f, 0f);
+            leftBlade.localRotation = rightBlade.localRotation = Quaternion.identity;
+        }
+
+        private void SetWeaponBlend(float value)
+        {
+            if (animator == null) return;
+            foreach (var parameter in animator.parameters)
+                if (parameter.name == "WeaponEquipped") { animator.SetFloat("WeaponEquipped", value); break; }
         }
 
         private void Start()
@@ -91,11 +237,30 @@ namespace YuanQi3D.Battle
         {
             if (defeated)
                 return;
+            DrawGun();
             PlayTemporaryState("Fire", 0.58f);
             // Spawn from the firing pose, not the previous frame's lowered hand.
             if (animator != null && animator.runtimeAnimatorController != null)
                 animator.Update(0f);
             SpawnMuzzleFlash(target);
+        }
+
+        public void PlayGunDraw()
+        {
+            if (defeated) return;
+            StowWeapons();
+            string state = animator != null && animator.HasState(0, Animator.StringToHash("GunDraw"))
+                ? "GunDraw" : "Charge";
+            PlayTemporaryState(state, .38f);
+        }
+
+        public void PlayDoubleBlade()
+        {
+            if (defeated) return;
+            DrawDoubleBlades();
+            string state = animator != null && animator.HasState(0, Animator.StringToHash("DoubleBlade"))
+                ? "DoubleBlade" : "Charge";
+            PlayTemporaryState(state, .72f);
         }
 
         public void PlayHit(bool isDefeated)
@@ -133,7 +298,10 @@ namespace YuanQi3D.Battle
         {
             yield return new WaitForSeconds(seconds);
             if (!defeated && token == animationToken)
+            {
                 PlayState("Idle", 0f);
+                StowWeapons();
+            }
         }
 
         private IEnumerator FlashAndRecover(bool isDefeated, int token)
@@ -144,7 +312,10 @@ namespace YuanQi3D.Battle
             if (isDefeated)
                 PlayDefeat();
             else if (token == animationToken)
+            {
                 PlayState("Idle", 0f);
+                StowWeapons();
+            }
         }
 
         private IEnumerator FallAndDesaturate()
@@ -246,11 +417,16 @@ namespace YuanQi3D.Battle
             {
                 RestoreBaseColors();
                 PlayState("Idle", 0f);
+                StowWeapons();
             }
         }
 
         private void OnDestroy()
         {
+            foreach (var material in bladeMaterials)
+                if (material != null) Destroy(material);
+            foreach (var mesh in bladeMeshes)
+                if (mesh != null) Destroy(mesh);
             if (ownedMaterials == null) return;
             foreach (var materials in ownedMaterials)
                 foreach (var material in materials)

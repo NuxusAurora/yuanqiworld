@@ -134,7 +134,7 @@ namespace YuanQi3D.Diagnostics
             battle.Menu.ChooseSlot(1);
             yield return new WaitForSecondsRealtime(1f);
             battle.ConfirmPlayerAction(SliceSkill.SingleGun, 2);
-            yield return new WaitForSecondsRealtime(.06f);
+            yield return new WaitForSecondsRealtime(.38f);
             yield return Capture("battle-shot");
             yield return new WaitUntil(() => !battle.IsPresenting);
             yield return Capture("battle-result");
@@ -323,13 +323,21 @@ namespace YuanQi3D.Diagnostics
             Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
             foreach (Canvas canvas in canvases) canvas.gameObject.SetActive(false);
             var actor = GameObject.Find("PlayerCombatant");
+            var equipment = actor.GetComponent<CombatantPresentation>();
             var animator = actor.GetComponentInChildren<Animator>();
             camera.orthographic = false;
             camera.fieldOfView = 35f;
-            foreach (string state in new[] { "Idle", "Walk", "Charge", "Fire", "Hit" })
+            equipment.StowWeapons();
+            camera.transform.position = actor.transform.TransformPoint(new Vector3(-1.05f, .55f, 1.25f));
+            camera.transform.LookAt(actor.transform.TransformPoint(new Vector3(.15f, .30f, 0f)));
+            yield return null;
+            yield return Capture("weapon-boot-holster");
+            foreach (string state in new[] { "Idle", "Walk", "Charge", "GunDraw", "Fire", "Hit" })
             {
                 foreach (float phase in new[] { .25f, .75f })
                 {
+                    if (state == "Fire" || state == "GunDraw" && phase > .5f) equipment.DrawGun();
+                    else equipment.StowWeapons();
                     animator.enabled = true;
                     animator.Play(state, 0, phase);
                     animator.Update(0f);
@@ -340,6 +348,17 @@ namespace YuanQi3D.Diagnostics
                     yield return Capture($"weapon-{state}-{phase:0.00}");
                 }
             }
+            equipment.DrawDoubleBlades();
+            foreach (float phase in new[] { 0f, .25f, .5f })
+            {
+                animator.enabled = true;
+                animator.Play("DoubleBlade", 0, phase);
+                animator.Update(0f);
+                animator.enabled = false;
+                yield return null;
+                yield return Capture($"weapon-double-blade-draw-{phase:0.00}");
+            }
+            equipment.StowWeapons();
             animator.enabled = true;
             animator.Play("Idle", 0, 0f);
             camera.transform.SetPositionAndRotation(position, rotation);

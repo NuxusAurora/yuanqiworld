@@ -165,7 +165,7 @@ def actions(rig):
     Fully key every bone to prevent a previously sampled action leaking a pose.
     Negative world X raises the downward arm toward character forward (-Y).
     """
-    for name in ('Idle','Walk','ArmedIdle','ArmedWalk','Run','ArmedRun','Charge','Fire','Hit','Defeat'):
+    for name in ('Idle','Walk','ArmedIdle','ArmedWalk','Run','ArmedRun','Charge','GunDraw','Fire','DoubleBlade','Hit','Defeat'):
         action=bpy.data.actions.new(name); rig.animation_data_create(); rig.animation_data.action=action
         action.use_fake_user=True
         walking=name.endswith('Walk')
@@ -231,6 +231,21 @@ def actions(rig):
                 amount=math.sin((frame-1)/23*math.pi)
                 pose['Arm.L']=(-24*amount,0,0); pose['Forearm.L']=(-45*amount,0,0)
                 pose['Chest']=(-3*amount,0,0)
+            if name=='GunDraw':
+                reach=smooth((frame-1)/8)
+                recover=smooth((frame-10)/13)
+                amount=reach*(1-recover)
+                root=(0,-.40*amount,0)
+                pose['Pelvis']=(32*amount,0,0)
+                pose['Spine']=(22*amount,0,0)
+                pose['Chest']=(10*amount,0,0)
+                pose['Arm.R']=(-10*(1-amount),0,0)
+                pose['Forearm.R']=(-19*(1-amount),0,0)
+                pose['Hand.R']=(0,0,-85)
+                pose['Leg.L']=(-65*amount,0,0)
+                pose['Shin.L']=(110*amount,0,0)
+                pose['Leg.R']=(-105*amount,0,0)
+                pose['Shin.R']=(145*amount,0,0)
             if name=='Fire':
                 recoil=max(0,1-abs(frame-4)/5)
                 pose['Arm.R']=(-35,0,0); pose['Forearm.R']=(-20-8*recoil,0,0)
@@ -238,6 +253,19 @@ def actions(rig):
                 pose['Clavicle.R']=(-2*recoil,0,0)
                 pose['Index.02.R']=(-38-12*recoil,0,0)
                 pose['Chest']=(2*recoil,0,0)
+            if name=='DoubleBlade':
+                draw=smooth((frame-1)/8)
+                for side,s in (('L',-1),('R',1)):
+                    # Start with each hand reaching across the belt, then
+                    # lift the opposite-side knife into a two-hand guard.
+                    pose['Arm.'+side]=(-2-30*draw,s*55*(1-draw),s*5*draw)
+                    pose['Forearm.'+side]=(-5-50*draw,0,0)
+                    pose['Hand.'+side]=(0,0,-s*85)
+                    for finger in (*FINGERS,'Thumb'):
+                        curl=(40,60,45) if finger!='Thumb' else (20,32,22)
+                        for j in range(1,4):
+                            pose[f'{finger}.{j:02}.{side}']=(-curl[j-1],0,0)
+                pose['Chest']=(2*draw,0,0)
             if name=='Hit': pose['Chest']=(8*math.sin((frame-1)/23*math.pi),0,5*math.sin((frame-1)/23*math.pi))
             if name=='Defeat':
                 t=(frame-1)/23; pose['Root']=(0,80*t,0); root=(0,.10*t,-.55*t)

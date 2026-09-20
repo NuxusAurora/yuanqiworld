@@ -24,14 +24,18 @@ namespace YuanQi3D.Battle
 
     public readonly struct SliceResolution
     {
-        public SliceResolution(int casterId, SliceSkill skill, int targetId, SliceOutcome outcome, int damage, string code)
-        { CasterId = casterId; Skill = skill; TargetId = targetId; Outcome = outcome; Damage = damage; Code = code; }
+        public SliceResolution(int casterId, SliceSkill skill, int targetId, SliceOutcome outcome, int damage, string code,
+            SkillId skillId = SkillId.Energy, int shotCount = 0)
+        { CasterId = casterId; Skill = skill; TargetId = targetId; Outcome = outcome; Damage = damage; Code = code;
+            SkillId = skillId; ShotCount = shotCount; }
         public int CasterId { get; }
         public SliceSkill Skill { get; }
         public int TargetId { get; }
         public SliceOutcome Outcome { get; }
         public int Damage { get; }
         public string Code { get; }
+        public SkillId SkillId { get; }
+        public int ShotCount { get; }
     }
 
     /// <summary>3D scene adapter for the classic battle engine and its serialized rule assets.</summary>
@@ -164,11 +168,14 @@ namespace YuanQi3D.Battle
             lastResults = classic.LastResults.Select(result => new SliceResolution(
                 result.CasterId,
                 result.SkillId == SkillId.Energy ? SliceSkill.Energy :
-                    result.SkillId == SkillId.SingleGun ? SliceSkill.SingleGun : SliceSkill.Other,
+                    skillDatabase.Get(result.SkillId).IsGun ? SliceSkill.SingleGun : SliceSkill.Other,
                 result.TargetPlayerId ?? 0,
                 result.Damage > 0 ? SliceOutcome.Hit : result.Type == ResolutionType.Blocked ? SliceOutcome.Blocked : SliceOutcome.NoEffect,
                 (int)result.Damage,
-                result.Steps.LastOrDefault()?.Code ?? result.Type.ToString())).ToArray();
+                result.Steps.LastOrDefault()?.Code ?? result.Type.ToString(),
+                result.SkillId,
+                skillDatabase.Get(result.SkillId).IsGun
+                    ? result.ShotCountOverride ?? skillDatabase.Get(result.SkillId).SalvoCount : 0)).ToArray();
         }
 
         private static SliceValidation Invalid(string reason) => new SliceValidation(false, reason);

@@ -1,5 +1,11 @@
 # 当前交接（2026-09-20）
 
+## 最新：右鞋快拔枪、左右腰双刀与交叉拔刀
+
+用户最终指定双刀分别收在左右腰，枪收在鞋部快拔套；右手抽左腰刀，左手抽右腰刀。当前主角保留源模型原有的左腰刀外观，游戏派生资产复制对应握柄、护手、刀鞘和绑定至右腰，v06 源雕塑未改。枪默认收在随右小腿运动的右鞋快拔套，拔枪时下蹲抬腿并从鞋套转到右手；双刀行动时交叉取刀、双手持刀，回到待机后重新收纳。枪技一至六枪分别生成一至六枚独立弹丸，结算数值仍由原规则计算。
+
+`Generated/Validation/20260920T154202732972Z/` 的 EditMode 141/141、PlayMode 47/47 和主程序构建通过；预览版构建日志 `Generated/Validation/preview-boot-crossdraw-20260920.log` 记录 `Build Finished, Result: Success.`。完整 Blender 资产回归为 `ZERO_V04_GAME_CHARACTER_TEST_PASS`，GunDraw 第 8 帧右手腕到右鞋套挂点约 0.394 m。可见 Player `Generated/Acceptance/boot-crossdraw-20260920-03/` 退出 0，`result.txt` 为 PASS，日志含 `YHRS_ACCEPTANCE_PASS`；已查看鞋套、取枪前后及双刀交叉拔出近景。枪与手的交接通过约 0.28 秒时切换挂点表现，未使用手部 IK，因此近景接触仍是近似。程序 `Builds/SingleGunSlice.exe` 与 `Builds/Preview/SingleGunBattlePreview.exe` 已更新，需重启体验。工作记录见 `WorkLogs/2026-09-20-16-boot-crossdraw-multigun.md`。
+
 ## 最新：跑步手肘后摆加大
 
 用户要求跑步时手肘向后摆动幅度大一点。`zero_articulation.py` 只在 Run/ArmedRun 的后摆半周增加上臂旋转：空手臂最多加 9°，持枪右臂最多加 6°，前摆端、前臂屈肘、脚步轨迹和移动速度不变。骨架实测最大后伸（手肘相对肩，角色后方）由空手约 0.107 m 增至 0.133 m，持枪右肘由约 0.044 m 增至 0.064 m；肘角仍约 83°～89°。

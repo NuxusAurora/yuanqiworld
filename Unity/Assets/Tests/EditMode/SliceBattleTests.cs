@@ -135,6 +135,30 @@ namespace YuanQi3D.Tests
             Assert.That(battle.Health(2), Is.Zero);
             Assert.That(battle.Health(3), Is.Zero);
             Assert.That(battle.WinnerId, Is.EqualTo(1));
+            Assert.That(battle.LastResults.Where(result => result.CasterId == 1).Sum(result => result.ShotCount), Is.EqualTo(6));
+            Assert.That(battle.LastResults.Where(result => result.CasterId == 1).Select(result => result.TargetId),
+                Is.EquivalentTo(new[] { 2, 3 }));
+        }
+
+        [TestCase("SingleGun", 1)]
+        [TestCase("DoubleGun", 2)]
+        [TestCase("ThreeGun", 3)]
+        [TestCase("FourGun", 4)]
+        [TestCase("FiveGun", 5)]
+        [TestCase("SixGun", 6)]
+        public void GunResolutionCarriesItsVisualShotCount(string skill, int shots)
+        {
+            var battle = new SliceBattle();
+            for (int i = 0; i < shots; i++)
+            {
+                battle.Confirm(1, "Energy", 0);
+                battle.Confirm(2, "Energy", 0);
+                battle.Advance();
+            }
+            battle.Confirm(1, skill, 2);
+            battle.Confirm(2, "Energy", 0);
+            Assert.That(battle.LastResults[0].ShotCount, Is.EqualTo(shots));
+            Assert.That(battle.LastResults[0].Skill, Is.EqualTo(SliceSkill.SingleGun));
         }
 
         [Test]

@@ -553,7 +553,7 @@ namespace YuanQi3D.Editor
                 throw new System.InvalidOperationException($"No animation clips imported from {modelPath}.");
 
             string[] names = includeWalk
-                ? new[] { "Idle", "Walk", "Run", "Charge", "Fire", "Hit", "Defeat" }
+                ? new[] { "Idle", "Walk", "Run", "Charge", "GunDraw", "Fire", "DoubleBlade", "Hit", "Defeat" }
                 : new[] { "Idle", "Charge", "Fire", "Hit", "Defeat" };
             var requiredClips = names.ToDictionary(name => name, name => clips.FirstOrDefault(c => c.name == name || c.name.EndsWith("|" + name)));
             foreach (var entry in requiredClips)

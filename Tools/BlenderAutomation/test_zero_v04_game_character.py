@@ -59,7 +59,7 @@ def main():
             assert sign * (index.x - little.x) > .03, f"{side} finger order is reversed"
             assert center(f"Z06_Nail_{side}_0").y > index.y + .004, f"{side} nail faces the palm"
             assert center(f"Z03_Glove_Knuckle_{side}0").y > palm.y, f"{side} knuckle armor faces the palm"
-        assert {"Idle", "Walk", "Charge", "Fire", "Hit", "Defeat"} <= set(bpy.data.actions.keys())
+        assert {"Idle", "Walk", "Charge", "GunDraw", "Fire", "DoubleBlade", "Hit", "Defeat"} <= set(bpy.data.actions.keys())
         rig = bpy.data.objects["ZeroV04Rig"]
         required = {'Chest', 'Pelvis', 'Neck', 'Forearm.R', 'Hand.R', 'Shin.L', 'Foot.L', 'Index.02.R'}
         assert required <= set(rig.pose.bones.keys()), 'Missing articulated elbows, wrists, fingers and knees'
@@ -75,6 +75,17 @@ def main():
         bpy.context.scene.frame_set(1)
         assert abs(rig.pose.bones['Middle.02.R'].rotation_euler.x) > .5, 'Gun fingers must curl'
         assert abs(rig.pose.bones['Forearm.R'].rotation_euler.x) > .1, 'Gun elbow needs its own pose'
+        rig.animation_data.action = bpy.data.actions['DoubleBlade']
+        bpy.context.scene.frame_set(16)
+        for side in ('L', 'R'):
+            assert abs(rig.pose.bones['Middle.02.' + side].rotation_euler.x) > .5, f'{side} blade hand must grip'
+        rig.animation_data.action = bpy.data.actions['Idle']
+        bpy.context.scene.frame_set(1)
+        idle_wrist = rig.pose.bones['Hand.R'].head.z
+        rig.animation_data.action = bpy.data.actions['GunDraw']
+        bpy.context.scene.frame_set(8)
+        assert rig.pose.bones['Hand.R'].head.z < idle_wrist - .12, 'Right hand must reach down toward the boot'
+        assert (rig.pose.bones['Hand.R'].head - rig.pose.bones['Shin.R'].tail).length < .4, 'Gun hand must approach the right boot'
         rig.animation_data.action = bpy.data.actions["Walk"]
         # At contact the feet separate, with the opposite hand leading. Local
         # thigh angle signs at passing are not a valid invariant for bent knees.

@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using UnityEngine;
+using YuanQi.Battle.Skills;
 
 namespace YuanQi3D.Battle
 {
@@ -57,27 +58,40 @@ namespace YuanQi3D.Battle
             for (int i = 0; i < results.Length; i++)
             {
                 var result = results[i];
+                if (result.SkillId == SkillId.DoubleBlade)
+                {
+                    Actor(result.CasterId).PlayDoubleBlade();
+                    yield return new WaitForSeconds(.55f);
+                    if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
+                        Actor(result.TargetId).PlayHit(defeated[i]);
+                    continue;
+                }
                 if (result.Skill != SliceSkill.SingleGun) continue;
                 var origin = Actor(result.CasterId);
-                PlayResolutionAudio(clips.Shot);
-                Vector3 from = origin.MuzzleWorldPosition;
-                Vector3 to = result.TargetId == 0 ? from + origin.transform.forward * 5f : Actor(result.TargetId).transform.position + Vector3.up * 1.15f;
-                origin.PlayFire(to);
-                from = origin.MuzzleWorldPosition;
-                projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-                projectile.name = "SingleGun projectile";
-                projectile.transform.SetParent(transform, true);
-                projectile.transform.localScale = Vector3.one * .22f;
-                projectile.transform.position = from;
-                projectile.GetComponent<Renderer>().sharedMaterial = projectileMaterial;
-                Destroy(projectile.GetComponent<Collider>());
-                for (float t = 0; t < .24f; t += Time.deltaTime)
+                origin.PlayGunDraw();
+                yield return new WaitForSeconds(.28f);
+                for (int shot = 0; shot < result.ShotCount; shot++)
                 {
-                    projectile.transform.position = Vector3.Lerp(from, to, t / .24f);
-                    yield return null;
+                    PlayResolutionAudio(clips.Shot);
+                    Vector3 from = origin.MuzzleWorldPosition;
+                    Vector3 to = result.TargetId == 0 ? from + origin.transform.forward * 5f : Actor(result.TargetId).transform.position + Vector3.up * 1.15f;
+                    origin.PlayFire(to);
+                    from = origin.MuzzleWorldPosition;
+                    projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    projectile.name = "SingleGun projectile";
+                    projectile.transform.SetParent(transform, true);
+                    projectile.transform.localScale = Vector3.one * .22f;
+                    projectile.transform.position = from;
+                    projectile.GetComponent<Renderer>().sharedMaterial = projectileMaterial;
+                    Destroy(projectile.GetComponent<Collider>());
+                    for (float t = 0; t < .24f; t += Time.deltaTime)
+                    {
+                        projectile.transform.position = Vector3.Lerp(from, to, t / .24f);
+                        yield return null;
+                    }
+                    Destroy(projectile);
+                    projectile = null;
                 }
-                Destroy(projectile);
-                projectile = null;
                 if (result.Outcome == SliceOutcome.Hit)
                 {
                     if (defeated[i]) PlayResolutionAudio(clips.Death);

@@ -142,6 +142,7 @@ namespace YuanQi3D.Tests
             foreach (string name in new[] { "PlayerCombatant", "EnemyCombatant" })
             {
                 var actor = GameObject.Find(name);
+                actor.GetComponent<CombatantPresentation>().DrawGun();
                 var animator = actor.GetComponentInChildren<Animator>();
                 animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
                 Transform hand = FindChild(actor.transform, "Hand.R") ?? FindChild(actor.transform, "Arm.R");
@@ -177,6 +178,7 @@ namespace YuanQi3D.Tests
             yield return SceneManager.LoadSceneAsync("BattlePrototype");
             yield return null;
             var actor = GameObject.Find("PlayerCombatant");
+            actor.GetComponent<CombatantPresentation>().DrawGun();
             var animator = actor.GetComponentInChildren<Animator>();
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.SetFloat("MoveSpeed", 3f);
@@ -238,6 +240,9 @@ namespace YuanQi3D.Tests
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.Play("Idle", 0, 0f);
             animator.Update(0f);
+            Assert.That(animator.GetFloat("WeaponEquipped"), Is.EqualTo(0f));
+            actor.GetComponent<CombatantPresentation>().DrawGun();
+            animator.Update(0f);
             Assert.That(animator.GetFloat("WeaponEquipped"), Is.EqualTo(1f));
             finger = FindChild(actor.transform, "Middle.02.R");
             Assert.That(Quaternion.Angle(relaxedFinger, finger.localRotation), Is.GreaterThan(30f),
@@ -276,6 +281,7 @@ namespace YuanQi3D.Tests
             yield return SceneManager.LoadSceneAsync("BattlePrototype");
             yield return null;
             var actor = GameObject.Find("PlayerCombatant");
+            actor.GetComponent<CombatantPresentation>().DrawGun();
             Transform grip = FindChild(actor.transform, "GripAnchor");
             var glove = FindChild(actor.transform, "Z02_Glove_R").GetComponent<SkinnedMeshRenderer>();
             var mesh = new Mesh();
@@ -299,9 +305,12 @@ namespace YuanQi3D.Tests
                 GameObject combatant = GameObject.Find(name);
                 Transform socket = FindChild(combatant.transform, "WeaponSocket");
                 Assert.That(socket, Is.Not.Null, name);
-                Transform gun = FindChild(socket, "SingleGunWeapon");
+                Transform gun = FindChild(combatant.transform, "SingleGunWeapon");
                 Assert.That(gun, Is.Not.Null, name);
                 Assert.That(gun, Is.Not.SameAs(previousGun));
+                Assert.That(gun.parent.name, Is.EqualTo("RightBootQuickDrawHolster"));
+                combatant.GetComponent<CombatantPresentation>().DrawGun();
+                Assert.That(gun.parent, Is.EqualTo(socket));
                 Transform muzzle = FindChild(gun, "MuzzleAnchor");
                 Assert.That(muzzle, Is.Not.Null, name);
                 Assert.That(muzzle.position.y, Is.GreaterThan(0.5f),
@@ -361,6 +370,138 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator BootPistolAndWaistKnivesCrossDrawForTheirActions()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var actor = GameObject.Find("PlayerCombatant");
+            var presentation = actor.GetComponent<CombatantPresentation>();
+            Transform gun = FindChild(actor.transform, "SingleGunWeapon");
+            Transform leftBlade = FindChild(actor.transform, "LeftBlade");
+            Transform rightBlade = FindChild(actor.transform, "RightBlade");
+            Transform originalKnife = FindChild(actor.transform, "Z02_Knife_Scabbard");
+            Transform secondKnife = FindChild(actor.transform, "Z02_Second_Knife_Scabbard");
+            Assert.That(gun, Is.Not.Null);
+            Assert.That(leftBlade, Is.Not.Null);
+            Assert.That(rightBlade, Is.Not.Null);
+            Assert.That(originalKnife, Is.Not.Null);
+            Assert.That(secondKnife, Is.Not.Null);
+            Assert.That(BakedCenterX(originalKnife, actor.transform), Is.LessThan(0f));
+            Assert.That(BakedCenterX(secondKnife, actor.transform), Is.GreaterThan(0f));
+            Assert.That(leftBlade.gameObject.activeSelf, Is.False, "The sculpted waist knife should be visible while stowed.");
+            Assert.That(actor.transform.InverseTransformPoint(gun.position).x, Is.GreaterThan(.1f));
+            Assert.That(actor.transform.InverseTransformPoint(gun.position).y, Is.LessThan(.45f));
+            Assert.That(gun.parent.name, Is.EqualTo("RightBootQuickDrawHolster"));
+            Vector3 barrelAtBoot = FindChild(gun, "MuzzleAnchor").position - FindChild(gun, "GripAnchor").position;
+            Assert.That(Vector3.Dot(barrelAtBoot.normalized, Vector3.down), Is.GreaterThan(.8f),
+                "Boot holster pistol must point down along the ankle.");
+            Assert.That(actor.transform.InverseTransformPoint(leftBlade.position).x, Is.LessThan(-.1f));
+            Assert.That(actor.transform.InverseTransformPoint(rightBlade.position).x, Is.GreaterThan(.1f));
+            presentation.PlayFire(actor.transform.position + actor.transform.forward * 5f);
+            Assert.That(gun.parent.name, Is.EqualTo("WeaponSocket"));
+            presentation.PlayDoubleBlade();
+            Assert.That(gun.parent.name, Is.EqualTo("RightBootQuickDrawHolster"));
+            Assert.That(leftBlade.parent.name, Is.EqualTo("Hand.R"));
+            Assert.That(rightBlade.parent.name, Is.EqualTo("Hand.L"));
+            Assert.That(leftBlade.gameObject.activeSelf, Is.True);
+            Assert.That(FindChild(actor.transform, "Z02_Knife_Grip").GetComponent<Renderer>().enabled, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator BootQuickDrawHolsterFollowsTheRightShinWhileRunning()
+        {
+            yield return SceneManager.LoadSceneAsync("WorldPrototype");
+            yield return null;
+            var actor = GameObject.Find("WorldPlayer");
+            var animator = actor.GetComponentInChildren<Animator>();
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            Transform shin = FindChild(actor.transform, "Shin.R");
+            Transform holster = FindChild(actor.transform, "RightBootQuickDrawHolster");
+            Assert.That(shin, Is.Not.Null);
+            Assert.That(holster, Is.Not.Null);
+            animator.Play("Run", 0, 0f);
+            animator.Update(0f);
+            Vector3 local = shin.InverseTransformPoint(holster.position);
+            Vector3 initial = holster.position;
+            animator.Play("Run", 0, .5f);
+            animator.Update(0f);
+            Assert.That(Vector3.Distance(holster.position, initial), Is.GreaterThan(.05f),
+                "The test must exercise actual lower-leg motion.");
+            Assert.That(Vector3.Distance(shin.InverseTransformPoint(holster.position), local), Is.LessThan(.001f),
+                "A shoe holster must travel with the right lower leg.");
+        }
+
+        [UnityTest]
+        public IEnumerator DoubleBladeActionDrawsBothWaistKnives()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            for (int round = 0; round < 5; round++)
+            {
+                Assert.That(battle.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.True);
+                yield return WaitForPresentation(battle);
+                battle.AdvanceResult();
+            }
+            Assert.That(battle.ConfirmAction("DoubleBlade", 2), Is.True);
+            var actor = GameObject.Find("PlayerCombatant");
+            Assert.That(FindChild(actor.transform, "LeftBlade").parent.name, Is.EqualTo("Hand.R"));
+            Assert.That(FindChild(actor.transform, "RightBlade").parent.name, Is.EqualTo("Hand.L"));
+            Assert.That(FindChild(actor.transform, "Z02_Knife_Grip").GetComponent<Renderer>().enabled, Is.False);
+            yield return WaitForPresentation(battle);
+        }
+
+        [UnityTest]
+        public IEnumerator DoubleGunCreatesTwoSeparateProjectiles()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            for (int round = 0; round < 2; round++)
+            {
+                Assert.That(battle.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.True);
+                yield return WaitForPresentation(battle);
+                battle.AdvanceResult();
+            }
+            Assert.That(battle.ConfirmAction("DoubleGun", 2), Is.True);
+            var projectiles = new System.Collections.Generic.HashSet<GameObject>();
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (battle.IsPresenting && Time.realtimeSinceStartup < deadline)
+            {
+                var projectile = GameObject.Find("SingleGun projectile");
+                if (projectile != null) projectiles.Add(projectile);
+                yield return null;
+            }
+            Assert.That(battle.IsPresenting, Is.False);
+            Assert.That(projectiles.Count, Is.EqualTo(2), "DoubleGun must show two distinct shots.");
+        }
+
+        [UnityTest]
+        public IEnumerator SixGunCreatesSixSeparateProjectiles()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            for (int round = 0; round < 6; round++)
+            {
+                Assert.That(battle.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.True);
+                yield return WaitForPresentation(battle);
+                battle.AdvanceResult();
+            }
+            Assert.That(battle.ConfirmAction("SixGun", 2), Is.True);
+            var projectiles = new System.Collections.Generic.HashSet<GameObject>();
+            float deadline = Time.realtimeSinceStartup + 7f;
+            while (battle.IsPresenting && Time.realtimeSinceStartup < deadline)
+            {
+                var projectile = GameObject.Find("SingleGun projectile");
+                if (projectile != null) projectiles.Add(projectile);
+                yield return null;
+            }
+            Assert.That(battle.IsPresenting, Is.False);
+            Assert.That(projectiles.Count, Is.EqualTo(6), "SixGun must show six distinct shots.");
+        }
+
+        [UnityTest]
         public IEnumerator SingleGunResolutionSpawnsMuzzleParticle()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");
@@ -371,15 +512,20 @@ namespace YuanQi3D.Tests
             yield return WaitForPresentation(battle);
             battle.AdvanceResult();
             Assert.That(battle.ConfirmPlayerAction(SliceSkill.SingleGun, 2), Is.True);
+            var firingActor = GameObject.Find("PlayerCombatant");
+            Assert.That(FindChild(firingActor.transform, "SingleGunWeapon").parent.name,
+                Is.EqualTo("RightBootQuickDrawHolster"), "The hand must reach for the boot before the shot.");
+            Assert.That(GameObject.Find("SingleGun projectile"), Is.Null);
+            yield return new WaitForSeconds(.38f);
             var initialFlash = GameObject.Find("SingleGun muzzle flash");
             var initialProjectile = GameObject.Find("SingleGun projectile");
             Assert.That(initialFlash, Is.Not.Null);
             Assert.That(initialProjectile, Is.Not.Null);
-            Vector3 firingMuzzle = GameObject.Find("PlayerCombatant").GetComponent<CombatantPresentation>().MuzzleWorldPosition;
-            Assert.That(Vector3.Distance(initialFlash.transform.position, firingMuzzle), Is.LessThan(.001f),
-                "Flash must originate from the firing pose.");
-            Assert.That(Vector3.Distance(initialProjectile.transform.position, firingMuzzle), Is.LessThan(.001f),
-                "Projectile must use the same firing-pose muzzle as the flash.");
+            Vector3 firingMuzzle = firingActor.GetComponent<CombatantPresentation>().MuzzleWorldPosition;
+            Assert.That(Vector3.Distance(initialFlash.transform.position, firingMuzzle), Is.LessThan(.08f),
+                "Flash must remain close to the firing pose as the hand animates.");
+            Assert.That(initialProjectile.transform.position.y, Is.GreaterThan(.8f),
+                "The projectile must leave from the raised gun, not the boot holster.");
             yield return new WaitForSeconds(0.05f);
 
             GameObject muzzle = GameObject.Find("SingleGun muzzle flash");
@@ -529,6 +675,15 @@ namespace YuanQi3D.Tests
             while (SceneManager.GetActiveScene().name != name && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo(name), "Scene loading timed out.");
             yield return null;
+        }
+
+        private static float BakedCenterX(Transform meshObject, Transform actor)
+        {
+            var mesh = new Mesh();
+            meshObject.GetComponent<SkinnedMeshRenderer>().BakeMesh(mesh);
+            float x = actor.InverseTransformPoint(meshObject.TransformPoint(mesh.bounds.center)).x;
+            Object.Destroy(mesh);
+            return x;
         }
 
         private static Transform FindChild(Transform root, string name)

@@ -25,7 +25,7 @@ rtk proxy python Tools/Validation/validate.py all
 
 窗口必须可见且能正常渲染；隐藏窗口可能导致 `CaptureScreenshotAsTexture` 返回空纹理。每次使用新的输出目录并同时检查进程退出码，不能把以前留下的 `result.txt` 当作本轮成功。此驱动针对从 Bootstrap 启动的主 Player，预览构建不在此验收路径内。
 
-额外传入 `-weaponReview` 会在战斗初始画面后，临时隐藏 UI 并近拍主角 Idle、Walk、Charge、Fire、Hit 各两个姿态，输出 `weapon-*.png`，随后恢复镜头并继续完整战斗验收。Walk 在战斗场景手动采样，用于持枪随动检查，不代表世界角色已配置武器。
+额外传入 `-weaponReview` 会在战斗初始画面后，临时隐藏 UI，近拍右鞋快拔套、主角 Idle、Walk、Charge、GunDraw、Fire、Hit 各两个姿态，以及双刀交叉拔出三个相位，输出 `weapon-*.png`，随后恢复镜头并继续完整战斗验收。Walk 在战斗场景手动采样，用于检查武器随动；实际世界跑动另由输入流程验证。
 
 额外传入 `-zoomReview` 会在世界场景通过 Input System 虚拟滚轮先向前、再向后滚动，检查镜头距离并输出 `world-zoom-near.png`、`world-zoom-far.png`，随后继续原有世界移动与战斗验收。
 

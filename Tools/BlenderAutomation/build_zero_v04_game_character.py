@@ -60,6 +60,20 @@ def build_assets(blend_path, fbx_path):
     meshes = [obj for obj in model.objects if obj.type == "MESH"
               and 'Cape' not in obj.name and obj.name not in omitted_back_cloth]
     assert len(meshes) >= 150, "The character source is incomplete."
+    # The accepted sculpt's knife appears at the left waist in Unity after
+    # FBX axis conversion. Put its matched duplicate at the right waist;
+    # leave the source sculpt untouched.
+    source_knife = [obj for obj in meshes if obj.name.startswith((
+        'Z02_Knife_Grip', 'Z02_Knife_Guard', 'Z02_Knife_Scabbard', 'Z02_Grip_Binding'))]
+    assert len(source_knife) >= 4, "The sculpt's original knife is incomplete."
+    for obj in source_knife:
+        second = obj.copy()
+        second.data = obj.data.copy()
+        second.name = obj.name.replace('Z02_', 'Z02_Second_', 1)
+        scene.collection.objects.link(second)
+        for vertex in second.data.vertices:
+            vertex.co.x -= .38
+        meshes.append(second)
     for obj in list(bpy.data.objects):
         if obj not in meshes:
             bpy.data.objects.remove(obj, do_unlink=True)

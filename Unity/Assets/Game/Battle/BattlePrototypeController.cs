@@ -198,7 +198,7 @@ namespace YuanQi3D.Battle
                 menu.Hide();
                 menu.InputEnabled = false;
                 bool slicePresentation = battle.ParticipantCount == 2 && battle.LastResults.Count == 2 &&
-                    battle.LastResults.All(result => result.Skill != SliceSkill.Other);
+                    battle.LastResults.All(result => result.Skill != SliceSkill.Other || result.SkillId == SkillId.DoubleBlade);
                 if (slicePresentation) presentation.Play(battle, AdvanceResult);
                 Refresh(DescribeResult());
                 if (!slicePresentation) StartCoroutine(AutoAdvanceResult(battle.Round));
