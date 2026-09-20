@@ -1,0 +1,141 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using YuanQi3D.World;
+using YuanQi3D.Battle;
+using YuanQi3D.UI;
+using UnityEngine.InputSystem;
+using System.Reflection;
+
+namespace YuanQi3D.Tests
+{
+    public sealed class HolographicBattleTests
+    {
+        [UnityTest]
+        public IEnumerator BattleOpensFourWorldSpaceCardsInFrontOfPlayer()
+        {
+            WorldBattleSession.StartNewGame();
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return new WaitForSeconds(.6f);
+            var cards = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None)
+                .Where(c => c.name.StartsWith("Hologram Card ")).ToArray();
+            Assert.That(cards.Length, Is.EqualTo(4), "The battle must expose four physical category screens.");
+            Transform player = GameObject.Find("PlayerCombatant").transform;
+            foreach (var card in cards)
+            {
+                Assert.That(card.renderMode, Is.EqualTo(RenderMode.WorldSpace));
+                Assert.That(Vector3.Dot(card.transform.position - player.position, player.forward), Is.GreaterThan(0));
+                Assert.That(card.transform.IsChildOf(Camera.main.transform), Is.False);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator AllCardsCanBeSelectedAndPlaceholdersCannotSpendEnergyOrResolve()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return new WaitForSeconds(.4f);
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            int visited = 0;
+            for (int group = 0; group < 4; group++)
+            {
+                var definitions = BattleSkillCatalog.In((BattleCardCategory)group);
+                for (int i = 0; i < definitions.Length; i++)
+                {
+                    controller.Menu.OpenCategory((BattleCardCategory)group);
+                    Assert.That(controller.Menu.Cards.Count, Is.EqualTo(definitions.Length));
+                    controller.Menu.ChooseSlot(i + 1);
+                    Assert.That(controller.Menu.Selection.id, Is.EqualTo(definitions[i].id));
+                    if (!definitions[i].IsPlayable)
+                    {
+                        controller.SelectTarget(definitions[i].empty ? 0 : definitions[i].self ? 1 : 2);
+                        controller.ConfirmSelection();
+                        Assert.That(controller.CurrentBattle.Round, Is.EqualTo(1));
+                        Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.PlayerInput));
+                        Assert.That(controller.CurrentBattle.Energy(1), Is.Zero);
+                    }
+                    visited++;
+                }
+            }
+            Assert.That(visited, Is.EqualTo(43));
+            controller.Menu.ShowCategories();
+            controller.Menu.ChooseSlot(5);
+            Assert.That(controller.Menu.Level, Is.EqualTo(BattleMenuLevel.Personal));
+            Assert.That(controller.Menu.Selection, Is.Null);
+            controller.Menu.Back();
+            Assert.That(controller.Menu.Cards.Count, Is.EqualTo(4));
+        }
+
+        [UnityTest]
+        public IEnumerator WorldSpaceRayClickAndBackNavigateWithoutChangingCamera()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return new WaitForSeconds(.5f);
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            Vector3 originalPosition = controller.Menu.Cards[0].transform.position;
+            Camera.main.transform.Rotate(0, 30, 0);
+            Assert.That(controller.Menu.Cards[0].transform.position, Is.EqualTo(originalPosition));
+            var card = controller.Menu.Cards[1];
+            var ray = new Ray(card.transform.position - card.transform.forward * 3, card.transform.forward);
+            Assert.That(controller.Menu.Point(ray), Is.True);
+            Assert.That(controller.Menu.Click(), Is.True);
+            Assert.That(controller.Menu.Category, Is.EqualTo(BattleCardCategory.Physical));
+            Assert.That(controller.Menu.Cards.Count, Is.EqualTo(15));
+            controller.Menu.Back();
+            Assert.That(controller.Menu.Cards.Count, Is.EqualTo(4));
+            controller.Menu.InputEnabled = false;
+            controller.Menu.ChooseSlot(1);
+            Assert.That(controller.Menu.Level, Is.EqualTo(BattleMenuLevel.Categories));
+        }
+
+        [UnityTest]
+        public IEnumerator ThreeParticipantsFaceCenterAndTargetingRejectsSelfForSingleGun()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return new WaitForSeconds(.5f);
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            controller.CycleParticipants();
+            Assert.That(controller.View.ParticipantCount, Is.EqualTo(3));
+            foreach (var actor in controller.View.Actors)
+                Assert.That(Vector3.Dot(actor.forward, -actor.position.normalized), Is.GreaterThan(.99f));
+            controller.Menu.OpenCategory(BattleCardCategory.Physical);
+            controller.Menu.ChooseSlot(1);
+            controller.SelectTarget(1);
+            Assert.That(controller.SelectedTarget, Is.EqualTo(-1));
+            Transform third = controller.View.Actors[2];
+            var ray = new Ray(third.position + Vector3.up * 1.15f - third.forward * 3, third.forward);
+            Assert.That(controller.View.TargetUnderRay(ray), Is.EqualTo(3));
+            controller.SelectTarget(3);
+            Assert.That(controller.SelectedTarget, Is.EqualTo(3));
+            controller.ConfirmSelection();
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.PlayerInput));
+            Assert.That(controller.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.False);
+        }
+
+        [UnityTearDown]
+        public IEnumerator Cleanup()
+        {
+            yield return SceneManager.LoadSceneAsync("Bootstrap");
+            WorldBattleSession.StartNewGame();
+        }
+
+        [UnityTest]
+        public IEnumerator BattleShortcutsResolveToRealKeyboardControls()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            try
+            {
+                var view = Object.FindFirstObjectByType<BattleOrbitView>();
+                var map = (InputActionMap)typeof(BattleOrbitView).GetField("inputs", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(view);
+                foreach (var action in map.actions)
+                    Assert.That(action.controls.Count, Is.GreaterThan(0), $"Unresolved binding for {action.name}: {action.bindings[0].path}");
+            }
+            finally { InputSystem.RemoveDevice(keyboard); InputSystem.RemoveDevice(mouse); }
+        }
+    }
+}

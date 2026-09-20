@@ -129,6 +129,11 @@ namespace YuanQi3D.World
                 transform.position = point.Position;
                 character.enabled = true;
                 SuppressedReturnEvent = point.EventId;
+                if (WorldBattleSession.Shared.HasView)
+                {
+                    orbitAngles = WorldBattleSession.Shared.ViewAngles;
+                    cameraDistance = WorldBattleSession.Shared.ViewDistance;
+                }
             }
 
             var canvas = SliceUi.Canvas("World UI");
@@ -203,6 +208,7 @@ namespace YuanQi3D.World
                 !WorldBattleSession.Shared.Begin(eventId, SceneManager.GetActiveScene().name, PlayerPosition))
                 return false;
             loading = true;
+            WorldBattleSession.Shared.RememberView(orbitAngles, cameraDistance);
             SetCursorLocked(false);
             if (status != null)
                 status.text = "事件触发 · 正在进入战斗…";

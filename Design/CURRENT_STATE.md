@@ -1,5 +1,12 @@
 # 当前状态（2026-09-19）
 
+## 最新：全息卡片对战占位
+
+- [IMPLEMENTED] 战斗采用大世界同款第三人称鼠标视角，保存进战前的角度和缩放；人物圆周等分站位，面向中心。F6 可预览 2–6 人。
+- [IMPLEMENTED] 四个世界空间全息分类屏幕，完整 43 张旧版招式卡，支持数字快捷键、Shift 数字、转头瞄准点击、分层返回、目标锁定和 Enter 确认。个人技能空位保留。分类：基础 13 / 物理 15 / 元素 10 / 特殊 5，见 `Design/HolographicBattle.md`。
+- [PLACEHOLDER] 其他招式只展示数据和选择反馈；超过两人的布局不执行结算。实际可结算的技能仍为元气与单枪；`SliceBattle.cs` 未修改。
+- [VERIFIED] Unity EditMode 45/45、PlayMode 26/26（`Generated/Validation/20260920T055527032148Z/`）；显示微调后最终构建 `20260920T060242785203Z/`，可见 Player `Generated/Acceptance/hologram-20260919-05/` 全流程 PASS，键鼠选择与多人站位截图已检查。非真人手感/正式美术验收。
+
 ## 工程与玩法
 
 - [IMPLEMENTED] 唯一 Unity 入口为 `Unity/`，Unity 6000.6.0f1、URP 17.6.0、Input System 1.20.0。根目录误建配置已原样归档。
@@ -16,7 +23,7 @@
 - [IMPLEMENTED] 世界模式鼠标直接控制第三人称相机水平环绕和有限俯仰，无需按住鼠标键；仰视时相机缩短距离避免穿地。W/S/A/D 按当前镜头方向移动，主角按实际速度在 Idle 和循环 Walk 间切换；进入世界锁定鼠标，离开世界释放。
 - [IMPLEMENTED] `Tools/Validation/validate.py all` 完成配置、Python/Unity 测试、Windows 构建；独立日志目录、超时、XML 检查、源码摘要回执。验收驱动仅在 `-acceptanceCapture` 启用。
 
-## 最新验证
+## 前序验证
 
 - v04 转换与 FBX 往返测试输出 `ZERO_V04_GAME_CHARACTER_TEST_PASS`；最新 `validate.py all` 配置成功、Unity EditMode 34/34、PlayMode 16/16、Windows 构建成功，日志：`Generated/Validation/20260919T135928361935Z/`。产物：`Builds/SingleGunSlice.exe`、`Builds/build-receipt.json`。
 - 可见 Player 验收通过：`Generated/Acceptance/world-locomotion-20260919-01/` 的 `result.txt` 为 PASS，日志包含 `YHRS_ACCEPTANCE_PASS`；通过 Input System 虚拟键盘持续输入 W，确认位移、Walk、停步 Idle、事件触发、战斗与返回。截图已检查世界、行走、战斗初始与返回画面。另在可见窗口手动拖动鼠标，观察到水平环绕、上下俯仰和仰视时相机不穿地。远镜头的步态可读性与近镜头关节效果尚未完成美术验收。

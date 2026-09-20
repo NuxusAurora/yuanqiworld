@@ -69,6 +69,7 @@ namespace YuanQi3D.Editor
             EnsureFighterController();
             EnsureZeroV04Visual();
             EnsureWeaponPrefab();
+            EnsureBattleSeatRing();
             // Existing scenes are production inputs, never disposable generator output.
             if (!File.Exists("Assets/Scenes/Bootstrap.unity")) CreateBootstrap();
             if (!File.Exists("Assets/Scenes/WorldPrototype.unity")) CreateWorld();
@@ -97,6 +98,7 @@ namespace YuanQi3D.Editor
             GameObject weapon = EnsureWeaponPrefab();
             BattleAudioLibrary audio = EnsureAudioLibrary();
             Material muzzle = MuzzleMaterial();
+            EnsureBattleSeatRing();
             Material shot = Mat("SingleGun projectile", new Color(1f, .72f, .22f));
             foreach (string path in new[] { "Assets/Scenes/WorldPrototype.unity", "Assets/Scenes/BattlePrototype.unity" })
             {
@@ -152,6 +154,13 @@ namespace YuanQi3D.Editor
                     var controller = roots.SelectMany(r => r.GetComponentsInChildren<BattlePrototypeController>(true)).SingleOrDefault();
                     if (controller != null)
                     {
+                        // Explicit migration to radial combat. Preserve old objects for rollback,
+                        // but remove the old raised disc and pillars from this presentation.
+                        foreach (var oldStage in roots.Where(r => r.name == "Arena disc" || r.name.StartsWith("Arena pillar")))
+                            oldStage.SetActive(false);
+                        var floor = roots.FirstOrDefault(r => r.name == "BattleArenaGround");
+                        if (floor != null) floor.GetComponent<Renderer>().sharedMaterial =
+                            Mat("Island sand", new Color(.48f, .47f, .33f));
                         controller.Configure(actors.Single(a => a.name == "PlayerCombatant"),
                             actors.Single(a => a.name == "EnemyCombatant"), audio, shot);
                         EditorUtility.SetDirty(controller);
@@ -173,6 +182,17 @@ namespace YuanQi3D.Editor
                 if (scene.isDirty)
                     throw new System.InvalidOperationException($"Save scene changes before running scene tools: {scene.path}");
             }
+        }
+
+        private static void EnsureBattleSeatRing()
+        {
+            const string path = "Assets/Resources/BattleSeatRing.mat";
+            if (AssetDatabase.LoadAssetAtPath<Material>(path) != null) return;
+            EnsureFolder("Assets/Resources");
+            var shader = Shader.Find("Universal Render Pipeline/Unlit");
+            if (shader == null) throw new System.InvalidOperationException("URP Unlit shader missing.");
+            var material = new Material(shader) { color = new Color(.15f, .70f, .77f) };
+            AssetDatabase.CreateAsset(material, path);
         }
 
         private static BattleAudioLibrary EnsureAudioLibrary()

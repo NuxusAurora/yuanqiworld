@@ -1,7 +1,7 @@
 {
   "name": "YuanQi3D.Slice.PlayModeTests",
   "rootNamespace": "YuanQi3D.Tests",
-  "references": ["YuanQi3D.Slice"],
+  "references": ["YuanQi3D.Slice", "Unity.InputSystem"],
   "includePlatforms": [],
   "excludePlatforms": [],
   "optionalUnityReferences": ["TestAssemblies"],

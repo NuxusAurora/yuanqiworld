@@ -38,6 +38,15 @@ namespace YuanQi3D.World
 
         public string ActiveEventId => activeEventId;
         public string ReturnSceneName => worldSceneName;
+        public bool HasView { get; private set; }
+        public Vector2 ViewAngles { get; private set; }
+        public float ViewDistance { get; private set; }
+        public void RememberView(Vector2 angles, float distance)
+        {
+            HasView = true;
+            ViewAngles = angles;
+            ViewDistance = distance;
+        }
         public bool IsCompleted(string eventId) => completedEvents.Contains(eventId);
 
         public bool Begin(string eventId, string sceneName, Vector3 position)

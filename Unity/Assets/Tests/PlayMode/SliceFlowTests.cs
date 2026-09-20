@@ -315,7 +315,7 @@ namespace YuanQi3D.Tests
             Transform weaponMuzzle = FindChild(FindChild(actor.transform, "SingleGunWeapon"), "MuzzleAnchor");
             Assert.That(muzzle.transform.position.y, Is.GreaterThan(0.8f),
                 $"The flash should appear above the floor; flash={muzzle.transform.position}, gun={weaponMuzzle.position}.");
-            Assert.That(muzzle.transform.position.x, Is.GreaterThan(actor.transform.position.x - 0.2f),
+            Assert.That(Vector3.Dot(muzzle.transform.position - actor.transform.position, actor.transform.forward), Is.GreaterThan(-0.2f),
                 $"Flash is behind the shooter; flash={muzzle.transform.position}, gun={weaponMuzzle.position}.");
             Assert.That(muzzle.GetComponent<ParticleSystem>(), Is.Not.Null);
             Assert.That(muzzle.GetComponent<Light>(), Is.Not.Null);

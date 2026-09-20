@@ -9,6 +9,8 @@ using UnityEngine.UI;
 using YuanQi3D.Battle;
 using YuanQi3D.Bootstrap;
 using YuanQi3D.World;
+using YuanQi3D.UI;
+using System.Linq;
 
 namespace YuanQi3D.Diagnostics
 {
@@ -94,13 +96,16 @@ namespace YuanQi3D.Diagnostics
             yield return new WaitForSecondsRealtime(.5f);
             var battle = FindFirstObjectByType<BattlePrototypeController>();
             yield return Capture("battle-initial");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-hologramReview") >= 0)
+                yield return CaptureHologramReview(battle);
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-weaponReview") >= 0)
                 yield return CaptureWeaponReview();
             battle.ConfirmPlayerAction(SliceSkill.Energy, 0);
             yield return new WaitUntil(() => !battle.IsPresenting);
             battle.AdvanceResult();
             // Exercise actual selection UI so the inherited cocking cue is played too.
-            GameObject.Find("单枪 -1").GetComponent<Button>().onClick.Invoke();
+            battle.Menu.OpenCategory(BattleCardCategory.Physical);
+            battle.Menu.ChooseSlot(1);
             yield return new WaitForSecondsRealtime(1f);
             battle.ConfirmPlayerAction(SliceSkill.SingleGun, 2);
             yield return new WaitForSecondsRealtime(.06f);
@@ -149,6 +154,8 @@ namespace YuanQi3D.Diagnostics
 
         private IEnumerator CaptureWeaponReview()
         {
+            var orbit = FindFirstObjectByType<BattleOrbitView>();
+            if (orbit != null) orbit.enabled = false;
             Camera camera = Camera.main;
             Vector3 position = camera.transform.position;
             Quaternion rotation = camera.transform.rotation;
@@ -180,6 +187,92 @@ namespace YuanQi3D.Diagnostics
             camera.orthographic = orthographic;
             camera.fieldOfView = fieldOfView;
             foreach (Canvas canvas in canvases) canvas.gameObject.SetActive(true);
+            if (orbit != null) orbit.enabled = true;
+        }
+
+        private IEnumerator Press(Key key, bool shift = false)
+        {
+            InputSystem.QueueStateEvent(acceptanceKeyboard, shift ? new KeyboardState(Key.LeftShift, key) : new KeyboardState(key));
+            yield return new WaitForSecondsRealtime(.12f);
+            InputSystem.QueueStateEvent(acceptanceKeyboard, new KeyboardState());
+            yield return new WaitForSecondsRealtime(.42f);
+        }
+
+        private IEnumerator CaptureHologramReview(BattlePrototypeController battle)
+        {
+            deadline += 90f;
+            acceptanceKeyboard = InputSystem.AddDevice<Keyboard>();
+            acceptanceMouse = InputSystem.AddDevice<Mouse>();
+            for (int group = 0; group < 4; group++)
+            {
+                battle.Menu.ShowCategories();
+                yield return Press((Key)((int)Key.Digit1 + group));
+                if (battle.Menu.Level != BattleMenuLevel.Skills || battle.Menu.Category != (BattleCardCategory)group)
+                    throw new InvalidOperationException("Category keyboard selection failed: " + group);
+                yield return Capture("cards-" + group);
+            }
+            battle.Menu.ShowCategories();
+            yield return Press(Key.Digit2);
+            yield return Press(Key.Digit6, true);
+            if (battle.Menu.Selection == null || battle.Menu.Selection.id != "KnightFistIII")
+                throw new InvalidOperationException("Shift+6 must select card 15, KnightFistIII.");
+            yield return Capture("card-detail");
+            yield return Press(Key.Backspace);
+            if (battle.Menu.Cards.Count != 15) throw new InvalidOperationException("Back navigation failed.");
+            battle.Menu.ShowCategories();
+            yield return Press(Key.Digit5);
+            yield return Capture("personal-empty");
+            battle.Menu.ShowCategories();
+            yield return new WaitForSecondsRealtime(.5f);
+            // Navigate the actual orbit with virtual mouse deltas; the cards must stay put.
+            var targetCard = battle.Menu.Cards[1];
+            Vector3 fixedPosition = targetCard.transform.position;
+            yield return AimAt(battle.View, fixedPosition);
+            if (Vector3.Distance(fixedPosition, targetCard.transform.position) > .01f)
+                throw new InvalidOperationException("Card followed the camera.");
+            InputSystem.QueueStateEvent(acceptanceMouse, new MouseState { buttons = 1 });
+            yield return new WaitForSecondsRealtime(.15f);
+            InputSystem.QueueStateEvent(acceptanceMouse, new MouseState());
+            yield return new WaitForSecondsRealtime(.5f);
+            if (battle.Menu.Level != BattleMenuLevel.Skills || battle.Menu.Category != BattleCardCategory.Physical)
+                throw new InvalidOperationException("Look-and-click card selection failed.");
+            yield return Capture("mouse-selected-physical");
+            battle.Menu.ShowCategories();
+            for (int count = 3; count <= 6; count++)
+            {
+                yield return Press(Key.F6);
+                if (battle.View.ParticipantCount != count) throw new InvalidOperationException("Participant preview failed.");
+                yield return Capture("participants-" + count);
+            }
+            yield return Press(Key.F6);
+            // Verify visible target selection with mouse input as well.
+            battle.Menu.OpenCategory(BattleCardCategory.Physical);
+            yield return Press(Key.Digit1);
+            yield return AimAt(battle.View, battle.View.Actors[1].position + Vector3.up * 1.15f);
+            InputSystem.QueueStateEvent(acceptanceMouse, new MouseState { buttons = 1 });
+            yield return new WaitForSecondsRealtime(.12f);
+            InputSystem.QueueStateEvent(acceptanceMouse, new MouseState());
+            yield return new WaitForSecondsRealtime(.3f);
+            if (battle.SelectedTarget != 2) throw new InvalidOperationException("Look-and-click target selection failed.");
+            yield return Capture("target-locked");
+            InputSystem.RemoveDevice(acceptanceKeyboard); acceptanceKeyboard = null;
+            InputSystem.RemoveDevice(acceptanceMouse); acceptanceMouse = null;
+            battle.Menu.ShowCategories();
+        }
+
+        private IEnumerator AimAt(BattleOrbitView view, Vector3 point)
+        {
+            for (int i = 0; i < 35; i++)
+            {
+                Vector3 screen = Camera.main.WorldToViewportPoint(point);
+                Vector2 error = new Vector2(screen.x, screen.y) - BattleOrbitView.Reticle;
+                if (screen.z > 0 && error.magnitude < .009f) yield break;
+                Vector2 delta = new Vector2(error.x * 190f, error.y * 190f);
+                delta = Vector2.ClampMagnitude(delta, 90f);
+                InputSystem.QueueStateEvent(acceptanceMouse, new MouseState { delta = delta });
+                yield return new WaitForSecondsRealtime(.12f);
+            }
+            throw new InvalidOperationException("Unable to aim at world-space point using mouse look.");
         }
     }
 }
