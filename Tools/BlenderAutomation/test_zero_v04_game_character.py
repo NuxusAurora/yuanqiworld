@@ -20,6 +20,16 @@ def main():
         fbx = Path(directory) / "ZeroV04Game.fbx"
         builder.build_assets(blend, fbx)
 
+        # Unity culls back faces: Blender's two-sided render can hide reversed
+        # facial surfaces and an inward-facing scalp, including during head pitch.
+        for name in ('Z03_Nose', 'Z03_Lip_Seam', 'Z03_Iris_L', 'Z03_Iris_R', 'Z03_Pupil_L', 'Z03_Pupil_R'):
+            polygons = bpy.data.objects[name].data.polygons
+            average = sum(p.normal.y * p.area for p in polygons) / sum(p.area for p in polygons)
+            assert average < -.3, f'{name} faces away from the viewer: normal.y={average}'
+        cap = bpy.data.objects['Z03_Hair_Fitted_Cap'].data
+        top = max(cap.polygons, key=lambda p: p.center.z)
+        assert top.normal.z > .5, 'Scalp crown must face outward, not disappear in Unity.'
+
         meshes = {obj.name for obj in bpy.context.scene.objects if obj.type == "MESH"}
         assert {"Z03_Head_Facial_Loops", "Z03_Open_Front_Cape", "Z02_Tailored_Jacket"} <= meshes
         assert "Body" not in meshes and "Visor" not in meshes

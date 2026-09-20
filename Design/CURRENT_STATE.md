@@ -1,6 +1,14 @@
 # 当前状态（2026-09-20）
 
-## 最新：旧版经典战斗规则接入
+## 最新：角色 v05 与头部俯仰
+
+- [IMPLEMENTED] 对照四视图精修发束、眉眼下颌、围领、披风折面和背部叠层；新增 `ZeroReferenceSculpt_v05.blend`，保留 v04。游戏使用稳定命名的 `ZeroV04Game.blend` / FBX，由生成器读取 v05。
+- [IMPLEMENTED] 世界与战斗的头部随鼠标平滑抬头/低头（25°/35°）、左右转动（±65°），按角色轴转换到 FBX 骨骼，身体朝向不受头部控制影响。
+- [FIXED] 鼻子、虹膜、瞳孔、唇线和头皮原有内向面在 Unity 中被剔除，现已在 v05 源网格纠正。
+- [VERIFIED] Blender 朝向及 FBX 往返测试通过；Unity EditMode 130/130、PlayMode 39/39，主程序及直接战斗版构建成功。最终可见验收 `Generated/Acceptance/zero-head-20260920-02/` 通过，近景已检查；使用固定镜头和验收专用补光，不代表正式打光验收。
+- [PENDING] 距离四视图成稿仍有发型自然度、脸部神态、服装纹理和精细绑定差距；见最新 HANDOFF 与 `WorkLogs/2026-09-20-05-zero-refinement-head-pitch.md`。
+
+## 前序：旧版经典战斗规则接入
 
 - [IMPLEMENTED] 旧项目当前磁盘快照的战斗核心、AI、43 个技能资源及 34 条性质规则已复制到独立 `YuanQi.Battle` 程序集。`SliceBattle` 接入旧控制器，卡片可执行真实的资源、目标、回合、状态及结算规则。来源、唯一代码差异和验证入口见 `Reference/BATTLE_RULES_PORT.md`。
 - [IMPLEMENTED] 本地单人操作玩家 1。双人世界遭遇沿用教学型电脑每局元气；F6 在首局行动前选择 3–6 人单人练习，电脑使用旧 AI，所有行动统一结算。多枪逐发分配目标；神秘进入二次元素选择；G 使用新月槽。没有本地双人轮流操作或线上联机。

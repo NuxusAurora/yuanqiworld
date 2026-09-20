@@ -1,4 +1,4 @@
-"""Rig and export the accepted v04 sculpt without changing its source file."""
+"""Rig/export the v05 refinement using stable game asset names and existing actions."""
 
 import sys
 from pathlib import Path
@@ -12,7 +12,7 @@ from build_single_gun_fighter import _action, _build_actions, _skin_to_bone
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "Blender/Characters/ZeroReferenceSculpt_v04.blend"
+SOURCE = ROOT / "Blender/Characters/ZeroReferenceSculpt_v05.blend"
 
 
 def _rig():
@@ -25,7 +25,7 @@ def _rig():
     bones = {
         "Root": ((0, 0, 0), (0, 0, 0.2), None),
         "Spine": ((0, 0, 0.78), (0, 0, 1.42), "Root"),
-        "Head": ((0, 0, 1.42), (0, 0, 1.68), "Spine"),
+        "Head": ((0, 0, 1.475), (0, 0, 1.68), "Spine"),
         "Arm.L": ((-0.23, 0, 1.36), (-0.28, -0.07, 0.9), "Spine"),
         "Arm.R": ((0.23, 0, 1.36), (0.28, -0.07, 0.9), "Spine"),
         "Leg.L": ((-0.14, 0, 0.78), (-0.15, 0, 0.08), "Root"),

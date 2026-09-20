@@ -69,6 +69,8 @@ namespace YuanQi3D.Diagnostics
                 yield return new WaitForSecondsRealtime(.5f);
                 yield return Capture("world");
                 var player = FindFirstObjectByType<WorldPrototypeController>();
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-headReview") >= 0)
+                    yield return CaptureHeadReview(player, player.transform, "world");
                 if (Array.IndexOf(Environment.GetCommandLineArgs(), "-zoomReview") >= 0)
                     yield return CaptureZoomReview(player);
                 var animator = player.GetComponentInChildren<Animator>();
@@ -96,6 +98,8 @@ namespace YuanQi3D.Diagnostics
             yield return new WaitForSecondsRealtime(.5f);
             var battle = FindFirstObjectByType<BattlePrototypeController>();
             yield return Capture("battle-initial");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-headReview") >= 0)
+                yield return CaptureHeadReview(battle.View, battle.View.Actors[0], "battle");
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-hologramReview") >= 0)
                 yield return CaptureHologramReview(battle);
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-weaponReview") >= 0)
@@ -164,6 +168,54 @@ namespace YuanQi3D.Diagnostics
                 throw new InvalidOperationException($"Mouse wheel zoom failed: initial={initial}, near={near}, far={far}.");
             InputSystem.RemoveDevice(acceptanceMouse);
             acceptanceMouse = null;
+        }
+
+        private IEnumerator CaptureHeadReview(MonoBehaviour controller, Transform actor, string prefix)
+        {
+            deadline += 20f;
+            var field = controller.GetType().GetField(prefix == "world" ? "orbitAngles" : "angles",
+                System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic);
+            Vector2 original = (Vector2)field.GetValue(controller);
+            var head = actor.GetComponentsInChildren<Transform>().Single(t => t.name == "Head");
+            var animator = actor.GetComponentInChildren<Animator>();
+            var camera = Camera.main;
+            if (!actor.GetComponentsInChildren<Renderer>().Any(r => r.name == "Z05_Folded_Neck_Wrap"))
+                throw new InvalidOperationException("Head review is not using the v05 refinement.");
+            // Local review fill exposes facial geometry in this backlit test arena.
+            // It exists only for the opt-in comparison and is removed afterwards.
+            var fillObject = new GameObject("Head review fill");
+            var fill = fillObject.AddComponent<Light>();
+            fill.type = LightType.Point;
+            fill.intensity = 3f;
+            fill.range = 6f;
+            fill.transform.position = actor.TransformPoint(new Vector3(.4f, 2f, 2f));
+            float fov = camera.fieldOfView;
+            Vector3 cameraPosition = camera.transform.position;
+            Quaternion cameraRotation = camera.transform.rotation;
+            Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+            foreach (var canvas in canvases) canvas.gameObject.SetActive(false);
+            for (int i = 0; i < 3; i++)
+            {
+                field.SetValue(controller, new Vector2(actor.eulerAngles.y, new[] { 0f, -25f, 70f }[i]));
+                yield return new WaitForSecondsRealtime(.8f);
+                // Freeze the actual runtime pose for a fixed-camera comparison.
+                Quaternion pose = head.localRotation;
+                animator.enabled = false;
+                controller.enabled = false;
+                head.localRotation = pose;
+                camera.fieldOfView = 30f;
+                camera.transform.position = actor.TransformPoint(new Vector3(.85f, 1.66f, 1.3f));
+                camera.transform.LookAt(actor.TransformPoint(new Vector3(0f, 1.48f, 0f)));
+                yield return Capture(prefix + "-head-" + new[] { "neutral", "up", "down" }[i]);
+                animator.enabled = true;
+                controller.enabled = true;
+            }
+            field.SetValue(controller, original);
+            camera.fieldOfView = fov;
+            camera.transform.SetPositionAndRotation(cameraPosition, cameraRotation);
+            foreach (var canvas in canvases) canvas.gameObject.SetActive(true);
+            Destroy(fillObject);
+            yield return new WaitForSecondsRealtime(.5f);
         }
 
         private IEnumerator CaptureWeaponReview()

@@ -2,14 +2,17 @@
 
 `build_single_gun_fighter.py` 使用 Blender 5.2.1 LTS 的 Python API，确定性生成 `[PLACEHOLDER]` 身份的低多边形战斗角色、右手 `WeaponSocket`、Rig 和 `Idle` / `Charge` / `Fire` / `Hit` / `Defeat` 动作。`build_single_gun_weapon.py` 单独生成以 1911 为外形原型、前段略加长的手枪，含 `GripAnchor` 与 `MuzzleAnchor`。
 
-`build_zero_v04_game_character.py` 从已采用的 `ZeroReferenceSculpt_v04.blend` 读取造型，另存带基础分件绑定、循环 `Walk` 和五个战斗动作的 `ZeroV04Game.blend` / FBX；原 v04 源文件不被修改。`Walk` 由左右腿和双臂交替摆动、躯干轻微扭转及重心起伏组成。Unity 中主角使用此 FBX 的 `ZeroV04Visual.prefab` 和 URP 材质，敌人仍使用原型角色。分件刚性权重是当前接入用绑定，精细蒙皮、手指握持和布料动画仍待制作。
+`refine_zero_v05.py` 从阶段采用的 v04 源雕塑生成 `ZeroReferenceSculpt_v05.blend`，优化四视图对应的发束、眉眼下颌、围领与披风层次，修复面部/头皮朝内的面，并渲染四视图及近景。原 v04 源文件不被修改。
+
+`build_zero_v04_game_character.py` 当前读取 v05，沿用 `ZeroV04Game.blend` / FBX 和 `ZeroV04Visual.prefab` 的稳定路径与 GUID；包含基础分件绑定、循环 `Walk` 和五个战斗动作。头部枢轴移至颈部上方，Unity 的 `HeadLookPose` 在世界和战斗中提供左右转头及上下俯仰。分件刚性权重是当前接入用绑定，精细蒙皮、手指握持和布料动画仍待制作。
 
 ```powershell
 rtk "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python Tools/BlenderAutomation/test_single_gun_fighter.py
 rtk "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python Tools/BlenderAutomation/build_single_gun_fighter.py
 rtk "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python Tools/BlenderAutomation/test_single_gun_weapon.py
 rtk "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python Tools/BlenderAutomation/build_single_gun_weapon.py
-rtk proxy "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python Tools/BlenderAutomation/test_zero_v04_game_character.py
+rtk proxy "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python-exit-code 1 --python Tools/BlenderAutomation/refine_zero_v05.py
+rtk proxy "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python-exit-code 1 --python Tools/BlenderAutomation/test_zero_v04_game_character.py
 rtk proxy "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python Tools/BlenderAutomation/build_zero_v04_game_character.py
 ```
 
@@ -20,6 +23,7 @@ rtk proxy "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --backgr
 - `Blender/Weapons/SingleGun.blend` 与 `SingleGun-preview.png`
 - `Unity/Assets/Art/Weapons/SingleGun.fbx`
 - `Blender/Characters/ZeroV04Game.blend`
+- `Blender/Characters/ZeroReferenceSculpt_v05.blend` 与 `Zero_v05_front/left/back/right/review/face.png`
 - `Unity/Assets/Art/Characters/ZeroV04Game.fbx`
 
 枪在 Unity 中通过 `Assets/Art/Weapons/SingleGunWeapon.prefab` 复用。生成器将该 Prefab 装到角色的 `WeaponSocket`，并从枪模型上的 `MuzzleAnchor` 读取枪口位置。Blender 在断言失败时可能仍以退出码 0 退出，测试还需确认 `*_TEST_PASS` 输出。

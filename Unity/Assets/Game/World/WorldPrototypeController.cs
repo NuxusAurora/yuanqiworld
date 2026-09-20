@@ -5,6 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using YuanQi3D.UI;
+using YuanQi3D.Battle;
 
 namespace YuanQi3D.World
 {
@@ -22,6 +23,7 @@ namespace YuanQi3D.World
         private InputAction captureMouseAction;
         private InputActionAsset ownedActions;
         private Animator animator;
+        private HeadLookPose headLook;
         private Vector2 orbitAngles;
         private float cameraDistance = 7f;
         private static readonly int MoveSpeed = Animator.StringToHash("MoveSpeed");
@@ -90,6 +92,7 @@ namespace YuanQi3D.World
 
         private void OnDisable()
         {
+            headLook?.Reset();
             moveAction?.Disable();
             lookAction?.Disable();
             zoomAction?.Disable();
@@ -115,6 +118,7 @@ namespace YuanQi3D.World
             character = GetComponent<CharacterController>();
             worldCamera = Camera.main;
             animator = GetComponentInChildren<Animator>(true);
+            headLook = new HeadLookPose(transform);
             if (worldCamera != null)
             {
                 Vector3 offset = worldCamera.transform.position - (transform.position + Vector3.up * 1.3f);
@@ -185,6 +189,7 @@ namespace YuanQi3D.World
 
         private void LateUpdate()
         {
+            headLook?.Apply(orbitAngles, Time.deltaTime);
             if (worldCamera == null)
                 return;
             Vector3 target = transform.position + Vector3.up * 1.3f;

@@ -1,6 +1,20 @@
 # 当前交接（2026-09-20）
 
-## 最新：结算后自动进入下一局
+## 最新：四视图 v05 精修与头部上下转动
+
+本轮根据 `Blender/References/ZeroTurnaround.png` 继续调整发束体积和后脑轮廓、眉眼下颌、围领、披风折面及背部叠层。新源雕塑 `Blender/Characters/ZeroReferenceSculpt_v05.blend`，可复现脚本 `Tools/BlenderAutomation/refine_zero_v05.py`；v04 源文件已核对与 Git HEAD 字节摘要一致。游戏继续使用 `ZeroV04Game.blend` / `ZeroV04Game.fbx` 的稳定路径与 GUID，生成器现从 v05 读取。
+
+世界与战斗中的头部跟随鼠标平滑抬头/低头，限幅抬头 25°、低头 35°、左右 65°。共享 `HeadLookPose` 按角色坐标轴换算到导入骨骼，在动画之后应用；关闭控制器时复位。头部枢轴由 1.42m 调至 1.475m。新增 PlayMode 测试先复现两个场景均不抬头，再验证方向、限幅、重复帧不累积和身体不旋转。
+
+游戏近景发现 v04 遗留的鼻子、虹膜、瞳孔、唇线和头皮面朝内，导致 Unity 背面剔除时消失；在 v05 源网格纠正朝向。新增 Blender 检查先以鼻子平均 normal.y=+0.735 失败，修复后转换与 FBX 往返测试输出 `ZERO_V04_GAME_CHARACTER_TEST_PASS`。证据 `Generated/Validation/zero-head-20260920/`。
+
+最终 `rtk proxy python -X utf8 Tools/Validation/validate.py all` 通过：EditMode 130/130、PlayMode 39/39、Windows 主程序构建成功；日志 `Generated/Validation/20260920T091155306649Z/`。同目录 `preview.log` 验证直接战斗体验版构建，两个程序的源码摘要与当前工程一致。可见 Player `Generated/Acceptance/zero-head-20260920-02/` 退出 0、result PASS、日志有 `YHRS_ACCEPTANCE_PASS`；已查看世界和战斗的中立/抬头/低头以及返回画面。`-headReview` 通过设置控制器视角采样真实运行姿态，使用固定近景和仅验收期间存在的补光，不代表真人鼠标手感或正式场景打光验收。`...-01/` 虽流程通过，但面部缺失，不作为美术通过证据。
+
+程序：`Builds/SingleGunSlice.exe`、`Builds/Preview/SingleGunBattlePreview.exe`。预览：`Blender/Characters/Zero_v05_front.png`、`Zero_v05_left.png`、`Zero_v05_back.png`、`Zero_v05_right.png`、`Zero_v05_review.png`、`Zero_v05_face.png`。工作记录：`WorkLogs/2026-09-20-05-zero-refinement-head-pitch.md`。
+
+仍是阶段精修，尚未达到四视图成稿的发型自然度、脸部神态和服装纹理细节。下一步从 v05 的可复现脚本继续调整发束衔接、领口过渡和衣物轮廓；分件刚性绑定、手指握持、布料动画仍待细化。旧版玩法规则保持。
+
+## 前轮：结算后自动进入下一局
 
 行动仍通过点击招式详情卡确认。结算有专属演出时，演出和声音结束后自动推进；没有专属演出时，结果显示约 0.9 秒后自动推进。若玩家冰冻导致新局立即再次结算，自动推进会继续直到需要玩家行动。决出胜负时停在结束画面，点击画面返回世界。旧版战斗结算规则没有改动。
 

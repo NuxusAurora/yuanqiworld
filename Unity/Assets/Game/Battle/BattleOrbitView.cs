@@ -14,11 +14,11 @@ namespace YuanQi3D.Battle
         private InputActionMap inputs;
         private InputAction look, zoom;
         private Camera view;
-        private Transform player, template, head;
+        private Transform player, template;
         private Vector2 angles;
         private float distance, arenaYaw;
         private Material lineMaterial;
-        private Quaternion headRest;
+        private HeadLookPose headLook;
         private MaterialPropertyBlock ringColors;
         public event Action<int> Shortcut;
         public event Action Click, Back, Toggle, EmptyTarget, SelfTarget, ChangeCount, NewMoon, PointerUpdated, Exit;
@@ -57,7 +57,7 @@ namespace YuanQi3D.Battle
             view.orthographic = false;
             view.fieldOfView = 60f;
             view.backgroundColor = new Color(.25f, .52f, .60f);
-            FindHead();
+            headLook = new HeadLookPose(player);
             var ringMaterial = Resources.Load<Material>("BattleSeatRing");
             if (ringMaterial == null) throw new InvalidOperationException("Missing Resources/BattleSeatRing material.");
             lineMaterial = new Material(ringMaterial);
@@ -143,13 +143,6 @@ namespace YuanQi3D.Battle
             }
         }
 
-        private void FindHead()
-        {
-            head = null;
-            foreach (Transform bone in player.GetComponentsInChildren<Transform>())
-                if (bone.name == "Head") { head = bone; headRest = bone.localRotation; break; }
-        }
-
         public int TargetUnderRay(Ray ray)
         {
             int selected = -1;
@@ -182,11 +175,7 @@ namespace YuanQi3D.Battle
         {
             if (view == null) return;
             PositionCamera(false);
-            if (head != null)
-            {
-                float yaw = Mathf.Clamp(Mathf.DeltaAngle(player.eulerAngles.y, angles.x), -65f, 65f);
-                head.localRotation = headRest * Quaternion.Euler(0f, yaw, 0f);
-            }
+            headLook?.Apply(angles, Time.deltaTime);
             PointerUpdated?.Invoke();
         }
         private void PositionCamera(bool snap)
@@ -197,7 +186,7 @@ namespace YuanQi3D.Battle
             view.transform.LookAt(target);
         }
         private void OnEnable() => inputs?.Enable();
-        private void OnDisable() { inputs?.Disable(); SetCursor(false); }
+        private void OnDisable() { inputs?.Disable(); headLook?.Reset(); SetCursor(false); }
         private void OnDestroy()
         {
             inputs?.Dispose();
