@@ -1,4 +1,4 @@
-"""Rig/export the v05 refinement using stable game asset names and existing actions."""
+"""Derive the animated game mesh from v06, preserving stable asset names/actions."""
 
 import sys
 from pathlib import Path
@@ -12,7 +12,7 @@ from build_single_gun_fighter import _action, _build_actions, _skin_to_bone
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SOURCE = ROOT / "Blender/Characters/ZeroReferenceSculpt_v05.blend"
+SOURCE = ROOT / "Blender/Characters/ZeroHighDetail_v06.blend"
 
 
 def _rig():
@@ -65,13 +65,24 @@ def build_assets(blend_path, fbx_path):
     bpy.context.window.scene = scene
     model = bpy.data.collections["ZERO_v02_Model"]
     meshes = [obj for obj in model.objects if obj.type == "MESH"]
-    assert len(meshes) >= 150, "The accepted v04 sculpt is incomplete."
+    assert len(meshes) >= 150, "The character source is incomplete."
     for obj in list(bpy.data.objects):
         if obj not in meshes:
             bpy.data.objects.remove(obj, do_unlink=True)
     rig = _rig()
     for obj in meshes:
-        _skin_to_bone(obj, rig, _bone_for(obj.name))
+        bpy.context.view_layer.objects.active = obj
+        for modifier in list(obj.modifiers):
+            if modifier.type == "SUBSURF":
+                modifier.levels = obj.get("game_subdivision", 1)
+                modifier.render_levels = modifier.levels
+            bpy.ops.object.modifier_apply(modifier=modifier.name)
+        # Freeze Blender's tessellation before FBX: Unity otherwise discards
+        # non-planar bevel ngons on the toe plates as self-intersecting polygons.
+        triangulate = obj.modifiers.new("Portable surface triangles", "TRIANGULATE")
+        bpy.ops.object.modifier_apply(modifier=triangulate.name)
+        # New face, hair and hardware carry their owning bone in the editable source.
+        _skin_to_bone(obj, rig, obj.get("deform_bone", _bone_for(obj.name)))
 
     socket = bpy.data.objects.new("WeaponSocket", None)
     scene.collection.objects.link(socket)

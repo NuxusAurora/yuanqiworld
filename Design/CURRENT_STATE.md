@@ -1,6 +1,14 @@
 # 当前状态（2026-09-20）
 
-## 最新：角色 v05 与头部俯仰
+## 最新：角色 v06 高细节重建
+
+- [IMPLEMENTED] 新源模型 `ZeroHighDetail_v06.blend`：286,504 三角面，面部起伏、眼睑、曲面发束、带厚度的披风与围领、衣物褶皱、缝线、指节和鞋底；保留 v04/v05。生成器和八张实际渲染位于 `Tools/BlenderAutomation/`、`Blender/Characters/`。
+- [IMPLEMENTED] 9 组 1K BaseColor / Normal 贴图、网格 UV、Z06 URP 材质；游戏派生模型使用原稳定 Blend/FBX/Prefab 路径和 GUID，保留 Walk、战斗动作及头部上下/左右转动。
+- [FIXED] 手掌朝前时拇指位于外侧，四指排序、指甲/护片所在手背及掌侧褶线同步校正。旧底稿内向闭合面在源网格纠正，游戏网格显式三角化，避免 Unity 丢弃鞋头多边形。
+- [VERIFIED] Blender 最终 FBX 往返、闭合面朝向、手部解剖方向及动作检查通过。Unity EditMode 131/131、PlayMode 39/39、两个程序构建成功并与当前源码摘要一致；证据 `Generated/Validation/20260920T100134237290Z/`。最终可见验收 `Generated/Acceptance/zero-high-20260920-02/` PASS，已检查中立/抬头/低头、Idle/Fire 和返回画面；固定近景与验收补光不代表正式打光或人工输入验收。
+- [PENDING] 仍使用 7 骨分件刚性绑定；布料动态、精细握枪、表情绑定和 LOD 待制作。Fire 抬臂时仍有袖子与披风穿插。高细节不等于与四视图成稿完全一致，发型、神态与剪裁仍可继续精修。见 `WorkLogs/2026-09-20-06-zero-high-detail.md`。
+
+## 前轮：角色 v05 与头部俯仰
 
 - [IMPLEMENTED] 对照四视图精修发束、眉眼下颌、围领、披风折面和背部叠层；新增 `ZeroReferenceSculpt_v05.blend`，保留 v04。游戏使用稳定命名的 `ZeroV04Game.blend` / FBX，由生成器读取 v05。
 - [IMPLEMENTED] 世界与战斗的头部随鼠标平滑抬头/低头（25°/35°）、左右转动（±65°），按角色轴转换到 FBX 骨骼，身体朝向不受头部控制影响。

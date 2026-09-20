@@ -368,14 +368,20 @@ namespace YuanQi3D.Editor
                 Animator animator = root.GetComponentInChildren<Animator>(true);
                 if (animator == null) animator = root.transform.GetChild(0).gameObject.AddComponent<Animator>();
                 animator.runtimeAnimatorController = controller;
+                var importedRenderers = model.GetComponentsInChildren<Renderer>(true).ToDictionary(r => r.name);
                 foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
                 {
                     Material[] materials = renderer.sharedMaterials;
                     for (int i = 0; i < materials.Length; i++)
                     {
                         Material source = materials[i];
+                        // Reused mesh names can retain v04/v05 prefab overrides after FBX replacement.
+                        if (importedRenderers.TryGetValue(renderer.name, out Renderer imported) &&
+                            i < imported.sharedMaterials.Length && imported.sharedMaterials[i] != null &&
+                            imported.sharedMaterials[i].name.StartsWith("Z06_"))
+                            source = imported.sharedMaterials[i];
                         if (source == null) throw new System.InvalidOperationException($"{renderer.name} has no imported material.");
-                        if (existing == null || source.shader == null ||
+                        if (source.name.StartsWith("Z06_") || existing == null || source.shader == null ||
                             !source.shader.name.StartsWith("Universal Render Pipeline/"))
                             materials[i] = ZeroMaterial(source);
                     }
@@ -409,13 +415,46 @@ namespace YuanQi3D.Editor
             EnsureFolder("Assets/Materials/ZeroV04");
             string path = $"Assets/Materials/ZeroV04/{source.name}.mat";
             Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material != null) return material;
+            bool highDetail = source.name.StartsWith("Z06_");
+            if (material != null && !highDetail) return material;
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) throw new System.InvalidOperationException("URP Lit shader is missing.");
-            material = new Material(shader) { name = source.name, color = source.color };
+            bool create = material == null;
+            if (create) material = new Material(shader) { name = source.name, color = source.color };
             material.SetColor("_BaseColor", source.color);
             material.SetFloat("_Smoothness", source.name.Contains("Leather") ? 0.38f : 0.2f);
-            AssetDatabase.CreateAsset(material, path);
+            if (highDetail)
+            {
+                string textureRoot = $"Assets/Art/Characters/Textures/ZeroHigh/{source.name}";
+                var color = AssetDatabase.LoadAssetAtPath<Texture2D>(textureRoot + "_BaseColor.png");
+                if (color != null)
+                {
+                    material.SetColor("_BaseColor", Color.white);
+                    material.SetTexture("_BaseMap", color);
+                    string normalPath = textureRoot + "_Normal.png";
+                    var importer = AssetImporter.GetAtPath(normalPath) as TextureImporter;
+                    if (importer == null) throw new System.InvalidOperationException($"Missing normal texture {normalPath}.");
+                    if (importer.textureType != TextureImporterType.NormalMap || importer.sRGBTexture)
+                    {
+                        importer.textureType = TextureImporterType.NormalMap;
+                        importer.sRGBTexture = false;
+                        importer.SaveAndReimport();
+                    }
+                    material.SetTexture("_BumpMap", AssetDatabase.LoadAssetAtPath<Texture2D>(normalPath));
+                    material.SetFloat("_BumpScale", 0.55f);
+                    material.EnableKeyword("_NORMALMAP");
+                }
+                bool metal = source.name == "Z06_Steel" || source.name == "Z06_Armor";
+                material.SetFloat("_Metallic", metal ? 0.6f : 0f);
+                material.SetFloat("_Smoothness", metal ? 0.48f : source.name.Contains("Leather") ? 0.38f : 0.16f);
+                if (source.name == "Z06_Glow")
+                {
+                    material.EnableKeyword("_EMISSION");
+                    material.SetColor("_EmissionColor", new Color(0.04f, 0.66f, 1f) * 1.2f);
+                }
+            }
+            if (create) AssetDatabase.CreateAsset(material, path);
+            else EditorUtility.SetDirty(material);
             return material;
         }
 

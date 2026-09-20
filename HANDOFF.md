@@ -1,6 +1,24 @@
 # 当前交接（2026-09-20）
 
-## 最新：四视图 v05 精修与头部上下转动
+## 最新：高细节 v06 重建与手掌朝向
+
+用户认为 v05 仍过于粗糙，本轮新建 `Blender/Characters/ZeroHighDetail_v06.blend`，由 `Tools/BlenderAutomation/build_zero_high_detail.py` 可复现。源模型包含 382 个网格分件、145,694 个求值顶点、286,504 个三角面；重建眼窝与面部起伏、眼睑、曲面发束、披风与围领、衣物褶皱、缝线、铆钉、指节和鞋底。完整渲染 `ZeroHigh_v06_front/left/back/right/review/face/garment/hand.png`，已逐轮检查实际模型。v04 与 v05 源文件均保留，字节摘要已核对一致。
+
+响应用户补充：手掌朝前时，两侧拇指位于身体外侧，食指到小指由外向内排列；整只手绕掌心转正，指甲和护片在手背，掌侧指节褶线重新贴合。方向检查先以 `L thumb is inside with the palm facing forward` 失败，修复后通过。掌心和 `WeaponSocket` 位置保留；仍是基础刚性手部，没有精细握枪手型。
+
+新增 9 组 1024×1024 BaseColor / Normal 贴图和 UV，图片保存在 `Unity/Assets/Art/Characters/Textures/ZeroHigh/` 并打包到 Blender。Unity 配置流程替换旧 Prefab 上遮盖新材质的覆盖项，生成 Z06 URP 材质并正确导入法线贴图。编辑器回归测试先以旧 `Z02_Cape` 材质失败，再验证贴图、UV、法线材质及新头发/眼睑/耳部绑定。
+
+实际程序检查发现旧底稿中裤腿、护腕、手套和附件闭合面朝内，Blender 双面显示掩盖了 Unity 的缺面；已在高模源网格统一纠正。闭合网格有向体积回归先以 `Z02_Trousers_L` 失败，修复后通过。另将游戏导出固定为三角面，消除 Unity 丢弃鞋头倒角多边形的警告。游戏稳定路径与 GUID 保留，生成器现读取 v06，沿用 7 骨绑定、Walk/战斗动作和世界/战斗 `HeadLookPose` 的抬头、低头功能。
+
+最终 `rtk proxy python -X utf8 Tools/Validation/validate.py all` 通过：EditMode 131/131、PlayMode 39/39、Windows 主程序构建成功，目录 `Generated/Validation/20260920T100134237290Z/`；同目录 `preview.log` 为直接战斗版构建证据，两个回执的源码摘要与当前 Unity 工程一致。Blender 最终回归输出 `ZERO_V04_GAME_CHARACTER_TEST_PASS`，证据 `Generated/Validation/zero-high-20260920/body-normals-green.log`。
+
+最终可见程序 `Generated/Acceptance/zero-high-20260920-02/` 退出 0，`result.txt` 为 PASS，日志有 `YHRS_ACCEPTANCE_PASS`。已查看中立、抬头、低头、Idle/Fire 及返回世界画面，护腕/手套/裤腿的缺面已纠正；捕获还包含 Walk/Charge/Hit。`-headReview` 使用真实控制器姿态采样、固定镜头和验收补光，`-weaponReview` 采样动画状态，不是人工操作或正式场景打光验收。前次 `...-01/` 流程 PASS，但发现内向面，不作为最终美术证据；辅助验收包装脚本还曾把带说明的 `PASS:` 与纯 `PASS` 严格比较而报错，最终已按实际回执格式修正。
+
+程序：`Builds/SingleGunSlice.exe`、`Builds/Preview/SingleGunBattlePreview.exe`。本轮工作记录：`WorkLogs/2026-09-20-06-zero-high-detail.md`。
+
+边界：这是可编辑的高细节风格化重建；与四视图成稿仍有发型自然度、脸部神态、服装剪裁和精细蒙皮差距，不是自动保证成稿一致的数字复刻。布料动态、手指握持、面部表情绑定及运行时 LOD 未制作；Fire 抬臂近景中仍有袖子与披风穿插，需肩肘骨和披风蒙皮后续处理。Lux3D 账号未配置，本轮仅使用本地 Blender，没有付费生成或外部任务。
+
+## 前轮：四视图 v05 精修与头部上下转动
 
 本轮根据 `Blender/References/ZeroTurnaround.png` 继续调整发束体积和后脑轮廓、眉眼下颌、围领、披风折面及背部叠层。新源雕塑 `Blender/Characters/ZeroReferenceSculpt_v05.blend`，可复现脚本 `Tools/BlenderAutomation/refine_zero_v05.py`；v04 源文件已核对与 Git HEAD 字节摘要一致。游戏继续使用 `ZeroV04Game.blend` / `ZeroV04Game.fbx` 的稳定路径与 GUID，生成器现从 v05 读取。
 

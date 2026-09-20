@@ -6,6 +6,8 @@ import tempfile
 from pathlib import Path
 
 import bpy
+import bmesh
+from mathutils import Vector
 
 
 SCRIPT_DIR = Path(__file__).resolve().parent
@@ -22,6 +24,14 @@ def main():
 
         # Unity culls back faces: Blender's two-sided render can hide reversed
         # facial surfaces and an inward-facing scalp, including during head pitch.
+        for obj in bpy.context.scene.objects:
+            if obj.type != 'MESH':
+                continue
+            bm = bmesh.new()
+            bm.from_mesh(obj.data)
+            if all(edge.is_manifold for edge in bm.edges):
+                assert bm.calc_volume(signed=True) > 0, f'{obj.name} has inward-facing closed surfaces'
+            bm.free()
         for name in ('Z03_Nose', 'Z03_Lip_Seam', 'Z03_Iris_L', 'Z03_Iris_R', 'Z03_Pupil_L', 'Z03_Pupil_R'):
             polygons = bpy.data.objects[name].data.polygons
             average = sum(p.normal.y * p.area for p in polygons) / sum(p.area for p in polygons)
@@ -34,6 +44,19 @@ def main():
         assert {"Z03_Head_Facial_Loops", "Z03_Open_Front_Cape", "Z02_Tailored_Jacket"} <= meshes
         assert "Body" not in meshes and "Visor" not in meshes
         assert len(meshes) >= 150, len(meshes)
+        def center(name):
+            obj = bpy.data.objects[name]
+            return sum((obj.matrix_world @ v.co for v in obj.data.vertices), Vector()) / len(obj.data.vertices)
+        # With palms facing forward, thumbs/index fingers are lateral and nails dorsal.
+        for side, sign in (("L", -1), ("R", 1)):
+            palm = center(f"Z02_Glove_{side}")
+            thumb = center(f"Z02_Thumb_{side}")
+            assert sign * (thumb.x - palm.x) > .02, f"{side} thumb is inside with the palm facing forward"
+            index = center(f"Z02_Finger_{side}0")
+            little = center(f"Z02_Finger_{side}3")
+            assert sign * (index.x - little.x) > .03, f"{side} finger order is reversed"
+            assert center(f"Z06_Nail_{side}_0").y > index.y + .004, f"{side} nail faces the palm"
+            assert center(f"Z03_Glove_Knuckle_{side}0").y > palm.y, f"{side} knuckle armor faces the palm"
         assert {"Idle", "Walk", "Charge", "Fire", "Hit", "Defeat"} <= set(bpy.data.actions.keys())
         rig = bpy.data.objects["ZeroV04Rig"]
         rig.animation_data.action = bpy.data.actions["Walk"]

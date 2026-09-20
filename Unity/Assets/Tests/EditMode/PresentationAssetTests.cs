@@ -55,6 +55,31 @@ namespace YuanQi3D.Tests
         }
 
         [Test]
+        public void HighDetailSurfacesKeepTexturesAndHeadBindingInGamePrefab()
+        {
+            var visual = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/ZeroV04Visual.prefab");
+            var renderers = visual.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            foreach (string surface in new[] { "Z03_Open_Front_Cape", "Z02_Tailored_Jacket" })
+            {
+                var renderer = renderers.Single(r => r.name == surface);
+                var material = renderer.sharedMaterial;
+                Assert.That(material.name, Does.StartWith("Z06_"), "Old prefab material overrides hide the rebuilt surfaces.");
+                Assert.That(material.GetTexture("_BaseMap"), Is.Not.Null, surface);
+                var normal = material.GetTexture("_BumpMap");
+                Assert.That(normal, Is.Not.Null, surface);
+                Assert.That(material.IsKeywordEnabled("_NORMALMAP"), Is.True, surface);
+                var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(normal));
+                Assert.That(importer.textureType, Is.EqualTo(TextureImporterType.NormalMap));
+                Assert.That(renderer.sharedMesh.uv.Length, Is.EqualTo(renderer.sharedMesh.vertexCount));
+            }
+            foreach (string detail in new[] { "Z06_Fringe_00", "Z06_Lid_L_True", "Z06_Ear_L" })
+            {
+                var renderer = renderers.Single(r => r.name == detail);
+                Assert.That(renderer.bones.Any(b => b != null && b.name == "Head"), Is.True, detail);
+            }
+        }
+
+        [Test]
         public void WorldWalkKeepsAnimatingAfterTheFirstStride()
         {
             const string path = "Assets/Art/Characters/ZeroV04Game.fbx";
