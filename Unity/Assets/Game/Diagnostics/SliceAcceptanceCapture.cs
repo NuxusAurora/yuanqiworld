@@ -119,6 +119,20 @@ namespace YuanQi3D.Diagnostics
             yield return Capture("world-return");
             if (!WorldBattleSession.Shared.IsCompleted(WorldPrototypeController.EventId))
                 throw new InvalidOperationException("Acceptance victory event was not completed.");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-classicRulesReview") >= 0)
+            {
+                yield return SceneManager.LoadSceneAsync("BattlePrototype");
+                yield return new WaitForSecondsRealtime(.4f);
+                var classic = FindFirstObjectByType<BattlePrototypeController>();
+                classic.CycleParticipants();
+                classic.Menu.OpenCategory(BattleCardCategory.Foundation);
+                int slot = Array.FindIndex(BattleSkillCatalog.In(BattleCardCategory.Foundation), card => card.id == "Duang") + 1;
+                classic.Menu.ChooseSlot(slot);
+                classic.ConfirmSelection();
+                if (classic.CurrentBattle.Phase != SlicePhase.ShowingResult || classic.CurrentBattle.LastClassicResults.Count < 3)
+                    throw new InvalidOperationException("Classic three-seat rule resolution did not finish.");
+                yield return Capture("classic-three-seat-result");
+            }
             File.WriteAllText(Path.Combine(directory, "result.txt"), "PASS: input-driven walk, idle, world trigger, locked combat, complete playback, victory return\n");
             Debug.Log("YHRS_ACCEPTANCE_PASS");
             Application.Quit(0);

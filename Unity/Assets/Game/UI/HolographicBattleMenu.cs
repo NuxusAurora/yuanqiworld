@@ -56,7 +56,7 @@ namespace YuanQi3D.UI
                     BattleSkillCatalog.Label(category), skill.gain > 0 ? "+" + skill.gain : skill.cost.ToString(),
                     $"{(skill.gain > 0 ? "获得" : "消耗")} {Mathf.Max(skill.cost, skill.gain)} 元气   攻 {skill.attack} / 防 {skill.defense}\n" +
                     $"目标  {skill.TargetLabel}\n\n{skill.description}",
-                    skill.IsPlayable ? "选择招式" : "选择 · 占位预览", () => SelectCard(skill));
+                    "选择招式", () => SelectCard(skill));
             }
         }
         private void SelectCard(BattleSkillCard card)
@@ -64,10 +64,10 @@ namespace YuanQi3D.UI
             if (!InputEnabled) return;
             Selection = card; Clear(); Level = BattleMenuLevel.Selected;
             Add(card.id, 0, 0, 1, (BattleCardCategory)card.category, card.title,
-                card.IsPlayable ? "准备行动" : "占位预览", card.gain > 0 ? "+" + card.gain : card.cost.ToString(),
+                "准备行动", card.gain > 0 ? "+" + card.gain : card.cost.ToString(),
                 $"攻 {card.attack} / 防 {card.defense}   目标 {card.TargetLabel}\n\n{card.description}" +
                 (string.IsNullOrWhiteSpace(card.notes) ? "" : "\n待确认：" + card.notes),
-                card.IsPlayable ? "选定目标后 Enter 确认" : "Enter 预览 · 右键返回", confirm);
+                "选定目标后 Enter 确认", confirm);
             selected?.Invoke(card);
         }
         private void Add(string key, int slot, int index, int count, BattleCardCategory category,

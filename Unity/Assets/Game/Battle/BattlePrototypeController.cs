@@ -1,6 +1,11 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using YuanQi.Battle.Core;
+using YuanQi.Battle.Resolution;
+using YuanQi.Battle.Skills;
 using YuanQi3D.UI;
 using YuanQi3D.World;
 
@@ -21,6 +26,9 @@ namespace YuanQi3D.Battle
         private BattleOrbitView orbit;
         private HolographicBattleMenu menu;
         private string targetHint = "";
+        private int activeSeat = 1;
+        private bool newMoonChoice;
+        private readonly Dictionary<int, int> gunAllocations = new Dictionary<int, int>();
         public HolographicBattleMenu Menu => menu;
         public BattleOrbitView View => orbit;
         public int SelectedTarget => selectedTarget;
@@ -48,34 +56,49 @@ namespace YuanQi3D.Battle
             menu = new GameObject("Holographic battle menu").AddComponent<HolographicBattleMenu>();
             menu.Initialize(playerActor.transform, SelectCard, ConfirmSelection);
             orbit.Shortcut += menu.ChooseSlot;
-            orbit.Back += menu.Back;
+            orbit.Back += BackMenu;
             orbit.Toggle += menu.Toggle;
             orbit.Confirm += ConfirmSelection;
             orbit.EmptyTarget += () => SelectTarget(0);
             orbit.SelfTarget += () => SelectTarget(1);
             orbit.Click += ClickScene;
             orbit.ChangeCount += CycleParticipants;
+            orbit.NewMoon += BeginNewMoonChoice;
             orbit.Exit += ReturnToWorld;
             orbit.PointerUpdated += UpdatePointer;
             hud = new BattleHud();
-            Refresh("选择分类展开招式 · 个人技能预留为空。");
+            Refresh("玩家1：选择分类展开招式。");
         }
 
         private void SelectCard(BattleSkillCard card)
         {
             if (!CanSelect) return;
+            if ((battle.Phase == SlicePhase.SecondaryChoice || newMoonChoice) &&
+                (!Enum.TryParse(card.id, out SkillId choice) || !SecondaryElementRules.IsAllowed(choice)))
+            { menu.OpenCategory(BattleCardCategory.Element); Refresh("这里只能选择基础或高级元素招式。"); return; }
+            gunAllocations.Clear();
             selectedTarget = !card.others && card.empty ? 0 : -1;
-            if (card.IsPlayable)
-            {
-                if (card.id == "SingleGun") presentation.PlaySelection();
-            }
-            Refresh($"已选 {card.title} · " + (selectedTarget == 0 ? "目标：对空" : "转头瞄准对手，点击锁定目标"));
+            if (card.id == "SingleGun" && battle.Phase != SlicePhase.SecondaryChoice && !newMoonChoice)
+                presentation.PlaySelection();
+            Refresh($"玩家{activeSeat} 已选 {card.title} · " + (selectedTarget == 0 ? "目标：对空" : "转头瞄准对手，点击锁定目标"));
         }
         public void SelectTarget(int target)
         {
             if (!CanSelect || menu.Selection == null) return;
-            if (target < 0 || target > orbit.ParticipantCount || !menu.Selection.AllowsTarget(target))
+            if (target < 0 || target > orbit.ParticipantCount || !menu.Selection.AllowsTarget(target, activeSeat) ||
+                (target > 0 && (battle.Health(target) <= 0 || battle.IsFrozen(target))))
             { Refresh("这个招式不能选择该目标。"); return; }
+            var skill = battle.GetSkill(menu.Selection.id);
+            if (!newMoonChoice && skill.IsGun && skill.SalvoCount > 1 && target > 0)
+            {
+                int assigned = gunAllocations.Values.Sum();
+                if (assigned >= skill.SalvoCount) { Refresh("枪数已分配完；右键返回可重新选择。"); return; }
+                gunAllocations[target] = gunAllocations.TryGetValue(target, out int shots) ? shots + 1 : 1;
+                selectedTarget = target;
+                Refresh($"{menu.Selection.title} 已分配 {assigned + 1}/{skill.SalvoCount} 发 · 逐发点击目标，Enter 确认");
+                return;
+            }
+            gunAllocations.Clear();
             selectedTarget = target;
             Refresh($"{menu.Selection.title} → {TargetName(target)} · Enter 确认");
         }
@@ -86,22 +109,43 @@ namespace YuanQi3D.Battle
             if (battle.Phase == SlicePhase.ShowingResult) { AdvanceResult(); return; }
             var card = menu.Selection;
             if (card == null) { Refresh("先选择一张招式卡。"); return; }
-            if (selectedTarget < 0) { Refresh("请瞄准对手点击锁定，或按 0 选择对空。"); return; }
-            if (!card.IsPlayable || orbit.ParticipantCount != 2)
+            if (battle.Phase == SlicePhase.SecondaryChoice)
             {
-                Refresh($"占位预览：{card.title} → {TargetName(selectedTarget)} · 未执行结算");
+                try { battle.ConfirmMysteryChoice(activeSeat, card.id); AfterAction(); }
+                catch (InvalidOperationException exception) { Refresh(exception.Message); }
                 return;
             }
-            ConfirmPlayerAction(card.SliceSkill, selectedTarget);
+            if (selectedTarget < 0) { Refresh("请瞄准对手点击锁定，或按 0 选择对空。"); return; }
+            if (newMoonChoice)
+            {
+                try { battle.ConfirmNewMoonAction(activeSeat, card.id, selectedTarget); newMoonChoice = false; AfterAction(); }
+                catch (InvalidOperationException exception) { Refresh(exception.Message); }
+                return;
+            }
+            var skill = battle.GetSkill(card.id);
+            if (skill.IsGun && skill.SalvoCount > 1 && selectedTarget != 0)
+            {
+                if (gunAllocations.Values.Sum() != skill.SalvoCount)
+                { Refresh($"还需分配 {skill.SalvoCount - gunAllocations.Values.Sum()} 发。"); return; }
+                try
+                {
+                    battle.ConfirmGun(activeSeat, card.id, gunAllocations.Select(pair => new GunTargetAllocation(pair.Key, pair.Value)).ToArray());
+                    AfterAction();
+                }
+                catch (InvalidOperationException exception) { Refresh(exception.Message); }
+                return;
+            }
+            ConfirmAction(card.id, selectedTarget);
         }
         public void CycleParticipants()
         {
-            if (!CanSelect) return;
+            if (!CanSelect || battle.Round != 1 || battle.Classic.State.Actions.Count > 0 || activeSeat != 1) return;
             orbit.SetParticipantCount(orbit.ParticipantCount == 6 ? 2 : orbit.ParticipantCount + 1);
+            battle.SetParticipantCount(orbit.ParticipantCount);
             selectedTarget = -1;
-            Refresh(orbit.ParticipantCount == 2 ? "双人对战 · 可使用元气与单枪" : "多人站位预览 · 选择任意招式查看占位效果");
+            Refresh($"单人练习：玩家对 {orbit.ParticipantCount - 1} 名电脑，行动统一结算。");
         }
-        private static string TargetName(int target) => target == 0 ? "对空" : target == 1 ? "自己" : "对手 " + (target - 1);
+        private string TargetName(int target) => target == 0 ? "对空" : target == activeSeat ? "自己" : "玩家" + target;
         private void ClickScene()
         {
             if (!CanSelect) return;
@@ -121,31 +165,80 @@ namespace YuanQi3D.Battle
             hud.Render(battle, status, IsPresenting, orbit, targetHint);
         }
 
-        private bool CanSelect => !returning && !IsPresenting && battle != null && battle.Phase == SlicePhase.PlayerInput;
+        private bool CanSelect => !returning && !IsPresenting && battle != null &&
+            (battle.Phase == SlicePhase.PlayerInput || battle.Phase == SlicePhase.WaitingForActions || battle.Phase == SlicePhase.SecondaryChoice) &&
+            battle.CurrentInputPlayerId == activeSeat;
 
-        public bool ConfirmPlayerAction(SliceSkill skill, int targetId)
+        public bool ConfirmPlayerAction(SliceSkill skill, int targetId) => ConfirmAction(skill.ToString(), targetId);
+
+        public bool ConfirmAction(string skillName, int targetId)
         {
             if (!CanSelect) return false;
-            if (orbit != null && orbit.ParticipantCount != 2) return false;
-            var validation = battle.CanConfirm(1, skill, targetId);
+            var validation = battle.CanConfirm(activeSeat, skillName, targetId);
             if (!validation.IsValid)
             {
                 Refresh(validation.Reason);
                 return false;
             }
-            battle.Confirm(1, skill, targetId);
-            battle.Confirm(2, SliceSkill.Energy, 0);
-            menu?.Hide();
-            if (menu != null) menu.InputEnabled = false;
-            presentation.Play(battle, () => Refresh(status));
-            Refresh(DescribeResult());
+            battle.Confirm(activeSeat, skillName, targetId);
+            AfterAction();
             return true;
+        }
+
+        private void AfterAction()
+        {
+            gunAllocations.Clear();
+            selectedTarget = -1;
+            if (battle.Phase == SlicePhase.WaitingForActions)
+                battle.SubmitComputerActions();
+            if (battle.Phase == SlicePhase.ShowingResult)
+            {
+                menu.Hide();
+                menu.InputEnabled = false;
+                bool slicePresentation = battle.ParticipantCount == 2 && battle.LastResults.Count == 2 &&
+                    battle.LastResults.All(result => result.Skill != SliceSkill.Other);
+                if (slicePresentation) presentation.Play(battle, () => Refresh(status));
+                Refresh(DescribeResult());
+                return;
+            }
+            if (battle.Phase == SlicePhase.SecondaryChoice)
+            {
+                menu.OpenCategory(BattleCardCategory.Element);
+                Refresh($"玩家{activeSeat}：神秘变化，选择基础或高级元素。");
+            }
+            else Refresh("等待电脑行动结算。");
+        }
+
+        public void BeginNewMoonChoice()
+        {
+            if (!CanSelect || battle.Phase == SlicePhase.SecondaryChoice) return;
+            if (battle.Classic.State.GetPlayer(activeSeat).NewMoonSlots <= 0)
+            { Refresh("当前没有可用的新月槽。"); return; }
+            newMoonChoice = true;
+            selectedTarget = -1;
+            menu.OpenCategory(BattleCardCategory.Element);
+            Refresh("新月槽：选择基础或高级元素招式。");
+        }
+
+        private void BackMenu()
+        {
+            if (newMoonChoice)
+            {
+                newMoonChoice = false;
+                selectedTarget = -1;
+                menu.ShowCategories();
+                Refresh("已取消新月槽选择。");
+            }
+            else if (battle != null && battle.Phase == SlicePhase.SecondaryChoice)
+                menu.OpenCategory(BattleCardCategory.Element);
+            else menu.Back();
         }
 
         public void AdvanceResult()
         {
             if (returning || IsPresenting || battle == null || battle.Phase != SlicePhase.ShowingResult) return;
             battle.Advance();
+            newMoonChoice = false;
             if (menu != null && battle.Phase == SlicePhase.PlayerInput)
             {
                 menu.InputEnabled = true;
@@ -153,7 +246,7 @@ namespace YuanQi3D.Battle
             }
             Refresh(battle.Phase == SlicePhase.BattleEnd
                 ? (battle.WinnerId == 1 ? "胜利 · Enter 返回世界" : "战败 · Enter 返回世界")
-                : "下一局：选择分类、招式与目标。");
+                : battle.Phase == SlicePhase.ShowingResult ? DescribeResult() : $"第 {battle.Round} 局 · 选择分类、招式与目标。");
         }
 
         public void ReturnToWorld()
@@ -186,10 +279,30 @@ namespace YuanQi3D.Battle
 
         private string DescribeResult()
         {
-            var result = battle.LastResults[0];
-            if (result.Outcome == SliceOutcome.Hit) return "单枪命中：敌人失去 1 点生命。";
-            if (result.Outcome == SliceOutcome.Blocked) return "双方枪击抵消或被防御格挡。";
-            return result.Skill == SliceSkill.Energy ? "元气结算：获得 1 点元气。" : "单枪对空：没有命中目标。";
+            if (battle.LastClassicResults.Count == 0) return "本局没有产生行动结果。";
+            var own = battle.LastClassicResults.FirstOrDefault(result => result.CasterId == 1);
+            string action = own == null ? "无行动" : battle.GetSkill(own.SkillId.ToString()).DisplayName;
+            string outcome = own == null ? "无效果" : ResultLabel(own.Type);
+            int[] defeated = battle.Classic.State.Players.Where(player => !player.Alive).Select(player => player.PlayerId).ToArray();
+            return $"本局：{action} · {outcome}" +
+                (defeated.Length > 0 ? "；出局：" + string.Join("、", defeated.Select(id => "玩家" + id)) : "；各席行动见右侧");
+        }
+
+        private static string ResultLabel(ResolutionType type)
+        {
+            switch (type)
+            {
+                case ResolutionType.Kill: return "击杀";
+                case ResolutionType.CounterKill: return "反杀";
+                case ResolutionType.Blocked: return "格挡";
+                case ResolutionType.Reflected: return "反弹";
+                case ResolutionType.StatusApplied: return "施加状态";
+                case ResolutionType.EmptyTarget: return "对空";
+                case ResolutionType.FriendlyHit: return "队友命中";
+                case ResolutionType.Unresolved: return "规则未定";
+                case ResolutionType.Invalid: return "行动无效";
+                default: return "无伤害";
+            }
         }
 
         private void Refresh(string message)

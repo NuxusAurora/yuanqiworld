@@ -1,20 +1,23 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
+using UnityEngine;
+using YuanQi.Battle.AI;
+using YuanQi.Battle.Core;
+using YuanQi.Battle.Resolution;
+using YuanQi.Battle.Rules;
+using YuanQi.Battle.Skills;
+using YuanQi.Battle.Status;
 
 namespace YuanQi3D.Battle
 {
-    public enum SliceSkill { Energy, SingleGun }
-    public enum SlicePhase { PlayerInput, WaitingForActions, ShowingResult, BattleEnd }
+    public enum SliceSkill { Energy, SingleGun, Other }
+    public enum SlicePhase { PlayerInput, WaitingForActions, SecondaryChoice, ShowingResult, BattleEnd }
     public enum SliceOutcome { NoEffect, Blocked, Hit }
 
     public readonly struct SliceValidation
     {
-        public SliceValidation(bool isValid, string reason)
-        {
-            IsValid = isValid;
-            Reason = reason;
-        }
-
+        public SliceValidation(bool isValid, string reason) { IsValid = isValid; Reason = reason; }
         public bool IsValid { get; }
         public string Reason { get; }
     }
@@ -22,15 +25,7 @@ namespace YuanQi3D.Battle
     public readonly struct SliceResolution
     {
         public SliceResolution(int casterId, SliceSkill skill, int targetId, SliceOutcome outcome, int damage, string code)
-        {
-            CasterId = casterId;
-            Skill = skill;
-            TargetId = targetId;
-            Outcome = outcome;
-            Damage = damage;
-            Code = code;
-        }
-
+        { CasterId = casterId; Skill = skill; TargetId = targetId; Outcome = outcome; Damage = damage; Code = code; }
         public int CasterId { get; }
         public SliceSkill Skill { get; }
         public int TargetId { get; }
@@ -39,129 +34,146 @@ namespace YuanQi3D.Battle
         public string Code { get; }
     }
 
-    /// <summary>Classic Energy and SingleGun rules for the first 1v1 slice.</summary>
+    /// <summary>3D scene adapter for the classic battle engine and its serialized rule assets.</summary>
     public sealed class SliceBattle
     {
-        private readonly int[] health = { 0, 1, 1 };
-        private readonly int[] energy = new int[3];
-        private readonly SliceAction?[] actions = new SliceAction?[3];
+        private readonly BattleController classic;
+        private readonly SkillDatabase skillDatabase;
+        private AiPracticeSession practice;
         private IReadOnlyList<SliceResolution> lastResults = Array.Empty<SliceResolution>();
 
-        public int Round { get; private set; } = 1;
-        public SlicePhase Phase { get; private set; } = SlicePhase.PlayerInput;
-        public IReadOnlyList<SliceResolution> LastResults => lastResults;
-        public int WinnerId => health[1] > 0 && health[2] == 0 ? 1 : health[2] > 0 && health[1] == 0 ? 2 : 0;
-
-        public int Health(int playerId) => health[ValidatePlayerId(playerId)];
-        public int Energy(int playerId) => energy[ValidatePlayerId(playerId)];
-        public bool HasLockedAction(int playerId) => actions[ValidatePlayerId(playerId)].HasValue;
-
-        public SliceValidation CanConfirm(int playerId, SliceSkill skill, int targetId)
+        public SliceBattle(int participants = 2)
         {
-            if (playerId != 1 && playerId != 2)
-                return Invalid("玩家不存在");
-            if (Phase != SlicePhase.PlayerInput && Phase != SlicePhase.WaitingForActions)
-                return Invalid("当前不在行动输入阶段");
-            if (health[playerId] <= 0)
-                return Invalid("玩家已出局");
-            if (actions[playerId].HasValue)
-                return Invalid("本局行动已锁定");
-            if (skill == SliceSkill.Energy)
-                return targetId == 0 ? Valid() : Invalid("元气只能对空");
-            if (skill != SliceSkill.SingleGun)
-                return Invalid("未知招式");
-            if (energy[playerId] < 1)
-                return Invalid("元气不足");
-            if (targetId == 0)
-                return Valid();
-            if (targetId == playerId)
-                return Invalid("单枪不能选择自己");
-            if (targetId != 1 && targetId != 2)
-                return Invalid("目标不存在");
-            return health[targetId] > 0 ? Valid() : Invalid("目标已出局");
+            var skills = Resources.Load<SkillDatabase>("Classic/SkillDatabase");
+            var rules = Resources.Load<PropertyRuleDatabase>("Classic/ClassicPropertyRules");
+            if (skills == null || rules == null || skills.All.Count != 43 || rules.ToRuleSet().Rules.Count != 34)
+                throw new InvalidOperationException("Classic battle rules or skill resources are incomplete.");
+            skillDatabase = skills;
+            classic = new BattleController(skills, rules.ToRuleSet());
+            SetParticipantCount(participants);
         }
 
-        public void Confirm(int playerId, SliceSkill skill, int targetId)
-        {
-            SliceValidation validation = CanConfirm(playerId, skill, targetId);
-            if (!validation.IsValid)
-                throw new InvalidOperationException(validation.Reason);
+        public BattleController Classic => classic;
+        public int Round => classic.State.CurrentRound;
+        public int ParticipantCount => classic.State.Players.Count;
+        public int CurrentInputPlayerId => classic.CurrentInputPlayerId ?? 0;
+        public SlicePhase Phase => classic.State.Phase == BattlePhase.BattleEnd ? SlicePhase.BattleEnd :
+            classic.State.Phase == BattlePhase.ShowingResult ? SlicePhase.ShowingResult :
+            classic.State.Phase == BattlePhase.SecondaryChoice ? SlicePhase.SecondaryChoice :
+            classic.State.Phase == BattlePhase.WaitingForActions ? SlicePhase.WaitingForActions : SlicePhase.PlayerInput;
+        public int WinnerId => classic.State.WinningTeamId ?? 0;
+        public IReadOnlyList<SliceResolution> LastResults => lastResults;
+        public IReadOnlyList<ResolutionResult> LastClassicResults => classic.LastResults;
+        public int Health(int playerId) => (int)classic.State.GetPlayer(playerId).Health;
+        public int Energy(int playerId) => classic.State.GetPlayer(playerId).Energy;
+        public bool HasLockedAction(int playerId) => classic.State.Actions.ContainsKey(playerId);
+        public bool IsFrozen(int playerId) => classic.State.GetPlayer(playerId).HasStatus(StatusType.Frozen);
+        public SkillSpec GetSkill(string skillName) => skillDatabase.Get((SkillId)Enum.Parse(typeof(SkillId), skillName));
 
-            actions[playerId] = new SliceAction(skill, targetId);
-            if (!actions[1].HasValue || !actions[2].HasValue)
+        public void SetParticipantCount(int count)
+        {
+            if (count < 2 || count > 6) throw new ArgumentOutOfRangeException(nameof(count));
+            var setups = Enumerable.Range(1, count)
+                .Select(id => new BattleParticipantSetup("玩家" + id, id, 1f, 0))
+                .ToArray();
+            classic.BeginBattle(setups);
+            practice = new AiPracticeSession(skillDatabase, Enumerable.Range(1, count).ToArray(),
+                AiDifficulty.Normal, 1911);
+            practice.PrepareRound(classic);
+            lastResults = Array.Empty<SliceResolution>();
+        }
+
+        public void SubmitComputerActions()
+        {
+            if (ParticipantCount == 2)
             {
-                Phase = SlicePhase.WaitingForActions;
+                if (!HasLockedAction(2) && Health(2) > 0 && !IsFrozen(2))
+                    classic.ConfirmAction(2, SkillId.Energy, TargetSelection.Empty);
+                CaptureResults();
                 return;
             }
+            while (practice.SubmitNext(classic)) { }
+            practice.SubmitPendingMysteryChoices(classic);
+            CaptureResults();
+        }
 
-            ResolveLockedActions();
+        public SliceValidation CanConfirm(int playerId, SliceSkill skill, int targetId) =>
+            CanConfirm(playerId, skill.ToString(), targetId);
+
+        public SliceValidation CanConfirm(int playerId, string skillName, int targetId)
+        {
+            if (playerId < 1 || playerId > ParticipantCount) return Invalid("玩家不存在");
+            if (Phase != SlicePhase.PlayerInput && Phase != SlicePhase.WaitingForActions) return Invalid("当前不在行动输入阶段");
+            if (HasLockedAction(playerId)) return Invalid("本局行动已锁定");
+            if (IsFrozen(playerId)) return Invalid("冰冻玩家本局不能行动");
+            if (!Enum.TryParse(skillName, out SkillId skillId) || !Enum.IsDefined(typeof(SkillId), skillId)) return Invalid("未知招式");
+            if (targetId < 0 || targetId > ParticipantCount) return Invalid("目标不存在");
+            if (skillId == SkillId.Mystery && targetId == 0) return Invalid("神秘必须先指定一名目标玩家");
+            var available = classic.GetSkillAvailability(playerId, skillId);
+            if (!available.Available) return Invalid(available.Reason);
+            var target = targetId == 0 ? TargetSelection.Empty : TargetSelection.ForPlayer(targetId);
+            var validation = classic.ValidateTarget(playerId, skillId, target);
+            return new SliceValidation(validation.IsValid, validation.Reason);
+        }
+
+        public void Confirm(int playerId, SliceSkill skill, int targetId) => Confirm(playerId, skill.ToString(), targetId);
+
+        public void Confirm(int playerId, string skillName, int targetId)
+        {
+            var validation = CanConfirm(playerId, skillName, targetId);
+            if (!validation.IsValid) throw new InvalidOperationException(validation.Reason);
+            classic.ConfirmAction(playerId, (SkillId)Enum.Parse(typeof(SkillId), skillName),
+                targetId == 0 ? TargetSelection.Empty : TargetSelection.ForPlayer(targetId));
+            CaptureResults();
+        }
+
+        public void ConfirmGun(int playerId, string skillName, IReadOnlyList<GunTargetAllocation> allocations)
+        {
+            if (!Enum.TryParse(skillName, out SkillId skillId)) throw new InvalidOperationException("未知枪械招式");
+            classic.ConfirmGunAction(playerId, skillId, allocations);
+            CaptureResults();
+        }
+
+        public void ConfirmMysteryChoice(int playerId, string skillName)
+        {
+            if (!Enum.TryParse(skillName, out SkillId skillId)) throw new InvalidOperationException("未知变化招式");
+            classic.ConfirmMysteryChoice(playerId, skillId);
+            practice.SubmitPendingMysteryChoices(classic);
+            CaptureResults();
+        }
+
+        public void ConfirmNewMoonAction(int playerId, string skillName, int targetId)
+        {
+            if (!Enum.TryParse(skillName, out SkillId skillId)) throw new InvalidOperationException("未知新月招式");
+            classic.ConfirmNewMoonAction(playerId, skillId,
+                targetId == 0 ? TargetSelection.Empty : TargetSelection.ForPlayer(targetId));
+            CaptureResults();
         }
 
         public void Advance()
         {
-            if (Phase != SlicePhase.ShowingResult)
-                throw new InvalidOperationException("没有待展示的结算结果");
-            actions[1] = null;
-            actions[2] = null;
+            classic.AdvanceRound();
             lastResults = Array.Empty<SliceResolution>();
-            if (health[1] == 0 || health[2] == 0)
+            if (Phase == SlicePhase.PlayerInput)
             {
-                Phase = SlicePhase.BattleEnd;
-                return;
+                practice.PrepareRound(classic);
+                if (IsFrozen(1)) SubmitComputerActions();
             }
-
-            Round++;
-            Phase = SlicePhase.PlayerInput;
         }
 
-        private void ResolveLockedActions()
+        private void CaptureResults()
         {
-            SliceAction first = actions[1].Value;
-            SliceAction second = actions[2].Value;
-            bool mutualGunDuel = first.Skill == SliceSkill.SingleGun && second.Skill == SliceSkill.SingleGun &&
-                                 first.TargetId == 2 && second.TargetId == 1;
-            var results = new SliceResolution[2];
-            results[0] = Evaluate(1, first, second, mutualGunDuel);
-            results[1] = Evaluate(2, second, first, mutualGunDuel);
-
-            // Evaluate both actions against the same locked snapshot, then apply outcomes together.
-            health[1] = Math.Max(0, health[1] - results[1].Damage);
-            health[2] = Math.Max(0, health[2] - results[0].Damage);
-            energy[1] += first.Skill == SliceSkill.Energy ? 1 : -1;
-            energy[2] += second.Skill == SliceSkill.Energy ? 1 : -1;
-            lastResults = results;
-            Phase = SlicePhase.ShowingResult;
+            if (classic.State.Phase != BattlePhase.ShowingResult) return;
+            lastResults = classic.LastResults.Select(result => new SliceResolution(
+                result.CasterId,
+                result.SkillId == SkillId.Energy ? SliceSkill.Energy :
+                    result.SkillId == SkillId.SingleGun ? SliceSkill.SingleGun : SliceSkill.Other,
+                result.TargetPlayerId ?? 0,
+                result.Damage > 0 ? SliceOutcome.Hit : result.Type == ResolutionType.Blocked ? SliceOutcome.Blocked : SliceOutcome.NoEffect,
+                (int)result.Damage,
+                result.Steps.LastOrDefault()?.Code ?? result.Type.ToString())).ToArray();
         }
 
-        private static SliceResolution Evaluate(int casterId, SliceAction action, SliceAction defender, bool mutualGunDuel)
-        {
-            if (action.Skill == SliceSkill.Energy)
-                return new SliceResolution(casterId, action.Skill, 0, SliceOutcome.NoEffect, 0, "energy-gain");
-            if (action.TargetId == 0)
-                return new SliceResolution(casterId, action.Skill, 0, SliceOutcome.NoEffect, 0, "empty-target");
-            if (mutualGunDuel)
-                return new SliceResolution(casterId, action.Skill, action.TargetId, SliceOutcome.Blocked, 0, "gun-duel-even");
-
-            int defenderDefense = defender.Skill == SliceSkill.SingleGun ? 1 : 0;
-            return defenderDefense >= 1
-                ? new SliceResolution(casterId, action.Skill, action.TargetId, SliceOutcome.Blocked, 0, "numeric-block")
-                : new SliceResolution(casterId, action.Skill, action.TargetId, SliceOutcome.Hit, 1, "numeric-kill");
-        }
-
-        private static SliceValidation Valid() => new SliceValidation(true, string.Empty);
         private static SliceValidation Invalid(string reason) => new SliceValidation(false, reason);
-        private static int ValidatePlayerId(int id) => id == 1 || id == 2 ? id : throw new ArgumentOutOfRangeException(nameof(id));
-
-        private readonly struct SliceAction
-        {
-            public SliceAction(SliceSkill skill, int targetId)
-            {
-                Skill = skill;
-                TargetId = targetId;
-            }
-
-            public SliceSkill Skill { get; }
-            public int TargetId { get; }
-        }
     }
 }

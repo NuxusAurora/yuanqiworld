@@ -1,6 +1,16 @@
-# 当前交接（2026-09-19）
+# 当前交接（2026-09-20）
 
-## 本轮完成：人物前方全息招式卡与圆周对战
+## 最新：旧版经典战斗规则接入 3D 单人对战
+
+旧项目 `D:\Code\codex\codex-work\元气` 保持只读。本工程把旧版战斗核心、AI、43 个技能资源和 34 条性质规则复制到独立 `YuanQi.Battle` 程序集，`SliceBattle` 与 3D 全息卡片已接入真实的技能可用性、目标、资源、同步锁定、状态、伤害、胜负和多枪分配等结算。来源、改动边界及复核命令见 `Reference/BATTLE_RULES_PORT.md`。
+
+本地只有玩家 1 可操作。原双人世界遭遇继续使用每局选择元气的教学电脑，以保留已有元气/单枪演出及返回世界流程；在首局行动前按 F6 可选 3–6 人单人练习，其余席位由旧版 AI 控制。多枪可逐次指定目标；神秘招式可选二次元素；G 使用新月槽。全部席位的生命、元气、冰冻状态和最近行动显示在 HUD。线上联机尚未实现，本轮没有增加音效或视觉特效；其他技能目前用文字和数值反馈。
+
+最终验证：`rtk proxy python -X utf8 Tools/Validation/validate.py all` 通过，EditMode 128/128、PlayMode 31/31、Windows 主程序构建成功，日志在 `Generated/Validation/20260920T071318481438Z/`；构建回执源代码摘要与当前 Unity 源文件一致。旧版快照校验输出 `SNAPSHOT_PASS runtime=52 intentional_changes=1 data_assets=45 unique_guids=241`，唯一有意代码差异是 AI 不再向空目标使用神秘招式。可见 Player 验收在 `Generated/Acceptance/classic-rules-20260920-02/`，进程退出 0、`result.txt` 为 PASS、Player 日志有 `YHRS_ACCEPTANCE_PASS`，已检查三人回合截图。直接进入战斗的体验版也已重新构建并打开，构建日志 `Generated/Validation/20260920T071318481438Z/preview.log` 中有 `YHRS_BATTLE_PREVIEW_READY`。
+
+程序：主流程 `Builds/SingleGunSlice.exe`；直接进入战斗 `Builds/Preview/SingleGunBattlePreview.exe`。本轮记录：`WorkLogs/2026-09-20-01-classic-battle-rules.md`。接下来如要做多人玩家对战，应实现线上联机的行动收集和同步；声音、特效和其他技能的专属演出可后续制作。
+
+## 前轮记录：人物前方全息招式卡与圆周对战
 
 战斗改为与大世界一致的第三人称视角，沿用鼠标灵敏度、俯仰、平滑、滚轮距离及地面保护；进出事件战斗保留世界视角/距离。人物等距站在圆周上、面向中心：双人 180°、三人 120°，可用 F6 预览 2–6 人。全息卡固定在人物前方世界空间，镜头转动不会带着卡片一起转；头部跟随水平视线有限转动。
 

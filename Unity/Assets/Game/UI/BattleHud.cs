@@ -8,13 +8,16 @@ namespace YuanQi3D.UI
     public sealed class BattleHud : IDisposable
     {
         private readonly RectTransform canvas;
-        private readonly Text stats, message, hint, target;
+        private readonly Text stats, message, hint, target, roster;
         public BattleHud()
         {
             canvas = SliceUi.Canvas("Battle UI");
             var header = SliceUi.Panel(canvas, "Battle status", new Vector2(.02f, .115f), new Vector2(.72f, .20f), new Color(.025f, .07f, .09f, .70f));
             stats = SliceUi.Label(header, "", 24, new Vector2(18, -8), new Vector2(1080, 30));
             message = SliceUi.Label(header, "", 20, new Vector2(18, -40), new Vector2(1080, 30));
+            var rosterPanel = SliceUi.Panel(canvas, "Battle roster", new Vector2(.78f, .16f),
+                new Vector2(.98f, .39f), new Color(.025f, .07f, .09f, .70f));
+            roster = SliceUi.Label(rosterPanel, "", 18, new Vector2(12, -8), new Vector2(290, 185), TextAnchor.UpperLeft);
             var footer = SliceUi.Panel(canvas, "Battle hint", new Vector2(.02f, .02f), new Vector2(.98f, .09f), new Color(.025f, .07f, .09f, .70f));
             hint = SliceUi.Label(footer, "", 20, new Vector2(16, -3), new Vector2(1490, 58));
             var reticle = SliceUi.Label(canvas, "+", 24, Vector2.zero, new Vector2(28, 40), TextAnchor.MiddleCenter);
@@ -29,15 +32,26 @@ namespace YuanQi3D.UI
         }
         public void Render(SliceBattle battle, string status, bool presenting, BattleOrbitView view, string targetText)
         {
-            stats.text = $"第 {battle.Round} 局    生命 {battle.Health(1)}    元气 {battle.Energy(1)}      " +
-                (view.ParticipantCount == 2 ? "对立而战 · 180°" : $"{view.ParticipantCount} 人站位预览 · {360 / view.ParticipantCount}°");
+            stats.text = $"第 {battle.Round} 局    玩家1 · 生命 {battle.Health(1)} · 元气 {battle.Energy(1)}      " +
+                $"单人对 {view.ParticipantCount - 1} 名电脑";
+            var lines = new System.Text.StringBuilder();
+            for (int player = 1; player <= battle.ParticipantCount; player++)
+            {
+                lines.Append("玩家").Append(player).Append(player == 1 ? " (你)" : " (电脑)")
+                    .Append("  生命 ").Append(battle.Health(player)).Append("  元气 ").Append(battle.Energy(player))
+                    .Append(battle.IsFrozen(player) ? "  冰冻" : "");
+                if (battle.Classic.State.Actions.TryGetValue(player, out var action))
+                    lines.Append(" · ").Append(battle.GetSkill(action.SkillId.ToString()).DisplayName);
+                lines.AppendLine();
+            }
+            roster.text = lines.ToString();
             message.text = status;
             target.text = targetText;
             if (!view.MouseControlActive) hint.text = "鼠标已释放 · 点击画面恢复视角";
             else if (presenting) hint.text = "行动已锁定 · 正在结算     Esc 释放鼠标";
             else if (battle.Phase == SlicePhase.ShowingResult || battle.Phase == SlicePhase.BattleEnd)
                 hint.text = "Enter 继续 / 返回世界     Esc 释放鼠标";
-            else hint.text = "鼠标转头 · 瞄准点击   1–9 选卡 / Shift+1–9 选第10–18张   右键返回   Tab 收展   Enter 确认\n0 对空 / F 自己   5 个人技能（目录页）   F6 人数预览   滚轮缩放   Esc 释放   F10 返回世界";
+            else hint.text = "鼠标转头 · 瞄准点击   1–9 选卡 / Shift+1–9 选第10–18张   右键返回   Tab 收展   Enter 确认\n0 对空 / F 自己   多枪逐发点目标   G 新月槽   F6 电脑人数(首局)   滚轮缩放   Esc 释放   F10 返回世界";
         }
         public void Dispose() { if (canvas != null) UnityEngine.Object.Destroy(canvas.gameObject); }
     }

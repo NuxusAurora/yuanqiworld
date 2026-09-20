@@ -19,9 +19,9 @@ namespace YuanQi3D.Battle
         private float distance, arenaYaw;
         private Material lineMaterial;
         private Quaternion headRest;
-        private readonly MaterialPropertyBlock ringColors = new MaterialPropertyBlock();
+        private MaterialPropertyBlock ringColors;
         public event Action<int> Shortcut;
-        public event Action Click, Back, Toggle, Confirm, EmptyTarget, SelfTarget, ChangeCount, PointerUpdated, Exit;
+        public event Action Click, Back, Toggle, Confirm, EmptyTarget, SelfTarget, ChangeCount, NewMoon, PointerUpdated, Exit;
         public bool MouseControlActive { get; private set; } = true;
         public int ParticipantCount => actors.Count;
         public IReadOnlyList<Transform> Actors => actors;
@@ -44,6 +44,7 @@ namespace YuanQi3D.Battle
 
         public void Initialize(Transform playerActor, Transform enemyActor)
         {
+            ringColors = new MaterialPropertyBlock();
             player = playerActor;
             template = enemyActor;
             actors.Add(player);
@@ -56,8 +57,7 @@ namespace YuanQi3D.Battle
             view.orthographic = false;
             view.fieldOfView = 60f;
             view.backgroundColor = new Color(.25f, .52f, .60f);
-            foreach (Transform bone in player.GetComponentsInChildren<Transform>())
-                if (bone.name == "Head") { head = bone; headRest = bone.localRotation; break; }
+            FindHead();
             var ringMaterial = Resources.Load<Material>("BattleSeatRing");
             if (ringMaterial == null) throw new InvalidOperationException("Missing Resources/BattleSeatRing material.");
             lineMaterial = new Material(ringMaterial);
@@ -77,6 +77,7 @@ namespace YuanQi3D.Battle
             Bind("Empty", "<Keyboard>/0", () => EmptyTarget?.Invoke());
             Bind("Self", "<Keyboard>/f", () => SelfTarget?.Invoke());
             Bind("Count", "<Keyboard>/f6", () => ChangeCount?.Invoke());
+            Bind("New Moon", "<Keyboard>/g", () => NewMoon?.Invoke());
             Bind("Exit", "<Keyboard>/f10", () => Exit?.Invoke());
             for (int n = 1; n <= 9; n++)
             {
@@ -141,6 +142,13 @@ namespace YuanQi3D.Battle
                 }
                 markers.Add(marker);
             }
+        }
+
+        private void FindHead()
+        {
+            head = null;
+            foreach (Transform bone in player.GetComponentsInChildren<Transform>())
+                if (bone.name == "Head") { head = bone; headRest = bone.localRotation; break; }
         }
 
         public int TargetUnderRay(Ray ray)

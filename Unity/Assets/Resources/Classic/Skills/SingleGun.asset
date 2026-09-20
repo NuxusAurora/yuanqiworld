@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4478354748262d547afd7094218372d2, type: 3}
+  m_Name: SingleGun
+  m_EditorClassIdentifier: YuanQi.Battle::YuanQi.Battle.Skills.SkillDefinition
+  id: 1
+  displayName: "\u5355\u67AA"
+  attackMinimum: 1
+  attackMaximum: 1
+  attackInfinite: 0
+  attackSpecified: 1
+  defenseMinimum: 1
+  defenseMaximum: 1
+  defenseInfinite: 0
+  defenseSpecified: 1
+  energyCost: 1
+  energyGain: 0
+  roundInterval: 0
+  firstAvailableRound: 1
+  stackable: 0
+  maxStack: 0
+  canTargetSelf: 0
+  canTargetOthers: 1
+  canTargetEmpty: 1
+  normalProperties: 0000000006000000170000001600000008000000i
+  specialProperties: 
+  effects: 
+  salvoCount: 1
+  description: "1\u653B\u51FB\u30011\u9632\u5FA1\uFF1B\u514B\u5236\u5BD2\u51B0\u4E0E\u9739\u96F3\u3002"
+  unresolvedNotes: 

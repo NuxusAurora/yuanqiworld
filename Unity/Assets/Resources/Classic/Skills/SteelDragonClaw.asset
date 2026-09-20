@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4478354748262d547afd7094218372d2, type: 3}
+  m_Name: SteelDragonClaw
+  m_EditorClassIdentifier: YuanQi.Battle::YuanQi.Battle.Skills.SkillDefinition
+  id: 22
+  displayName: "\u94A2\u94C1\u9F99\u722A"
+  attackMinimum: 10
+  attackMaximum: 10
+  attackInfinite: 0
+  attackSpecified: 1
+  defenseMinimum: 10
+  defenseMaximum: 10
+  defenseInfinite: 0
+  defenseSpecified: 1
+  energyCost: 10
+  energyGain: 0
+  roundInterval: 0
+  firstAvailableRound: 1
+  stackable: 0
+  maxStack: 0
+  canTargetSelf: 0
+  canTargetOthers: 1
+  canTargetEmpty: 1
+  normalProperties: 0000000010000000120000001600000008000000i
+  specialProperties: 
+  effects: 
+  salvoCount: 0
+  description: "10\u653B\u51FB\u300110\u9632\u5FA1\uFF0C\u94A2\u94C1\u9F99\u6027\u8D28\u3002"
+  unresolvedNotes: 

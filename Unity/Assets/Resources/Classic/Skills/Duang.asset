@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4478354748262d547afd7094218372d2, type: 3}
+  m_Name: Duang
+  m_EditorClassIdentifier: YuanQi.Battle::YuanQi.Battle.Skills.SkillDefinition
+  id: 8
+  displayName: Duang
+  attackMinimum: 0
+  attackMaximum: 0
+  attackInfinite: 0
+  attackSpecified: 1
+  defenseMinimum: 1
+  defenseMaximum: 3
+  defenseInfinite: 0
+  defenseSpecified: 1
+  energyCost: 0
+  energyGain: 0
+  roundInterval: 0
+  firstAvailableRound: 1
+  stackable: 0
+  maxStack: 0
+  canTargetSelf: 0
+  canTargetOthers: 0
+  canTargetEmpty: 1
+  normalProperties: 16000000i
+  specialProperties: 07000000i
+  effects: 
+  salvoCount: 0
+  description: "0攻击；普通防御覆盖1—3点，特殊性质格挡一枪至六枪及金枪；无需选择目标。"
+  unresolvedNotes:

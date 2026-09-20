@@ -1,0 +1,58 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ee39cfb1904e48a418ce2efa69fa8c6c, type: 3}
+  m_Name: SkillDatabase
+  m_EditorClassIdentifier: YuanQi.Battle::YuanQi.Battle.Skills.SkillDatabase
+  definitions:
+  - {fileID: 11400000, guid: ae0c19df6712b7d4796e690e455f8059, type: 2}
+  - {fileID: 11400000, guid: 5efee580d67923549b21cc3933428b0d, type: 2}
+  - {fileID: 11400000, guid: 9a9e53c6ad7ed5f4aba199f999147cc7, type: 2}
+  - {fileID: 11400000, guid: c73f44649aa191643b9e737c4b778488, type: 2}
+  - {fileID: 11400000, guid: a0dedc9964d8ecc488ac14a558e529ef, type: 2}
+  - {fileID: 11400000, guid: f105da391b6bce7409d56664d4f85431, type: 2}
+  - {fileID: 11400000, guid: dcae76374b9c0c44086eb7d9cf825b47, type: 2}
+  - {fileID: 11400000, guid: a9bbc398db4d08d40bb792bceb1ae7be, type: 2}
+  - {fileID: 11400000, guid: f89fe75e02270a149bb18b395bd37898, type: 2}
+  - {fileID: 11400000, guid: b06c9c89a85eef04088f68fa363775e1, type: 2}
+  - {fileID: 11400000, guid: b4a81c8fc45696841af28f97bc3d796e, type: 2}
+  - {fileID: 11400000, guid: fd3be06770151ea41b0bb964d78a74e5, type: 2}
+  - {fileID: 11400000, guid: e06401506ec6a904f97a89ce646d62cf, type: 2}
+  - {fileID: 11400000, guid: d0d0bdd546ed30944afe86bb9f34ad87, type: 2}
+  - {fileID: 11400000, guid: ff8d573b000ff994a8c5bbeb29025498, type: 2}
+  - {fileID: 11400000, guid: 6d418624d99b78e43a4ad79604ba3986, type: 2}
+  - {fileID: 11400000, guid: 8d7c0125831df6d4aa56f9d232c30583, type: 2}
+  - {fileID: 11400000, guid: 735bf186dd461754e9652a6f91f4aa52, type: 2}
+  - {fileID: 11400000, guid: bfd9f6a6f118e35419005ac348f2eedf, type: 2}
+  - {fileID: 11400000, guid: 7e6b3617aaebac645b32e920bc101a0e, type: 2}
+  - {fileID: 11400000, guid: 9d4e1010b3ad67646a0afc936970ea64, type: 2}
+  - {fileID: 11400000, guid: 8f796dae8c17df64182fecbc1268b038, type: 2}
+  - {fileID: 11400000, guid: 43f03c651d9389444aa2540ed0b654e7, type: 2}
+  - {fileID: 11400000, guid: bf9fc177bef19614f819b346ced0e191, type: 2}
+  - {fileID: 11400000, guid: b6458ac716dfb8d48bf05779da5db607, type: 2}
+  - {fileID: 11400000, guid: 590c02ef5b430894db4c576d65d82717, type: 2}
+  - {fileID: 11400000, guid: 2e7c7d74a3407ec429f4dbe832941a73, type: 2}
+  - {fileID: 11400000, guid: e7d4c41575dd9484ebaa0051b8ee5ee9, type: 2}
+  - {fileID: 11400000, guid: c9514aa8502695e47b34888c5b4ff42e, type: 2}
+  - {fileID: 11400000, guid: 7d84da5f1ef810f47bc0ad56a167db78, type: 2}
+  - {fileID: 11400000, guid: 3de6d896fdd18d140afc1df0a88c6fc5, type: 2}
+  - {fileID: 11400000, guid: aea6c0ccb0b052247aa93103c56e65b2, type: 2}
+  - {fileID: 11400000, guid: a1c2b72f8b1c6c3499e75c5bd23adade, type: 2}
+  - {fileID: 11400000, guid: 6387526a0e90c2247b6c86fde5e5f306, type: 2}
+  - {fileID: 11400000, guid: ebf405791b62d6149b346d88413ad4a3, type: 2}
+  - {fileID: 11400000, guid: 2713a23c682993e4c9f95486ba50dcf8, type: 2}
+  - {fileID: 11400000, guid: 10101010101010101010101010101010, type: 2}
+  - {fileID: 11400000, guid: 20202020202020202020202020202020, type: 2}
+  - {fileID: 11400000, guid: 30303030303030303030303030303030, type: 2}
+  - {fileID: 11400000, guid: 40404040404040404040404040404040, type: 2}
+  - {fileID: 11400000, guid: 50505050505050505050505050505050, type: 2}
+  - {fileID: 11400000, guid: 60606060606060606060606060606060, type: 2}
+  - {fileID: 11400000, guid: 1c0971be7cd6c494f9e5dcfeb0a63b2a, type: 2}

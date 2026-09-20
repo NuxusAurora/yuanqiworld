@@ -1,5 +1,11 @@
 using System;
+using System.Linq;
 using NUnit.Framework;
+using UnityEngine;
+using YuanQi.Battle.AI;
+using YuanQi.Battle.Core;
+using YuanQi.Battle.Resolution;
+using YuanQi.Battle.Skills;
 using YuanQi3D.Battle;
 
 namespace YuanQi3D.Tests
@@ -74,6 +80,65 @@ namespace YuanQi3D.Tests
             Assert.That(battle.Energy(1), Is.EqualTo(0));
             Assert.That(battle.Health(2), Is.EqualTo(1));
             Assert.That(battle.LastResults[0].Outcome, Is.EqualTo(SliceOutcome.NoEffect));
+        }
+
+        [Test]
+        public void DuangSpecialPropertyBlocksASingleGun()
+        {
+            var battle = ChargedBattle();
+            battle.Confirm(1, "SingleGun", 2);
+            battle.Confirm(2, "Duang", 0);
+            Assert.That(battle.Health(2), Is.EqualTo(1));
+            Assert.That(battle.Energy(1), Is.Zero);
+            Assert.That(battle.LastClassicResults[0].Type, Is.EqualTo(ResolutionType.Blocked));
+        }
+
+        [Test]
+        public void LightKillsDarkOnItsFirstAvailableRound()
+        {
+            var battle = ChargedBattle();
+            battle.Confirm(1, "Light", 0);
+            battle.Confirm(2, "Dark", 1);
+            Assert.That(battle.Health(2), Is.Zero);
+            Assert.That(battle.Health(1), Is.EqualTo(1));
+            Assert.That(battle.WinnerId, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void MultiGunAllocationResolvesAfterAllThreePlayersLock()
+        {
+            var battle = new SliceBattle(3);
+            for (int round = 0; round < 6; round++)
+            {
+                for (int player = 1; player <= 3; player++) battle.Confirm(player, "Energy", 0);
+                battle.Advance();
+            }
+            battle.ConfirmGun(1, "SixGun", new[] { new GunTargetAllocation(2, 2), new GunTargetAllocation(3, 4) });
+            Assert.That(battle.Energy(1), Is.EqualTo(6), "Locking must not pay the cost early.");
+            battle.Confirm(2, "Energy", 0);
+            battle.Confirm(3, "Energy", 0);
+            Assert.That(battle.Energy(1), Is.Zero);
+            Assert.That(battle.Health(2), Is.Zero);
+            Assert.That(battle.Health(3), Is.Zero);
+            Assert.That(battle.WinnerId, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void MysteryRequiresAPlayerTargetAndAiDoesNotOfferEmpty()
+        {
+            var battle = new SliceBattle();
+            for (int round = 1; round < 10; round++)
+            {
+                battle.Confirm(1, "Energy", 0);
+                battle.Confirm(2, "Energy", 0);
+                battle.Advance();
+            }
+            Assert.That(battle.CanConfirm(1, "Mystery", 0).IsValid, Is.False);
+            Assert.That(battle.CanConfirm(1, "Mystery", 2).IsValid, Is.True);
+            var skills = Resources.Load<SkillDatabase>("Classic/SkillDatabase");
+            var candidates = new AiDecisionEngine(skills).GetLegalCandidates(battle.Classic, 2);
+            Assert.That(candidates.Any(candidate => candidate.SkillId == SkillId.Mystery &&
+                candidate.Target.TargetType == TargetType.Empty), Is.False);
         }
 
         private static SliceBattle ChargedBattle()

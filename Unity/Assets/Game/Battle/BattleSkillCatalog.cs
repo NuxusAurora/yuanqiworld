@@ -13,10 +13,9 @@ namespace YuanQi3D.Battle
         public string id, title, legacyGroup, attack, defense, description, notes;
         public int legacyId, category, cost, gain, interval, firstRound;
         public bool self, others, empty;
-        public bool IsPlayable => id == "Energy" || id == "SingleGun";
-        public SliceSkill SliceSkill => id == "Energy" ? SliceSkill.Energy : SliceSkill.SingleGun;
+        public bool IsPlayable => true;
         public string TargetLabel => string.Join(" / ", new[] { self ? "自己" : null, others ? "对手" : null, empty ? "对空" : null }.Where(s => s != null));
-        public bool AllowsTarget(int id) => id == 0 ? empty : id == 1 ? self : id > 1 && others;
+        public bool AllowsTarget(int id, int casterId) => id == 0 ? empty : id == casterId ? self : id > 0 && others;
     }
 
     public static class BattleSkillCatalog

@@ -33,7 +33,7 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator AllCardsCanBeSelectedAndPlaceholdersCannotSpendEnergyOrResolve()
+        public IEnumerator AllCardsCanBeSelectedFromTheCatalog()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");
             yield return new WaitForSeconds(.4f);
@@ -48,14 +48,7 @@ namespace YuanQi3D.Tests
                     Assert.That(controller.Menu.Cards.Count, Is.EqualTo(definitions.Length));
                     controller.Menu.ChooseSlot(i + 1);
                     Assert.That(controller.Menu.Selection.id, Is.EqualTo(definitions[i].id));
-                    if (!definitions[i].IsPlayable)
-                    {
-                        controller.SelectTarget(definitions[i].empty ? 0 : definitions[i].self ? 1 : 2);
-                        controller.ConfirmSelection();
-                        Assert.That(controller.CurrentBattle.Round, Is.EqualTo(1));
-                        Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.PlayerInput));
-                        Assert.That(controller.CurrentBattle.Energy(1), Is.Zero);
-                    }
+                    Assert.That(definitions[i].IsPlayable, Is.True);
                     visited++;
                 }
             }
@@ -66,6 +59,108 @@ namespace YuanQi3D.Tests
             Assert.That(controller.Menu.Selection, Is.Null);
             controller.Menu.Back();
             Assert.That(controller.Menu.Cards.Count, Is.EqualTo(4));
+        }
+
+        [UnityTest]
+        public IEnumerator DuangConfirmsAndAdvancesTheRealBattle()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            controller.Menu.OpenCategory(BattleCardCategory.Foundation);
+            int slot = System.Array.FindIndex(BattleSkillCatalog.In(BattleCardCategory.Foundation), card => card.id == "Duang") + 1;
+            controller.Menu.ChooseSlot(slot);
+            controller.ConfirmSelection();
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult),
+                "A confirmed classic defensive skill must resolve instead of staying in preview.");
+        }
+
+        [UnityTest]
+        public IEnumerator ThreeSeatPracticeResolvesAfterTheHumanAction()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            controller.CycleParticipants();
+            Assert.That(controller.View.ParticipantCount, Is.EqualTo(3));
+            Assert.That(controller.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.True);
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
+            Assert.That(controller.CurrentBattle.Energy(1), Is.EqualTo(1));
+            Assert.That(controller.CurrentBattle.HasLockedAction(2), Is.True);
+            Assert.That(controller.CurrentBattle.HasLockedAction(3), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator DoubleGunCardAllocatesTwoShotsBeforeConfirmation()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            for (int round = 0; round < 2; round++)
+            {
+                controller.CurrentBattle.Confirm(1, "Energy", 0);
+                controller.CurrentBattle.Confirm(2, "Energy", 0);
+                controller.CurrentBattle.Advance();
+            }
+            controller.Menu.OpenCategory(BattleCardCategory.Physical);
+            int slot = System.Array.FindIndex(BattleSkillCatalog.In(BattleCardCategory.Physical), card => card.id == "DoubleGun") + 1;
+            controller.Menu.ChooseSlot(slot);
+            controller.SelectTarget(2);
+            controller.ConfirmSelection();
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.PlayerInput), "One of two shots is still unassigned.");
+            controller.SelectTarget(2);
+            controller.ConfirmSelection();
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
+            Assert.That(controller.CurrentBattle.Energy(1), Is.Zero);
+            Assert.That(controller.CurrentBattle.Health(2), Is.Zero);
+        }
+
+        [UnityTest]
+        public IEnumerator MysteryCardEntersSecondaryChoiceAndResolvesChosenElement()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            for (int round = 1; round < 10; round++)
+            {
+                controller.CurrentBattle.Confirm(1, "Energy", 0);
+                controller.CurrentBattle.Confirm(2, "Energy", 0);
+                controller.CurrentBattle.Advance();
+            }
+            controller.Menu.OpenCategory(BattleCardCategory.Element);
+            int slot = System.Array.FindIndex(BattleSkillCatalog.In(BattleCardCategory.Element), card => card.id == "Mystery") + 1;
+            controller.Menu.ChooseSlot(slot);
+            controller.SelectTarget(2);
+            controller.ConfirmSelection();
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.SecondaryChoice));
+            Assert.That(controller.Menu.Category, Is.EqualTo(BattleCardCategory.Element));
+            controller.Menu.ChooseSlot(1); // Light
+            controller.ConfirmSelection();
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
+        }
+
+        [UnityTest]
+        public IEnumerator NewMoonSlotCanBeUsedThroughTheElementCards()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            for (int round = 0; round < 4; round++)
+            {
+                controller.CurrentBattle.Confirm(1, "Energy", 0);
+                controller.CurrentBattle.Confirm(2, "Energy", 0);
+                controller.CurrentBattle.Advance();
+            }
+            Assert.That(controller.ConfirmAction("NewMoon", 0), Is.True);
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
+            controller.AdvanceResult();
+            Assert.That(controller.CurrentBattle.Classic.State.GetPlayer(1).NewMoonSlots, Is.EqualTo(1));
+            controller.BeginNewMoonChoice();
+            Assert.That(controller.Menu.Category, Is.EqualTo(BattleCardCategory.Element));
+            controller.Menu.ChooseSlot(1); // Light
+            controller.ConfirmSelection();
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
+            Assert.That(controller.CurrentBattle.Classic.State.GetPlayer(1).NewMoonSlots, Is.Zero);
         }
 
         [UnityTest]
@@ -111,7 +206,8 @@ namespace YuanQi3D.Tests
             Assert.That(controller.SelectedTarget, Is.EqualTo(3));
             controller.ConfirmSelection();
             Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.PlayerInput));
-            Assert.That(controller.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.False);
+            Assert.That(controller.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.True);
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
         }
 
         [UnityTearDown]

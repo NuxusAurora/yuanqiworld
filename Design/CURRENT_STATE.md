@@ -1,17 +1,24 @@
-# 当前状态（2026-09-19）
+# 当前状态（2026-09-20）
 
-## 最新：全息卡片对战占位
+## 最新：旧版经典战斗规则接入
 
-- [IMPLEMENTED] 战斗采用大世界同款第三人称鼠标视角，保存进战前的角度和缩放；人物圆周等分站位，面向中心。F6 可预览 2–6 人。
+- [IMPLEMENTED] 旧项目当前磁盘快照的战斗核心、AI、43 个技能资源及 34 条性质规则已复制到独立 `YuanQi.Battle` 程序集。`SliceBattle` 接入旧控制器，卡片可执行真实的资源、目标、回合、状态及结算规则。来源、唯一代码差异和验证入口见 `Reference/BATTLE_RULES_PORT.md`。
+- [IMPLEMENTED] 本地单人操作玩家 1。双人世界遭遇沿用教学型电脑每局元气；F6 在首局行动前选择 3–6 人单人练习，电脑使用旧 AI，所有行动统一结算。多枪逐发分配目标；神秘进入二次元素选择；G 使用新月槽。没有本地双人轮流操作或线上联机。
+- [IMPLEMENTED] 结果和全部席位的生命、元气、冰冻状态显示在 HUD。本轮没有新增音效/视觉特效；除原有元气/单枪演出外，技能用文字及数值反馈。
+- [VERIFIED] 旧版六份规则测试与新项目测试在本工程通过：EditMode 128/128、PlayMode 31/31，Windows Player 构建成功（`Generated/Validation/20260920T071318481438Z/`）。可见 Player 验收 `Generated/Acceptance/classic-rules-20260920-02/` 为 PASS；构建源码摘要与当前 Unity 源文件一致。
+
+## 前序：全息卡片呈现
+
+- [IMPLEMENTED] 战斗采用大世界同款第三人称鼠标视角，保存进战前的角度和缩放；人物圆周等分站位，面向中心。
 - [IMPLEMENTED] 四个世界空间全息分类屏幕，完整 43 张旧版招式卡，支持数字快捷键、Shift 数字、转头瞄准点击、分层返回、目标锁定和 Enter 确认。个人技能空位保留。分类：基础 13 / 物理 15 / 元素 10 / 特殊 5，见 `Design/HolographicBattle.md`。
-- [PLACEHOLDER] 其他招式只展示数据和选择反馈；超过两人的布局不执行结算。实际可结算的技能仍为元气与单枪；`SliceBattle.cs` 未修改。
+- [HISTORICAL] 上一轮其他招式和多人站位是占位预览；本轮已接入规则和单人对电脑结算。
 - [VERIFIED] Unity EditMode 45/45、PlayMode 26/26（`Generated/Validation/20260920T055527032148Z/`）；显示微调后最终构建 `20260920T060242785203Z/`，可见 Player `Generated/Acceptance/hologram-20260919-05/` 全流程 PASS，键鼠选择与多人站位截图已检查。非真人手感/正式美术验收。
 
 ## 工程与玩法
 
 - [IMPLEMENTED] 唯一 Unity 入口为 `Unity/`，Unity 6000.6.0f1、URP 17.6.0、Input System 1.20.0。根目录误建配置已原样归档。
 - [IMPLEMENTED] Bootstrap → 第三人称世界 → 事件触发 → 单枪战斗 → 胜利/放弃返回。胜利事件在当前内存会话去重；从启动页进入新游戏会重置会话。尚无持久化存档。
-- [IMPLEMENTED] `SliceBattle` 规则保持：生命 1、初始元气 0；元气增加 1；单枪消耗 1、伤害 1；双方锁定后统一结算，保留合法目标、抵消和对空。本轮未改核心文件。
+- [IMPLEMENTED] 每人默认生命 1、元气 0；旧规则控制器负责全部已确认经典技能。教学型双人遭遇仍可走元气/单枪的原演出与返回流程。
 - [IMPLEMENTED] 触发器配置事件 ID/战斗场景，返回使用保存的来源场景。中途返回后离开触发区才可再次触发。修正胶囊中心导致的悬空、装饰球碰撞导致的卡住。
 
 ## 代码与工具
@@ -32,7 +39,7 @@
 
 ## 资产与后续
 
-- [PLACEHOLDER] 场景、敌人和程序化 HUD 仍为原型；字体依赖系统。当前只有一组事件与元气/单枪技能。手枪作为可复用的独立资产保存在 `Blender/Weapons/SingleGun.blend` 和 `Unity/Assets/Art/Weapons/SingleGunWeapon.prefab`。枪体参考 1911 外形，按用户要求前段稍加长；预览为 `Blender/Weapons/SingleGun-preview.png`。
+- [PLACEHOLDER] 场景、敌人和程序化 HUD 仍为原型；字体依赖系统。当前只有一组世界事件，技能规则已接入但多数技能缺少专属视听演出。手枪作为可复用的独立资产保存在 `Blender/Weapons/SingleGun.blend` 和 `Unity/Assets/Art/Weapons/SingleGunWeapon.prefab`。枪体参考 1911 外形，按用户要求前段稍加长；预览为 `Blender/Weapons/SingleGun-preview.png`。
 - [ADOPTED] 用户阶段采用 `Blender/Characters/ZeroReferenceSculpt_v04.blend` 造型，预览 `Blender/Characters/Zero_v04_review.png`。源雕塑未改；游戏用派生 `.blend` / FBX 已加入 Walk。
 - [PENDING] v04 已通过分件刚性绑定、`WeaponSocket`、循环 Walk 和基础战斗动作接入 Unity；精细网格整理、UV、关节权重、手指握持、布料动作及近镜头美术验收仍待制作。当前 Player 远镜头下角色细节较小、枪口粒子偏亮。
 - [REFERENCE] 旧项目 `D:\Code\codex\codex-work\元气` 只读，依据见 `Reference/OLD_PROJECT.md`。

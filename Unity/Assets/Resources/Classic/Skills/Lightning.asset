@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4478354748262d547afd7094218372d2, type: 3}
+  m_Name: Lightning
+  m_EditorClassIdentifier: YuanQi.Battle::YuanQi.Battle.Skills.SkillDefinition
+  id: 7
+  displayName: "\u95EA\u7535"
+  attackMinimum: 2
+  attackMaximum: 2
+  attackInfinite: 0
+  attackSpecified: 1
+  defenseMinimum: 2
+  defenseMaximum: 2
+  defenseInfinite: 0
+  defenseSpecified: 1
+  energyCost: 2
+  energyGain: 0
+  roundInterval: 0
+  firstAvailableRound: 1
+  stackable: 0
+  maxStack: 0
+  canTargetSelf: 0
+  canTargetOthers: 1
+  canTargetEmpty: 1
+  normalProperties: 01000000040000001600000008000000i
+  specialProperties: 
+  effects: 
+  salvoCount: 0
+  description: "\u5143\u7D20\u3001\u95EA\u7535\u6027\u8D28\uFF1B\u514B\u5236\u8840\u5251\uFF0C\u683C\u6321\u5BD2\u51B0\u3002"
+  unresolvedNotes: 

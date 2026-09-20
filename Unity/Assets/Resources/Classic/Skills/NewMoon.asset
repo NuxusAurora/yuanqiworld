@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4478354748262d547afd7094218372d2, type: 3}
+  m_Name: NewMoon
+  m_EditorClassIdentifier: YuanQi.Battle::YuanQi.Battle.Skills.SkillDefinition
+  id: 33
+  displayName: "\u65B0\u6708"
+  attackMinimum: 0
+  attackMaximum: 0
+  attackInfinite: 0
+  attackSpecified: 1
+  defenseMinimum: 1
+  defenseMaximum: 1
+  defenseInfinite: 0
+  defenseSpecified: 1
+  energyCost: 4
+  energyGain: 0
+  roundInterval: 0
+  firstAvailableRound: 1
+  stackable: 0
+  maxStack: 0
+  canTargetSelf: 0
+  canTargetOthers: 0
+  canTargetEmpty: 1
+  normalProperties: 1300000016000000i
+  specialProperties: 
+  effects: 
+  salvoCount: 0
+  description: "\u683C\u6321\u5143\u7D20\u4F24\u5BB3\uFF0C\u5E76\u83B7\u5F97\u4E00\u6B21\u989D\u5916\u5143\u7D20\u673A\u4F1A\u3002"
+  unresolvedNotes:

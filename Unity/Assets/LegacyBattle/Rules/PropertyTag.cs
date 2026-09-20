@@ -1,0 +1,32 @@
+namespace YuanQi.Battle.Rules
+{
+    public enum PropertyTag
+    {
+        Physical,
+        Element,
+        Light,
+        Dark,
+        Lightning,
+        Ice,
+        SingleGun,
+        DoubleGun,
+        Attack,
+        Energy,
+        Fire,
+        Thunderbolt,
+        MagicFountain,
+        Qing,
+        Trap,
+        DoubleBlade,
+        Dragon,
+        LightningDragon,
+        SteelDragon,
+        NewMoon,
+        EarthEscape,
+        LightningRod,
+        StandardSkill,
+        Gun,
+        DragonClaw,
+        LeverRifle
+    }
+}

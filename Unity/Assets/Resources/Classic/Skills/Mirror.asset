@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4478354748262d547afd7094218372d2, type: 3}
+  m_Name: Mirror
+  m_EditorClassIdentifier: YuanQi.Battle::YuanQi.Battle.Skills.SkillDefinition
+  id: 28
+  displayName: "\u955C\u50CF"
+  attackMinimum: 0
+  attackMaximum: 0
+  attackInfinite: 0
+  attackSpecified: 1
+  defenseMinimum: 2147483647
+  defenseMaximum: 2147483647
+  defenseInfinite: 1
+  defenseSpecified: 1
+  energyCost: 0
+  energyGain: 1
+  roundInterval: 6
+  firstAvailableRound: 6
+  stackable: 0
+  maxStack: 1
+  canTargetSelf: 0
+  canTargetOthers: 1
+  canTargetEmpty: 1
+  normalProperties: 0100000016000000i
+  specialProperties: 04000000i
+  effects: 02000000i
+  salvoCount: 0
+  description: "\u6BCF6\u5C40\u4E00\u6B21\uFF1B\u53CD\u5F39\u672C\u5C40\u627F\u53D7\u7684\u6700\u9AD8\u4F24\u5BB3\u3002"
+  unresolvedNotes:

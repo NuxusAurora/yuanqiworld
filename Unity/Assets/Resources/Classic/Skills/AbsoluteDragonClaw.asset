@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4478354748262d547afd7094218372d2, type: 3}
+  m_Name: AbsoluteDragonClaw
+  m_EditorClassIdentifier: YuanQi.Battle::YuanQi.Battle.Skills.SkillDefinition
+  id: 23
+  displayName: "\u7EDD\u4E16\u9F99\u722A"
+  attackMinimum: 0
+  attackMaximum: 0
+  attackInfinite: 0
+  attackSpecified: 1
+  defenseMinimum: 0
+  defenseMaximum: 0
+  defenseInfinite: 0
+  defenseSpecified: 1
+  energyCost: 20
+  energyGain: 0
+  roundInterval: 0
+  firstAvailableRound: 1
+  stackable: 0
+  maxStack: 0
+  canTargetSelf: 0
+  canTargetOthers: 1
+  canTargetEmpty: 1
+  normalProperties: 
+  specialProperties: 02000000i
+  effects: 
+  salvoCount: 0
+  description: "\u975E\u666E\u901A\u653B\u51FB\u7684\u7EDD\u4E16\u9F99\u6027\u8D28\u3002"
+  unresolvedNotes:

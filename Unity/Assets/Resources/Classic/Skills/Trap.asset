@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4478354748262d547afd7094218372d2, type: 3}
+  m_Name: Trap
+  m_EditorClassIdentifier: YuanQi.Battle::YuanQi.Battle.Skills.SkillDefinition
+  id: 19
+  displayName: "\u9677\u9631"
+  attackMinimum: 0
+  attackMaximum: 0
+  attackInfinite: 0
+  attackSpecified: 1
+  defenseMinimum: 1
+  defenseMaximum: 1
+  defenseInfinite: 0
+  defenseSpecified: 1
+  energyCost: 0
+  energyGain: 1
+  roundInterval: 3
+  firstAvailableRound: 2
+  stackable: 0
+  maxStack: 1
+  canTargetSelf: 0
+  canTargetOthers: 0
+  canTargetEmpty: 1
+  normalProperties: 010000000e00000016000000i
+  specialProperties: 
+  effects: 
+  salvoCount: 0
+  description: "\u5143\u7D20\uFF1B\u53CD\u6740\u5355\u67AA\u3001\u53CC\u5200\u3001\u9ED1\u6697\uFF1B\u65E0\u9700\u9009\u62E9\u76EE\u6807\u3002"
+  unresolvedNotes: 

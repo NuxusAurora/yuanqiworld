@@ -1,0 +1,389 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 57d60077f95bd1242b4812848bff1c7e, type: 3}
+  m_Name: ClassicPropertyRules
+  m_EditorClassIdentifier: YuanQi.Battle::YuanQi.Battle.Rules.PropertyRuleDatabase
+  rules:
+  - id: energy-blocks-absolute
+    sourceKind: 0
+    sourceValue: 9
+    opposingKind: 1
+    opposingValue: 2
+    result: 2
+    priority: 1000
+    trigger: 2
+    explanation: "\u5143\u6C14\u683C\u6321\u7EDD\u4E16\u9F99\u722A"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: energy-blocks-holy
+    sourceKind: 0
+    sourceValue: 9
+    opposingKind: 1
+    opposingValue: 3
+    result: 2
+    priority: 1000
+    trigger: 2
+    explanation: "\u5143\u6C14\u683C\u6321\u795E\u5723\u9F99\u722A"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: lightning-pierces-gold-body
+    sourceKind: 0
+    sourceValue: 4
+    opposingKind: 1
+    opposingValue: 1
+    result: 6
+    priority: 900
+    trigger: 1
+    explanation: "\u95EA\u7535\u7A7F\u8FC7\u91D1\u8EAB"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: holy-kills-standard
+    sourceKind: 1
+    sourceValue: 3
+    opposingKind: 0
+    opposingValue: 22
+    result: 1
+    priority: 850
+    trigger: 1
+    explanation: "\u795E\u5723\u9F99\u722A\u76F4\u63A5\u6DD8\u6C70\u666E\u901A\u7ECF\u5178\u62DB\u5F0F"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: absolute-kills-standard
+    sourceKind: 1
+    sourceValue: 2
+    opposingKind: 0
+    opposingValue: 22
+    result: 1
+    priority: 800
+    trigger: 1
+    explanation: "\u7EDD\u4E16\u9F99\u722A\u51FB\u6740\u666E\u901A\u7ECF\u5178\u62DB\u5F0F"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: ten-attack-tears-gold-body
+    sourceKind: 0
+    sourceValue: 8
+    opposingKind: 1
+    opposingValue: 1
+    result: 1
+    priority: 800
+    trigger: 1
+    explanation: "10\u70B9\u53CA\u4EE5\u4E0A\u653B\u51FB\u6495\u88C2\u91D1\u8EAB"
+    minimumAttack: 10
+    maximumAttack: -1
+  - id: gold-body-reflects-ice
+    sourceKind: 1
+    sourceValue: 1
+    opposingKind: 0
+    opposingValue: 5
+    result: 3
+    priority: 750
+    trigger: 2
+    explanation: "\u91D1\u8EAB\u53CD\u5F39\u5BD2\u51B0"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: gold-body-reflects-sub-ten-attack
+    sourceKind: 1
+    sourceValue: 1
+    opposingKind: 0
+    opposingValue: 8
+    result: 3
+    priority: 700
+    trigger: 2
+    explanation: "\u91D1\u8EAB\u53CD\u5F39\u4F4E\u4E8E10\u70B9\u7684\u653B\u51FB"
+    minimumAttack: -1
+    maximumAttack: 9
+  - id: ten-physical-tears-ice
+    sourceKind: 0
+    sourceValue: 0
+    opposingKind: 0
+    opposingValue: 5
+    result: 1
+    priority: 700
+    trigger: 1
+    explanation: "10\u70B9\u53CA\u4EE5\u4E0A\u7269\u7406\u653B\u51FB\u6495\u88C2\u5BD2\u51B0"
+    minimumAttack: 10
+    maximumAttack: -1
+  - id: ten-physical-tears-mirror
+    sourceKind: 0
+    sourceValue: 0
+    opposingKind: 1
+    opposingValue: 4
+    result: 1
+    priority: 700
+    trigger: 1
+    explanation: "10\u70B9\u53CA\u4EE5\u4E0A\u7269\u7406\u653B\u51FB\u6495\u88C2\u955C\u50CF"
+    minimumAttack: 10
+    maximumAttack: -1
+  - id: dragon-shield-blocks-dragon-claw
+    sourceKind: 1
+    sourceValue: 8
+    opposingKind: 0
+    opposingValue: 24
+    result: 2
+    priority: 650
+    trigger: 2
+    explanation: "\u9F99\u76FE\u7279\u6B8A\u683C\u6321\u9F99\u722A"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: duang-blocks-gun
+    sourceKind: 1
+    sourceValue: 7
+    opposingKind: 0
+    opposingValue: 23
+    result: 2
+    priority: 650
+    trigger: 2
+    explanation: "Duang\u7279\u6B8A\u683C\u6321\u5168\u90E8\u67AA\u68B0"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: lightning-rod-blocks-fire
+    sourceKind: 0
+    sourceValue: 21
+    opposingKind: 0
+    opposingValue: 10
+    result: 2
+    priority: 650
+    trigger: 2
+    explanation: "\u907F\u96F7\u9488\u683C\u6321\u70C8\u7130"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: lightning-rod-blocks-lightning
+    sourceKind: 0
+    sourceValue: 21
+    opposingKind: 0
+    opposingValue: 4
+    result: 2
+    priority: 650
+    trigger: 2
+    explanation: "\u907F\u96F7\u9488\u683C\u6321\u95EA\u7535"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: lightning-rod-blocks-lightning-dragon
+    sourceKind: 0
+    sourceValue: 21
+    opposingKind: 0
+    opposingValue: 17
+    result: 2
+    priority: 650
+    trigger: 2
+    explanation: "\u907F\u96F7\u9488\u683C\u6321\u95EA\u7535\u9F99\u722A"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: lightning-kills-blood-sword
+    sourceKind: 0
+    sourceValue: 4
+    opposingKind: 1
+    opposingValue: 0
+    result: 1
+    priority: 600
+    trigger: 0
+    explanation: "\u95EA\u7535\u514B\u5236\u8840\u5251"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: trap-counter-kills-dark
+    sourceKind: 0
+    sourceValue: 14
+    opposingKind: 0
+    opposingValue: 3
+    result: 1
+    priority: 550
+    trigger: 2
+    explanation: "\u9677\u9631\u53CD\u6740\u9ED1\u6697"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: trap-counter-kills-double-blade
+    sourceKind: 0
+    sourceValue: 14
+    opposingKind: 0
+    opposingValue: 15
+    result: 1
+    priority: 550
+    trigger: 2
+    explanation: "\u9677\u9631\u53CD\u6740\u53CC\u5200"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: trap-counter-kills-single-gun
+    sourceKind: 0
+    sourceValue: 14
+    opposingKind: 0
+    opposingValue: 6
+    result: 1
+    priority: 550
+    trigger: 2
+    explanation: "\u9677\u9631\u53CD\u6740\u5355\u67AA"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: light-blocks-fire
+    sourceKind: 0
+    sourceValue: 2
+    opposingKind: 0
+    opposingValue: 10
+    result: 2
+    priority: 500
+    trigger: 2
+    explanation: "\u5149\u660E\u683C\u6321\u70C8\u7130"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: lightning-blocks-ice
+    sourceKind: 0
+    sourceValue: 4
+    opposingKind: 0
+    opposingValue: 5
+    result: 2
+    priority: 500
+    trigger: 2
+    explanation: "\u95EA\u7535\u683C\u6321\u5BD2\u51B0"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: qing-blocks-double-blade
+    sourceKind: 0
+    sourceValue: 13
+    opposingKind: 0
+    opposingValue: 15
+    result: 2
+    priority: 500
+    trigger: 2
+    explanation: "\u5D5A\u683C\u6321\u53CC\u5200"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: qing-counter-kills-dark
+    sourceKind: 0
+    sourceValue: 13
+    opposingKind: 0
+    opposingValue: 3
+    result: 1
+    priority: 500
+    trigger: 2
+    explanation: "\u5D5A\u53CD\u6740\u9ED1\u6697"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: qing-counter-kills-single-gun
+    sourceKind: 0
+    sourceValue: 13
+    opposingKind: 0
+    opposingValue: 6
+    result: 1
+    priority: 500
+    trigger: 2
+    explanation: "\u5D5A\u53CD\u6740\u5355\u67AA"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: dark-reflects-ice
+    sourceKind: 0
+    sourceValue: 3
+    opposingKind: 0
+    opposingValue: 5
+    result: 3
+    priority: 450
+    trigger: 2
+    explanation: "\u9ED1\u6697\u53CD\u5F39\u5BD2\u51B0"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: magic-fountain-blocks-knight-fist
+    sourceKind: 0
+    sourceValue: 12
+    opposingKind: 1
+    opposingValue: 6
+    result: 2
+    priority: 450
+    trigger: 2
+    explanation: "\u9B54\u6CD5\u4E4B\u6CC9\u683C\u6321\u9A91\u58EB\u4E4B\u62F3"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: dark-blocks-double-blade
+    sourceKind: 0
+    sourceValue: 3
+    opposingKind: 0
+    opposingValue: 15
+    result: 2
+    priority: 400
+    trigger: 2
+    explanation: "\u9ED1\u6697\u683C\u6321\u53CC\u5200"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: magic-fountain-blocks-element
+    sourceKind: 0
+    sourceValue: 12
+    opposingKind: 0
+    opposingValue: 1
+    result: 2
+    priority: 400
+    trigger: 2
+    explanation: "\u9B54\u6CD5\u4E4B\u6CC9\u683C\u6321\u5143\u7D20\u653B\u51FB"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: new-moon-blocks-element
+    sourceKind: 0
+    sourceValue: 19
+    opposingKind: 0
+    opposingValue: 1
+    result: 2
+    priority: 400
+    trigger: 2
+    explanation: "\u65B0\u6708\u683C\u6321\u5143\u7D20\u4F24\u5BB3"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: ice-kills-fire
+    sourceKind: 0
+    sourceValue: 5
+    opposingKind: 0
+    opposingValue: 10
+    result: 1
+    priority: 350
+    trigger: 0
+    explanation: "\u5BD2\u51B0\u514B\u5236\u70C8\u7130"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: single-gun-kills-ice
+    sourceKind: 0
+    sourceValue: 6
+    opposingKind: 0
+    opposingValue: 5
+    result: 1
+    priority: 350
+    trigger: 0
+    explanation: "\u5355\u67AA\u514B\u5236\u5BD2\u51B0"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: single-gun-kills-thunderbolt
+    sourceKind: 0
+    sourceValue: 6
+    opposingKind: 0
+    opposingValue: 11
+    result: 1
+    priority: 350
+    trigger: 0
+    explanation: "\u5355\u67AA\u514B\u5236\u9739\u96F3"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: blood-sword-kills-element
+    sourceKind: 1
+    sourceValue: 0
+    opposingKind: 0
+    opposingValue: 1
+    result: 1
+    priority: 300
+    trigger: 1
+    explanation: "\u8840\u5251\u4E3B\u52A8\u514B\u5236\u5143\u7D20"
+    minimumAttack: -1
+    maximumAttack: -1
+  - id: earth-escape-blocks-standard
+    sourceKind: 0
+    sourceValue: 20
+    opposingKind: 0
+    opposingValue: 22
+    result: 2
+    priority: 250
+    trigger: 2
+    explanation: "\u571F\u9041\u4F7F\u4F7F\u7528\u8005\u5728\u672C\u5C40\u514D\u53D7\u666E\u901A\u7ECF\u5178\u62DB\u5F0F\u5F71\u54CD"
+    minimumAttack: -1
+    maximumAttack: -1
