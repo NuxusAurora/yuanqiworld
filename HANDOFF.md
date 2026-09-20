@@ -1,5 +1,13 @@
 # 当前交接（2026-09-20）
 
+## 最新：跑步手肘后摆加大
+
+用户要求跑步时手肘向后摆动幅度大一点。`zero_articulation.py` 只在 Run/ArmedRun 的后摆半周增加上臂旋转：空手臂最多加 9°，持枪右臂最多加 6°，前摆端、前臂屈肘、脚步轨迹和移动速度不变。骨架实测最大后伸（手肘相对肩，角色后方）由空手约 0.107 m 增至 0.133 m，持枪右肘由约 0.044 m 增至 0.064 m；肘角仍约 83°～89°。
+
+`test_zero_run.py` 的实际骨架位置断言先在旧动作以 0.107 m 失败，修改后通过；完整 Blender 资产测试输出 `ZERO_V04_GAME_CHARACTER_TEST_PASS`。游戏 Blend/FBX 已重生成。Unity `Generated/Validation/20260920T143242958163Z/`：EditMode 135/135、PlayMode 42/42、主程序构建成功，构建回执 `BUILD_SOURCE_MATCH`。预览构建日志 `Generated/Validation/preview-run-elbow-back-20260920.log` 为 Success。可见 Player `Generated/Acceptance/run-elbow-back-20260920-01/` 退出 0、result PASS、日志 `YHRS_ACCEPTANCE_PASS`；包含实际 `W + Shift` 流程、Run 连续 48 帧和侧面冻结相位图。已与上一版侧面图比较，后摆端可见向后增加；固定镜头截图不能替代真人跑动手感判断。
+
+下一步重启 `Builds/SingleGunSlice.exe`，按住 `W + Shift` 从侧面连续观察 Run/ArmedRun，确认手肘后摆的自然度与枪械是否仍贴身；如需继续微调，以本轮截图和骨架量测为基线。
+
 ## 最新：身体下方落地、双手掌心朝内、移除背后小毛巾
 
 本节纠正下方第 13 轮的手腕判断。用户指出两只手均朝上，并要求跑步接地点在身体正下方。实测旧接地脚踝在髋部前 0.349 m；原模型掌心朝前，在屈肘后朝上，空手改为 10° 转角反而取消了掌心向内旋转，旧测试只检查局部角度，漏掉最终朝向。

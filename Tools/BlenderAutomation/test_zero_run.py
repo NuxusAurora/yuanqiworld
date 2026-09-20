@@ -40,6 +40,7 @@ def check_run(rig):
         assert not pose_errors, '\n'.join(pose_errors)
         pelvis_pitch = []
         elbows = {'L': [], 'R': []}
+        rear_elbow_reach = {'L': [], 'R': []}
         for pose in samples:
             axis = pose['Pelvis'].to_3x3().col[1]
             pelvis_pitch.append(math.degrees(math.atan2(-axis.y, axis.z)))
@@ -55,7 +56,12 @@ def check_run(rig):
                 wrist = pose['Hand.'+side].translation
                 elbow_angle = math.degrees((shoulder-elbow).angle(wrist-elbow))
                 elbows[side].append(elbow_angle)
+                rear_elbow_reach[side].append(elbow.y-shoulder.y)
                 assert 75 < elbow_angle < 95, (name, side, 'elbow should stay near 85 degrees', elbow_angle)
+        minimum_rear_reach = .13 if name == 'Run' else .06
+        for side, positions in rear_elbow_reach.items():
+            assert max(positions) > minimum_rear_reach, (
+                name, side, 'elbow needs more backward reach', max(positions))
         planted_toe_height = sample(.2)['Toe.L'].translation.z
         assert any(min(p['Toe.L'].translation.z,p['Toe.R'].translation.z) > planted_toe_height+.025
                    for p in samples), (name,'no two-foot flight')
@@ -82,7 +88,8 @@ def check_run(rig):
         for bone in start:
             assert (start[bone].translation-end[bone].translation).length<.001, (name,bone,'loop')
         print(name+' lean, flight, support, loop PASS; elbows '+
-              ', '.join(f'{side} {min(values):.1f}-{max(values):.1f} deg' for side,values in elbows.items()),flush=True)
+              ', '.join(f'{side} {min(values):.1f}-{max(values):.1f} deg, rear {max(rear_elbow_reach[side]):.3f} m'
+                        for side,values in elbows.items()),flush=True)
 
 
 if __name__ == '__main__':

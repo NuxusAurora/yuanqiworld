@@ -211,7 +211,8 @@ def actions(rig):
                 pose['Chest']=(3,-math.sin(phase),-5*math.cos(phase-.2))
                 pose['Neck']=(-8,0,2*math.cos(phase))
                 for side,s in (('L',-1),('R',1)):
-                    pose['Arm.'+side]=(-8-22*s*math.cos(phase-.3),0,0)
+                    rear_swing = max(0,-s*math.cos(phase-.3))
+                    pose['Arm.'+side]=(-8-22*s*math.cos(phase-.3)+9*rear_swing,0,0)
                     pose['Forearm.'+side]=(-98-3*s*math.sin(phase-.5),0,0)
                     # Roll the source's forward-facing palm inward. With a bent
                     # elbow, leaving this roll near zero points the palm upward.
@@ -224,7 +225,7 @@ def actions(rig):
                 if armed:
                     # Swing the pistol arm opposite the leading leg, with
                     # less travel than the free arm and a flexed elbow.
-                    pose['Arm.R']=(-15-10*math.cos(phase-.3),0,0)
+                    pose['Arm.R']=(-15-10*math.cos(phase-.3)+6*max(0,-math.cos(phase-.3)),0,0)
                     pose['Forearm.R']=(-98+2*math.cos(phase-.3)-2*math.sin(phase-.5),0,0)
             if name=='Charge':
                 amount=math.sin((frame-1)/23*math.pi)
