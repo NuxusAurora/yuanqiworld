@@ -34,7 +34,7 @@ namespace YuanQi3D.UI
                 int count = BattleSkillCatalog.In(category).Length;
                 Add("category-" + i, i + 1, i, 4, category, BattleSkillCatalog.Label(category),
                     "招式目录", new[] { "元", "武", "术", "异" }[i],
-                    $"{count:00} 张招式卡\n\n" + new[] { "元气 · 防御 · 元波", "枪械 · 双刀 · 龙势", "光暗 · 冰火 · 陷阱", "战术 · 特装" }[i],
+                    $"{count:00} 张招式卡\n\n" + new[] { "元气 · 防御", "枪械 · 双刀 · 龙势", "光暗 · 冰火 · 陷阱", "战术" }[i],
                     "瞄准点击 / 数字进入", () => OpenCategory(category));
             }
         }
@@ -53,10 +53,7 @@ namespace YuanQi3D.UI
             {
                 var skill = skills[i];
                 Add(skill.id, i + 1, i, skills.Length, category, skill.title,
-                    BattleSkillCatalog.Label(category), skill.gain > 0 ? "+" + skill.gain : skill.cost.ToString(),
-                    $"{(skill.gain > 0 ? "获得" : "消耗")} {Mathf.Max(skill.cost, skill.gain)} 元气   攻 {skill.attack} / 防 {skill.defense}\n" +
-                    $"目标  {skill.TargetLabel}\n\n{skill.description}",
-                    "选择招式", () => SelectCard(skill));
+                    "", "", "", "", () => SelectCard(skill), true, skill.cost, skill.gain);
             }
         }
         private void SelectCard(BattleSkillCard card)
@@ -64,14 +61,15 @@ namespace YuanQi3D.UI
             if (!InputEnabled) return;
             Selection = card; Clear(); Level = BattleMenuLevel.Selected;
             Add(card.id, 0, 0, 1, (BattleCardCategory)card.category, card.title,
-                "准备行动", card.gain > 0 ? "+" + card.gain : card.cost.ToString(),
+                "准备行动", "",
                 $"攻 {card.attack} / 防 {card.defense}   目标 {card.TargetLabel}\n\n{card.description}" +
                 (string.IsNullOrWhiteSpace(card.notes) ? "" : "\n待确认：" + card.notes),
-                "选定目标后 Enter 确认", confirm);
+                "选定目标后 Enter 确认", confirm, false, card.cost, card.gain);
             selected?.Invoke(card);
         }
         private void Add(string key, int slot, int index, int count, BattleCardCategory category,
-            string title, string subtitle, string symbol, string body, string footer, Action action)
+            string title, string subtitle, string symbol, string body, string footer, Action action,
+            bool compact = false, int energyCost = 0, int energyGain = 0)
         {
             var card = new GameObject("Hologram Card " + key).AddComponent<HolographicCard>();
             bool detail = Level == BattleMenuLevel.Selected;
@@ -85,7 +83,8 @@ namespace YuanQi3D.UI
             Vector3 position = Quaternion.Euler(0, yaw, 0) * Vector3.forward * radius + Vector3.up * height;
             float size = detail ? .007f : count <= 4 ? .0048f : .0035f;
             card.Initialize(transform, key, slot, position, Quaternion.Euler(15f, yaw, 0), size,
-                BattleSkillCatalog.Tint(category), title, subtitle, symbol, body, footer, action);
+                BattleSkillCatalog.Tint(category), title, subtitle, symbol, body, footer, action,
+                compact, Level == BattleMenuLevel.Selected || compact, energyCost, energyGain);
             cards.Add(card);
         }
         public void ChooseSlot(int slot)

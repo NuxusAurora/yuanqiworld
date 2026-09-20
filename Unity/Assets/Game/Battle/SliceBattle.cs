@@ -73,10 +73,7 @@ namespace YuanQi3D.Battle
         public void SetParticipantCount(int count)
         {
             if (count < 2 || count > 6) throw new ArgumentOutOfRangeException(nameof(count));
-            var setups = Enumerable.Range(1, count)
-                .Select(id => new BattleParticipantSetup("玩家" + id, id, 1f, 0))
-                .ToArray();
-            classic.BeginBattle(setups);
+            classic.BeginBattle(count);
             practice = new AiPracticeSession(skillDatabase, Enumerable.Range(1, count).ToArray(),
                 AiDifficulty.Normal, 1911);
             practice.PrepareRound(classic);

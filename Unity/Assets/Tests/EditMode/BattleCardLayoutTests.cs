@@ -23,6 +23,12 @@ namespace YuanQi3D.Tests
         {
             var cards = BattleSkillCatalog.All;
             Assert.That(cards.Select(c => c.id).Distinct().Count(), Is.EqualTo(43));
+            var battleCards = Enumerable.Range(0, 4)
+                .SelectMany(group => BattleSkillCatalog.In((BattleCardCategory)group)).ToArray();
+            Assert.That(battleCards.Length, Is.EqualTo(36));
+            Assert.That(battleCards.Select(c => c.id), Does.Not.Contain("LeverRifle"));
+            for (int level = 1; level <= 6; level++)
+                Assert.That(battleCards.Select(c => c.id), Does.Not.Contain("YuanWave" + level));
             foreach (string id in new[] { "Light", "Dark", "Trap" })
                 Assert.That(BattleSkillCatalog.In(BattleCardCategory.Element).Any(c => c.id == id), Is.True);
             Assert.That(BattleSkillCatalog.In(BattleCardCategory.Physical).Count(c => c.legacyGroup == "Dragon"), Is.EqualTo(8));

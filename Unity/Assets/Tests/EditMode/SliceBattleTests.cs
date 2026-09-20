@@ -21,6 +21,20 @@ namespace YuanQi3D.Tests
             Assert.That(battle.Phase, Is.EqualTo(SlicePhase.PlayerInput));
         }
 
+        [TestCase(2)]
+        [TestCase(3)]
+        public void ClassicPracticeExcludesAdventureSkillsForEverySeat(int participants)
+        {
+            var battle = new SliceBattle(participants);
+            foreach (var player in battle.Classic.State.Players)
+            {
+                Assert.That(player.AllowsSkill(SkillId.SingleGun), Is.True);
+                Assert.That(player.AllowsSkill(SkillId.LeverRifle), Is.False);
+                for (int level = 1; level <= 6; level++)
+                    Assert.That(player.AllowsSkill((SkillId)((int)SkillId.YuanWave1 + level - 1)), Is.False);
+            }
+        }
+
         [Test]
         public void FirstLockedActionDoesNotChangeResourcesOrHealth()
         {

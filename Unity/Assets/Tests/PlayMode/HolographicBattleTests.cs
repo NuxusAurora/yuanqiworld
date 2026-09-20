@@ -8,6 +8,7 @@ using YuanQi3D.World;
 using YuanQi3D.Battle;
 using YuanQi3D.UI;
 using UnityEngine.InputSystem;
+using UnityEngine.UI;
 using System.Reflection;
 
 namespace YuanQi3D.Tests
@@ -52,13 +53,35 @@ namespace YuanQi3D.Tests
                     visited++;
                 }
             }
-            Assert.That(visited, Is.EqualTo(43));
+            Assert.That(visited, Is.EqualTo(36));
             controller.Menu.ShowCategories();
             controller.Menu.ChooseSlot(5);
             Assert.That(controller.Menu.Level, Is.EqualTo(BattleMenuLevel.Personal));
             Assert.That(controller.Menu.Selection, Is.Null);
             controller.Menu.Back();
             Assert.That(controller.Menu.Cards.Count, Is.EqualTo(4));
+        }
+
+        [UnityTest]
+        public IEnumerator UnselectedSkillCardsShowOnlyNameAndColoredEnergyChanges()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var menu = Object.FindFirstObjectByType<BattlePrototypeController>().Menu;
+            menu.OpenCategory(BattleCardCategory.Foundation);
+            var fountain = menu.Cards.Single(card => card.Key == "MagicFountain");
+            var labels = fountain.GetComponentsInChildren<Text>();
+            Assert.That(labels.Select(label => label.text), Is.EquivalentTo(new[] { "魔法之泉", "-5 元气", "+8 元气" }));
+            Assert.That(labels.Single(label => label.text == "-5 元气").color.r,
+                Is.GreaterThan(labels.Single(label => label.text == "-5 元气").color.g));
+            Assert.That(labels.Single(label => label.text == "+8 元气").color.g,
+                Is.GreaterThan(labels.Single(label => label.text == "+8 元气").color.r));
+            fountain.Activate();
+            var detail = menu.Cards.Single();
+            var detailText = string.Join(" ", detail.GetComponentsInChildren<Text>().Select(label => label.text));
+            Assert.That(detailText, Does.Contain("目标"));
+            Assert.That(detailText, Does.Contain("攻"));
+            Assert.That(detailText, Does.Contain("防"));
         }
 
         [UnityTest]

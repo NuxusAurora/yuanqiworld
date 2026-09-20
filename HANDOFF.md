@@ -1,6 +1,16 @@
 # 当前交接（2026-09-20）
 
-## 最新：旧版经典战斗规则接入 3D 单人对战
+## 最新：普通对战排除冒险招式，招式卡延后显示详情
+
+旧项目当前源码的普通对战默认配置排除元波1–6与杠杆步枪。3D 单人对战现沿用此配置，2–6 个席位均不可使用这七个冒险专属招式；全息卡目录从完整 43 张资源快照中只展示其余 36 张。冒险资源继续保留，分类勘误见 `Design/HolographicBattle.md` 与 `Reference/BATTLE_RULES_PORT.md`。
+
+展开的招式卡只显示名称和元气变化；选中后才显示攻防、目标与说明。消耗数值为红色，获得数值为绿色，魔法之泉等同时消耗和获得的招式会分别显示两个数值。旧版战斗结算源码与资源未修改。
+
+验证：测试先复现目录 43 张、参战者可用冒险技能及卡面提前显示详情；修复后 `rtk proxy python -X utf8 Tools/Validation/validate.py all` 通过，EditMode 130/130、PlayMode 32/32、Windows 主程序构建成功，日志在 `Generated/Validation/20260920T074546121945Z/`。最终清理测试临时资源后的旧版快照检查输出 `SNAPSHOT_PASS runtime=52 intentional_changes=1 data_assets=45 unique_guids=241`，构建回执源代码摘要与当前 Unity 源文件一致。可见 Player 验收 `Generated/Acceptance/battle-cards-20260920-01/` 退出 0，`result.txt` 为 PASS；已查看基础卡目录与选中详情截图。直接进入战斗的体验版也已重新构建，`Generated/Validation/20260920T074546121945Z/preview.log` 显示构建成功、源码摘要一致。
+
+程序：主流程 `Builds/SingleGunSlice.exe`；直接进入战斗 `Builds/Preview/SingleGunBattlePreview.exe`。本轮记录：`WorkLogs/2026-09-20-02-adventure-skill-cards.md`。下一步可让用户在实际程序中体验卡片位置、可读性与快捷键手感，再决定是否调整视觉尺寸；冒险模式场景目前尚未接入新工程。
+
+## 前轮：旧版经典战斗规则接入 3D 单人对战
 
 旧项目 `D:\Code\codex\codex-work\元气` 保持只读。本工程把旧版战斗核心、AI、43 个技能资源和 34 条性质规则复制到独立 `YuanQi.Battle` 程序集，`SliceBattle` 与 3D 全息卡片已接入真实的技能可用性、目标、资源、同步锁定、状态、伤害、胜负和多枪分配等结算。来源、改动边界及复核命令见 `Reference/BATTLE_RULES_PORT.md`。
 

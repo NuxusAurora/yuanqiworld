@@ -1,14 +1,14 @@
 # 全息招式卡分类与来源
 
-来源为旧项目当前磁盘快照；卡面字段以 `Reference/BATTLE_CARDS_SNAPSHOT.json` 中 SHA256 固定。战斗规则使用移植的旧版运行时、43 个技能资源和 34 条性质规则；来源与处理结论见 `Reference/BATTLE_RULES_PORT.md`。
+来源为旧项目当前磁盘快照；卡面字段以 `Reference/BATTLE_CARDS_SNAPSHOT.json` 中 SHA256 固定。战斗规则使用移植的旧版运行时、43 个技能资源和 34 条性质规则；其中普通对战目录只有 36 张。来源与处理结论见 `Reference/BATTLE_RULES_PORT.md`。
 
 用户确认：龙势并入物理；光明、黑暗、陷阱归元素；战术归特殊。特装先归特殊；个人技能为空。
 
-旧卡参考：Assets/Game/UI/Battle/LocalDebugBattleUI.cs 的 DrawAdventureSkillCard：竖向矩形、顶部分色、名称、消耗、攻防、目标和说明。新卡增加世界空间深度、边框与扫描线。
+旧卡参考：Assets/Game/UI/Battle/LocalDebugBattleUI.cs 的 DrawAdventureSkillCard：竖向矩形、顶部分色。新卡增加世界空间深度、边框与扫描线。展开目录时，每张招式卡只显示名称与元气变化；选中后才显示攻防、目标和说明。消耗数值为红色，获得数值为绿色；同时消耗和获得的招式分别显示两个数值。
 
 ## 基础
 
-元气、Duang、龙盾、金身、金枪、金雷、魔法之泉、元波1、元波2、元波3、元波4、元波5、元波6
+元气、Duang、龙盾、金身、金枪、金雷、魔法之泉
 
 ## 物理
 
@@ -20,7 +20,11 @@
 
 ## 特殊
 
-嵚（qing）、新月、土遁、避雷针、杠杆步枪
+嵚（qing）、新月、土遁、避雷针
+
+## 冒险模式专属，不进入普通对战目录
+
+元波1–6、杠杆步枪。旧版 `BattleController.CreateDefaultSetups` 的普通对战配置明确排除这 7 个招式；它们仍保留在完整技能资源快照中，供后续冒险模式使用。此前把它们列入普通对战分类是错误的。
 
 ## 个人技能
 

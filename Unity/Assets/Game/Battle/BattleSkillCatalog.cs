@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using YuanQi.Battle.Skills;
 
 namespace YuanQi3D.Battle
 {
@@ -37,7 +38,13 @@ namespace YuanQi3D.Battle
                 return cards;
             }
         }
-        public static BattleSkillCard[] In(BattleCardCategory category) => All.Where(c => c.category == (int)category).ToArray();
+        public static BattleSkillCard[] In(BattleCardCategory category) => All
+            .Where(c => c.category == (int)category && IsClassicBattleCard(c)).ToArray();
+        private static bool IsClassicBattleCard(BattleSkillCard card)
+        {
+            var id = (SkillId)card.legacyId;
+            return id != SkillId.LeverRifle && (id < SkillId.YuanWave1 || id > SkillId.YuanWave6);
+        }
         public static string Label(BattleCardCategory category) => new[] { "基础", "物理", "元素", "特殊", "个人技能" }[(int)category];
         public static Color Tint(BattleCardCategory category) => new[] {
             new Color(.28f, .95f, 1f), new Color(1f, .69f, .32f),
