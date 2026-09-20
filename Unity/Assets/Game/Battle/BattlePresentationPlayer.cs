@@ -85,7 +85,9 @@ namespace YuanQi3D.Battle
                 }
             }
             yield return new WaitForSeconds(.75f);
-            while (Time.time < resolutionAudioEndsAt || audioSource.isPlaying)
+            // In batch mode AudioSource.isPlaying can remain true after the clip's expected end.
+            // The one-shot audio continues on its own; it need not hold the result screen open.
+            while (Time.time < resolutionAudioEndsAt)
                 yield return null;
             IsPlaying = false;
             completed?.Invoke();

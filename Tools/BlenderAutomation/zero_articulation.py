@@ -213,6 +213,15 @@ def actions(rig):
                 for side,s in (('L',-1),('R',1)):
                     pose['Arm.'+side]=(-8-22*s*math.cos(phase-.3),0,0)
                     pose['Forearm.'+side]=(-98-3*s*math.sin(phase-.5),0,0)
+                    if not armed or side == 'L':
+                        # The near-right-angle elbow needs a neutral wrist and
+                        # a loose fist; the walk pose's 75-degree palm turn
+                        # reads as an upward flip once the forearm comes forward.
+                        pose['Hand.'+side]=(0,0,-s*10)
+                        for finger in (*FINGERS,'Thumb'):
+                            curl=(42,58,42) if finger!='Thumb' else (20,32,22)
+                            for j in range(1,4):
+                                pose[f'{finger}.{j:02}.{side}']=(-curl[j-1],0,0)
                 if armed:
                     # Swing the pistol arm opposite the leading leg, with
                     # less travel than the free arm and a flexed elbow.

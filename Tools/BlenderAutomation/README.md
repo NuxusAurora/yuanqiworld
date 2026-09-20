@@ -4,7 +4,7 @@
 
 本节优先于下方历史实现描述。游戏派生模型已移除全部 Cape 网格及九根披风骨，剩余 52 骨；源雕塑保持不变。现在有十个动作，新增 `Run/ArmedRun`。普通走路 0.8 m/s、0.8 m 循环，低抬脚、小摆臂；跑步 3 m/s、1.8 m 循环，有前倾、屈肘与腾空。Unity 按住任一 Shift 跑步，松开回走。
 
-`test_zero_run.py` 快速检查两类 Walk 和 Run 的实际骨骼运动，完整资产测试同样覆盖；披风测试已替换为无披风检查。Run/ArmedRun 的支撑末段脚掌滚向脚尖，脚尖世界位移与 1.8 m 循环行程匹配，随后进入双脚离地的短暂腾空。两侧跑步肘角按实际骨骼方向约为 83°～89°；持枪右臂随步伐摆动，但摆幅小于左臂。Player `-walkReview` 分别记录 Walk/Run 的 48 帧与时间戳；`-acceptanceCapture` 在世界场景用实际 `W + Shift` 检查 Run 并留下截图。参考和边界见 `Design/WALK_CYCLE_REFERENCES.md`。
+`test_zero_run.py` 快速检查两类 Walk 和 Run 的实际骨骼运动，完整资产测试同样覆盖；披风测试已替换为无披风检查。Run/ArmedRun 的支撑末段脚掌滚向脚尖，脚尖世界位移与 1.8 m 循环行程匹配，随后进入双脚离地的短暂腾空。两侧跑步肘角按实际骨骼方向约为 83°～89°；持枪右臂随步伐摆动，但摆幅小于左臂。跑步空手手腕约转 10°、手指轻握拳，避免沿用行走的 75° 手掌转角后出现上翻；持枪右手继续握枪。Player `-walkReview` 分别记录 Walk/Run 的 48 帧与时间戳；`-acceptanceCapture` 在世界场景用实际 `W + Shift` 检查 Run 并留下截图。参考和边界见 `Design/WALK_CYCLE_REFERENCES.md`。
 
 ## 基础流水线与历史说明
 

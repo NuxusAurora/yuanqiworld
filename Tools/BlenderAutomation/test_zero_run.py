@@ -17,6 +17,15 @@ def check_run(rig):
             bpy.context.scene.frame_set(int(frame), subframe=frame % 1)
             return {b.name: b.matrix.copy() for b in rig.pose.bones}
         samples = [sample(i/48) for i in range(48)]
+        for phase in (0, .25, .5, .75):
+            sample(phase)
+            for side in (('L',) if name == 'ArmedRun' else ('L', 'R')):
+                hand = rig.pose.bones['Hand.'+side]
+                finger = rig.pose.bones['Index.01.'+side]
+                wrist_twist = math.degrees(hand.matrix_basis.to_quaternion().angle)
+                finger_curl = math.degrees(finger.matrix_basis.to_quaternion().angle)
+                assert wrist_twist < 25, (name, side, 'free wrist flips upward', wrist_twist)
+                assert finger_curl > 25, (name, side, 'free hand stays open', finger_curl)
         pelvis_pitch = []
         elbows = {'L': [], 'R': []}
         for pose in samples:

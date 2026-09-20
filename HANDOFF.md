@@ -1,5 +1,13 @@
 # 当前交接（2026-09-20）
 
+## 最新：跑步空手手腕与轻握拳
+
+用户用跑步分解参考图指出一只手向上翻转。诊断为 Run/ArmedRun 沿用行走姿态约 75° 的空手手腕转角，接近 85° 的屈肘让掌心上翻更明显，手指仍近乎伸直。现在仅在跑步循环中把空手手腕调至约 10° 并轻握拳；ArmedRun 的持枪右手握枪曲线保持。两臂摆动、约 83°～89° 的实际肘角、1.8 m 循环与 Shift 跑速未改。`test_zero_run.py` 新增四个相位的手腕/手指断言，先对旧动作失败，修改后及完整 Blender 资产测试通过；重新生成游戏 Blend/FBX，Unity 重建 controller。
+
+Unity 完整验证在 `Generated/Validation/20260920T133732215817Z/` 通过 EditMode 135/135、PlayMode 41/41、主 Player 构建。可见验收 `Generated/Acceptance/run-wrist-20260920-01/` 以实际 `W + Shift` 跑步，退出 0、result PASS、日志 `YHRS_ACCEPTANCE_PASS`，包含世界跑步截图和 Run 48 帧；已检查持枪状态下关键帧。`Generated/Validation/run-wrist-side-20260920/` 是不含枪模型的 Blender 侧面图，不能据此判断右手实际握枪外观。预览版构建日志 `Generated/Validation/preview-run-wrist-20260920.log` 记录 Success，两个程序都需重启加载新 FBX。
+
+完整 Unity PlayMode 首次暴露战斗音频状态在无图形模式持续为 `isPlaying`，超过片段预计结束时间后仍卡住演出。单项失败诊断显示 `Time.time=7.008`、`resolutionAudioEndsAt=5.755`、`audioSource.isPlaying=True`；演出现在按片段时长释放，音频本身继续播放。此前失败的单项与全量 41 项均复测通过。最终连续跑步观感仍需真人体验，重点看参考图所示手腕是否自然。
+
 ## 最新：持枪跑步脚尖蹬地与约 85° 肘角
 
 本轮检查确认 Run/ArmedRun 位于 `Unity/Assets/Art/Characters/ZeroV04Game.fbx`，由 `Tools/BlenderAutomation/zero_articulation.py` 生成；Rig 为 Generic。Root 原地、Animator `Apply Root Motion` 为关，`WorldPrototypeController` 用 `CharacterController.SimpleMove` 驱动世界位移。脚部双骨 IK 只在 Blender 中求解并烘焙，项目没有运行时 Foot IK 或 Animation Rigging。Run 的支撑脚原先始终平放，ArmedRun 的右臂持枪姿势又被通用跑步摆臂覆盖；这两处与用户指出的蹬地不足、枪手摆动失控相符。
