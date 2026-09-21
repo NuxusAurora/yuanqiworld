@@ -206,7 +206,7 @@ namespace YuanQi3D.Battle
                 Vector3 forward = Vector3.ProjectOnPlane(aimPoint - player.position, Vector3.up).normalized;
                 if (forward.sqrMagnitude < .001f) forward = player.forward;
                 Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
-                Vector3 desiredLocked = player.position - forward * .85f + right * .55f + Vector3.up * 2.05f;
+                Vector3 desiredLocked = player.position - forward * 1.65f + right * .85f + Vector3.up * 2.05f;
                 float tangent = Mathf.Tan(view.fieldOfView * Mathf.Deg2Rad * .5f);
                 Vector2 reticle = ActiveReticle;
                 Vector3 localReticleRay = new Vector3(
@@ -221,7 +221,9 @@ namespace YuanQi3D.Battle
                 return;
             }
             Vector3 target = WorldPrototypeController.CameraTarget(player.position, angles);
-            Vector3 desired = target + WorldPrototypeController.CameraOffset(angles, distance);
+            // A closer, higher shoulder view sees over the torso instead of hiding both forearms behind it.
+            if (gunAim) target += Vector3.up * .25f + Quaternion.Euler(0f, angles.x, 0f) * Vector3.right * .2f;
+            Vector3 desired = target + WorldPrototypeController.CameraOffset(angles, gunAim ? distance * .6f : distance);
             view.transform.position = snap ? desired : Vector3.Lerp(view.transform.position, desired, 1f - Mathf.Exp(-5f * Time.deltaTime));
             view.transform.LookAt(target);
         }

@@ -12,6 +12,8 @@ namespace YuanQi3D.Tests
     public sealed class GunSelectionTests
     {
         private static Transform Find(Transform root, string name) => root.GetComponentsInChildren<Transform>(true).First(t => t.name == name);
+        // Sight geometry is independent of the grip-to-muzzle diagonal used by the old solver.
+        private static Vector3 PhysicalBarrel(Transform actor) => Find(actor, "FrontSight").position - Find(actor, "RearSight").position;
         private static void Select(BattlePrototypeController battle, string id)
         {
             var card = BattleSkillCatalog.All.First(c => c.id == id);
@@ -114,7 +116,7 @@ namespace YuanQi3D.Tests
             battle.SelectTarget(3);
             yield return null;
 
-            Vector3 barrel = Find(actor.transform, "MuzzleAnchor").position - Find(actor.transform, "GripAnchor").position;
+            Vector3 barrel = PhysicalBarrel(actor.transform);
             Vector3 target = battle.View.Actors[2].position + Vector3.up * 1.15f - actor.MuzzleWorldPosition;
             Assert.That(Vector3.Angle(barrel, target), Is.LessThan(4f),
                 "Locking a character must point the rendered gun barrel at that character, not merely freeze the camera.");
@@ -134,14 +136,20 @@ namespace YuanQi3D.Tests
 
             battle.View.ApplyLookInput(new Vector2(180f, 0f));
             yield return new WaitForSeconds(.35f);
-            Vector3 freeBarrel = (Find(actor.transform, "MuzzleAnchor").position -
-                Find(actor.transform, "GripAnchor").position).normalized;
+            Vector3 freeBarrel = PhysicalBarrel(actor.transform).normalized;
             Assert.That(Vector3.Angle(freeBarrel, battle.View.AimRay.direction), Is.LessThan(5f),
                 "Before lock, moving the view horizontally must move the rendered muzzle with the reticle.");
+            foreach (string side in new[] { "L", "R" })
+            {
+                float wristY = Camera.main.WorldToViewportPoint(Find(actor.transform, "Hand." + side).position).y;
+                float shoulderY = Camera.main.WorldToViewportPoint(Find(actor.transform, "Arm." + side).position).y;
+                Assert.That(wristY - shoulderY, Is.GreaterThan(.04f),
+                    "The aiming hands must clear the shoulder silhouette instead of disappearing behind the torso.");
+            }
 
             battle.SelectTarget(3);
             yield return new WaitForSeconds(.8f);
-            Vector3 lockedBarrel = Find(actor.transform, "MuzzleAnchor").position - Find(actor.transform, "GripAnchor").position;
+            Vector3 lockedBarrel = PhysicalBarrel(actor.transform);
             Vector3 target = battle.View.Actors[2].position + Vector3.up * 1.15f - actor.MuzzleWorldPosition;
             Assert.That(Vector3.Angle(lockedBarrel, target), Is.LessThan(4f),
                 "After the overhead camera settles, the rendered muzzle must stay on the locked target rather than the floor.");
@@ -163,7 +171,7 @@ namespace YuanQi3D.Tests
             Vector3 target = battle.View.Actors[1].position + Vector3.up * 1.15f;
             Vector3 targetViewport = Camera.main.WorldToViewportPoint(target);
             Vector3 muzzleViewport = Camera.main.WorldToViewportPoint(actorMuzzle(player));
-            Vector3 barrel = Find(player, "MuzzleAnchor").position - Find(player, "GripAnchor").position;
+            Vector3 barrel = PhysicalBarrel(player);
             Assert.That(Camera.main.transform.position.y - player.position.y, Is.GreaterThan(1.85f),
                 "The locked view must look down from clearly above the player.");
             Assert.That(Vector2.Distance(targetViewport, battle.View.ActiveReticle), Is.LessThan(.025f),
@@ -177,6 +185,34 @@ namespace YuanQi3D.Tests
         }
 
         private static Vector3 actorMuzzle(Transform actor) => Find(actor, "MuzzleAnchor").position;
+
+        [UnityTest]
+        public IEnumerator LockedAimKeepsHandsAboveTheBottomHud()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            Select(battle, "SingleGun");
+            yield return new WaitForSeconds(2.3f);
+            battle.SelectTarget(2);
+            yield return new WaitForSeconds(1f);
+            foreach (string side in new[] { "L", "R" })
+            {
+                Vector3 shoulder = Find(battle.View.Actors[0], "Arm." + side).position;
+                Vector3 elbow = Find(battle.View.Actors[0], "Forearm." + side).position;
+                Vector3 wrist = Find(battle.View.Actors[0], "Hand." + side).position;
+                float length = Vector3.Distance(shoulder, elbow) + Vector3.Distance(elbow, wrist);
+                Assert.That(Vector3.Distance(shoulder, wrist) / length, Is.GreaterThan(.96f),
+                    "The reference aim extends both arms forward instead of folding the support arm against the chest.");
+            }
+            foreach (string joint in new[] { "Hand.R", "Hand.L", "Forearm.R", "Forearm.L" })
+            {
+                Vector3 viewport = Camera.main.WorldToViewportPoint(Find(battle.View.Actors[0], joint).position);
+                Assert.That(viewport.z, Is.GreaterThan(Camera.main.nearClipPlane), joint);
+                Assert.That(viewport.y, Is.InRange(.25f, .9f), joint + " must be visible above the battle HUD.");
+                Assert.That(viewport.x, Is.InRange(.04f, .96f), joint);
+            }
+        }
 
         [UnityTest]
         public IEnumerator EveryGunCardPreparesAndEarlyBackCancelsDelayedSound()

@@ -6,7 +6,7 @@ namespace YuanQi3D.Battle
     // Evaluate after animation: both hands follow recoil while the gun stays attached to the right palm.
     internal sealed class TwoHandGunPose
     {
-        private readonly Transform actor, rightArm, rightForearm, rightHand, leftArm, leftForearm, leftHand, grip, muzzle;
+        private readonly Transform actor, rightArm, rightForearm, rightHand, leftArm, leftForearm, leftHand, grip, muzzle, barrelMouth;
         private readonly Transform[] leftFingers, rightFingers;
         private readonly Vector3 leftPalm;
 
@@ -18,6 +18,7 @@ namespace YuanQi3D.Battle
             leftArm = Find("Arm.L"); leftForearm = Find("Forearm.L"); leftHand = Find("Hand.L");
             grip = weapon.GetComponentsInChildren<Transform>(true).First(t => t.name == "GripAnchor");
             muzzle = weapon.GetComponentsInChildren<Transform>(true).First(t => t.name == "MuzzleAnchor");
+            barrelMouth = weapon.GetComponentsInChildren<Transform>(true).First(t => t.name == "BarrelMouth");
             leftFingers = actor.GetComponentsInChildren<Transform>(true).Where(t =>
                 t.name.EndsWith(".L") && (t.name.StartsWith("Index.") || t.name.StartsWith("Middle.") ||
                 t.name.StartsWith("Ring.") || t.name.StartsWith("Little.") || t.name.StartsWith("Thumb."))).ToArray();
@@ -31,11 +32,12 @@ namespace YuanQi3D.Battle
         public void Apply(float weight, Vector3? aimPoint = null)
         {
             if (weight <= 0 || rightHand == null || leftHand == null || rightArm == null || leftArm == null) return;
-            // Bring the firing hand toward the sternum so the support arm can reach without stretching.
+            // Raise the supported grip above the shoulders for aim; a low sternum grip
+            // hides both forearms behind the torso in the gameplay shoulder view.
             Vector3 aimDirection = aimPoint.HasValue
                 ? (aimPoint.Value - muzzle.position).normalized
                 : actor.forward;
-            Vector3 rightTarget = actor.position + actor.up * 1.24f + aimDirection * .30f;
+            Vector3 rightTarget = actor.position + actor.up * 1.46f + aimDirection * .38f;
             GunCockPose.Solve(rightArm, rightForearm, rightHand, Vector3.Lerp(rightHand.position, rightTarget, weight),
                 Vector3.ProjectOnPlane(rightArm.position - leftArm.position, actor.up).normalized - actor.up, rightHand.rotation);
             if (aimPoint.HasValue)
@@ -45,7 +47,8 @@ namespace YuanQi3D.Battle
                 // converges on the selected character.
                 for (int iteration = 0; iteration < 2; iteration++)
                 {
-                    Vector3 barrel = muzzle.position - grip.position;
+                    // GripAnchor is below the bore: that diagonal tilts the actual barrel down by 28 degrees.
+                    Vector3 barrel = muzzle.position - barrelMouth.position;
                     Vector3 desired = aimPoint.Value - muzzle.position;
                     if (barrel.sqrMagnitude > .000001f && desired.sqrMagnitude > .000001f)
                         rightHand.rotation = Quaternion.Slerp(rightHand.rotation,

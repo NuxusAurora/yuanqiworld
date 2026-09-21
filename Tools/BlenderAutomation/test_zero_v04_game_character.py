@@ -15,6 +15,18 @@ if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 
 
+def check_wrist_weights():
+    for side in ('L', 'R'):
+        for name in (f'Z02_Glove_{side}', f'Z02_Forearm_{side}'):
+            obj = bpy.data.objects[name]
+            wrist_vertices = [v for v in obj.data.vertices if .929 < (obj.matrix_world @ v.co).z < .933]
+            assert wrist_vertices, f'{name}: no seam vertices sampled'
+            for vertex in wrist_vertices:
+                weights = {obj.vertex_groups[g.group].name: g.weight for g in vertex.groups}
+                assert weights.get('Hand.'+side, 0) > .15 and weights.get('Forearm.'+side, 0) > .15, \
+                    f'{name}: wrist seam needs shared skin weights, got {weights}'
+
+
 def main():
     builder = importlib.import_module("build_zero_v04_game_character")
     with tempfile.TemporaryDirectory() as directory:
@@ -22,6 +34,7 @@ def main():
         fbx = Path(directory) / "ZeroV04Game.fbx"
         builder.build_assets(blend, fbx)
         bpy.ops.wm.open_mainfile(filepath=str(blend))
+        check_wrist_weights()
 
         # Unity culls back faces: Blender's two-sided render can hide reversed
         # facial surfaces and an inward-facing scalp, including during head pitch.

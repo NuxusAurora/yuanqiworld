@@ -62,6 +62,32 @@ namespace YuanQi3D.Diagnostics
         private IEnumerator Run()
         {
             yield return new WaitForSecondsRealtime(.7f);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-aimPoseReview") >= 0)
+            {
+                yield return SceneManager.LoadSceneAsync("BattlePrototype");
+                yield return null;
+                var review = FindFirstObjectByType<BattlePrototypeController>();
+                review.View.ReleaseMouseControl();
+                review.Menu.OpenCategory(BattleCardCategory.Physical);
+                review.Menu.ChooseSlot(1);
+                yield return new WaitForSecondsRealtime(2.5f);
+                for (int i = 0; i < 40; i++)
+                {
+                    Vector3 screen = Camera.main.WorldToViewportPoint(review.View.Actors[1].position + Vector3.up * 1.15f);
+                    Vector2 error = new Vector2(screen.x, screen.y) - BattleOrbitView.Reticle;
+                    review.View.ApplyLookInput(Vector2.ClampMagnitude(error * 190f, 90f));
+                    yield return new WaitForSecondsRealtime(.06f);
+                }
+                yield return Capture("target-free-aim");
+                yield return CaptureAimPose(review, "free");
+                review.SelectTarget(2);
+                yield return new WaitForSecondsRealtime(1f);
+                yield return Capture("target-locked");
+                yield return CaptureAimPose(review, "locked");
+                File.WriteAllText(Path.Combine(directory, "result.txt"), "CAPTURE_COMPLETE: posed gameplay cameras and frozen side/grip inspection; requires visual review, not input acceptance.");
+                Application.Quit(0);
+                yield break;
+            }
             if (SceneManager.GetActiveScene().name == "Bootstrap")
             {
                 yield return Capture("bootstrap");
@@ -572,7 +598,9 @@ namespace YuanQi3D.Diagnostics
             battle.Menu.OpenCategory(BattleCardCategory.Physical);
             yield return Press(Key.Digit1);
             yield return AimAt(battle.View, battle.View.Actors[1].position + Vector3.up * 1.15f);
+            yield return new WaitForSecondsRealtime(2.4f);
             yield return Capture("target-free-aim");
+            yield return CaptureAimPose(battle, "free");
             InputSystem.QueueStateEvent(acceptanceMouse, new MouseState { buttons = 1 });
             yield return new WaitForSecondsRealtime(.12f);
             InputSystem.QueueStateEvent(acceptanceMouse, new MouseState());
@@ -584,12 +612,47 @@ namespace YuanQi3D.Diagnostics
             if (Vector2.Distance(lockedAngles, battle.View.Angles) > .001f)
                 throw new InvalidOperationException("Locked target did not freeze mouse look.");
             yield return Capture("target-locked");
+            yield return CaptureAimPose(battle, "locked");
             yield return Press(Key.Q);
             if (battle.SelectedTarget != -1 || battle.View.TargetLocked || battle.Menu.Selection == null)
                 throw new InvalidOperationException("Q did not cancel target lock while preserving the selected skill.");
             InputSystem.RemoveDevice(acceptanceKeyboard); acceptanceKeyboard = null;
             InputSystem.RemoveDevice(acceptanceMouse); acceptanceMouse = null;
             battle.Menu.ShowCategories();
+        }
+
+        private IEnumerator CaptureAimPose(BattlePrototypeController battle, string label)
+        {
+            var actor = battle.View.Actors[0];
+            var presentation = actor.GetComponent<CombatantPresentation>();
+            var animator = actor.GetComponentInChildren<Animator>();
+            var camera = Camera.main;
+            Vector3 position = camera.transform.position;
+            Quaternion rotation = camera.transform.rotation;
+            float fov = camera.fieldOfView;
+            var joints = actor.GetComponentsInChildren<Transform>(true);
+            File.WriteAllLines(Path.Combine(directory, label + "-aim-pose.txt"),
+                joints.Where(t => new[] { "Arm.R", "Forearm.R", "Hand.R", "Arm.L", "Forearm.L", "Hand.L", "FrontSight", "RearSight" }.Contains(t.name))
+                    .Select(t => $"{t.name}: local={actor.InverseTransformPoint(t.position):F4} viewport={camera.WorldToViewportPoint(t.position):F4}"));
+            // Freeze the actual gameplay pose before moving the inspection camera.
+            battle.enabled = false;
+            battle.View.enabled = false;
+            animator.enabled = false;
+            presentation.enabled = false;
+            camera.fieldOfView = 40f;
+            camera.transform.position = actor.TransformPoint(new Vector3(2f, 1.6f, .6f));
+            camera.transform.LookAt(actor.position + Vector3.up * 1.25f + actor.forward * .15f);
+            yield return Capture(label + "-aim-side");
+            camera.fieldOfView = 35f;
+            camera.transform.position = actor.TransformPoint(new Vector3(1.0f, 1.65f, 1.0f));
+            camera.transform.LookAt(actor.position + Vector3.up * 1.43f + actor.forward * .28f);
+            yield return Capture(label + "-aim-grip");
+            camera.transform.SetPositionAndRotation(position, rotation);
+            camera.fieldOfView = fov;
+            presentation.enabled = true;
+            animator.enabled = true;
+            battle.enabled = true;
+            battle.View.enabled = true;
         }
 
         private IEnumerator AimAt(BattleOrbitView view, Vector3 point)

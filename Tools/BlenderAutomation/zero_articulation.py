@@ -64,6 +64,11 @@ def weights(obj, rig, fallback):
             top=.85 if finger is not None else .884
             t=max(0,min(2,(top-z)/length*3-.35)); j=min(1,int(t))
             w=pair(f'{f}.{j+1:02}.{side}',f'{f}.{j+2:02}.{side}',smooth(t-j))
+        elif name.startswith(('Z02_Glove_', 'Z02_Forearm_')):
+            # Both sides of the soft wrist seam must share the same blend.
+            # Rigid forearm skin meeting a rigid hand glove splits when aiming.
+            # Armor still follows its owning bone in the branches below.
+            w=pair('Hand.'+side,'Forearm.'+side,smooth((z-.91)/.04))
         elif any(t in name for t in ('Glove','Knuckle','Nail')):
             w={'Hand.'+side:1}
         elif fallback.startswith('Arm.'):

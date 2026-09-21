@@ -1,5 +1,17 @@
 # 当前交接（2026-09-21）
 
+## 最新：按持枪参考修正真实枪管方向、双臂轮廓及手腕蒙皮
+
+用户明确反馈上一轮失败：瞄准时手臂消失、锁定后枪口指地；随后要求网上找持枪参考，并授权修改模型，以效果为准。该授权覆盖此前对本次持枪改进的“源模型不变”限制。参考来源及改编目标记录于 `Reference/AIM_POSE.md`。
+
+上一轮代码和测试共同误把 `GripAnchor → MuzzleAnchor` 斜线当作枪管。改用前后准星的独立回归后，旧实现自由瞄准偏差 26.58°、锁定偏差 28.72°；运行求解现使用实际 `BarrelMouth → MuzzleAnchor` 轴线。侧面检查证明双臂未被删除，而是低位持枪被躯干遮挡，旧锁定机位还把右手压到画面高度 4.6%、肘部裁出画面。现在双手抬起前伸，腕部目标高 1.46 米、向前 0.38 米，双骨求解保留骨段长度；备枪机位缩近、抬高观察点，锁定机位改为后退 1.65 米、右移 0.85 米、高 2.05 米，保持目标准星对位。没有改变战斗结算或确认规则。
+
+模型也已修改：游戏派生的手套和前臂皮肤在手腕共享 Hand/Forearm 平滑权重，修正两侧各自刚性绑定的硬折缝；护腕硬甲保持刚性。已重新生成 `Blender/Characters/ZeroV04Game.blend` 和游戏 FBX；本轮无需修改 v06 源雕塑。完整 Blender 测试 `Generated/Validation/aim-wrist-blender-test.log` 含 `ZERO_V04_GAME_CHARACTER_TEST_PASS`。Unity 最终 `Generated/Validation/20260921T103807294692Z/`：EditMode 141/141、PlayMode 63/63、主构建成功。预览构建 `Generated/Validation/aim-reference-preview-final/preview.log` 成功；两份回执源码摘要均为 `954630cb08877973d964e5dde1e99e53c170e9d577c286c8095b9fa41b07d58c`。Animator 六条过渡内容相同，仅内部 ID 更新。
+
+最终可见姿态检查 `Generated/Acceptance/aim-reference-final/` 退出 0、无异常，已查看自由瞄准、锁定和握把近景，前臂可见、枪管不再指地。新 `-aimPoseReview` 是控制器直接摆姿态并冻结侧面/握把检查，相应 `CAPTURE_COMPLETE` 不能冒充键鼠或真人验收。手指与手套仍为现有风格化网格，不宣称逐指碰撞拟合或照片级解剖精度。下一步用最新主程序/战斗预览版体验连续转头、侧向目标锁定与姿态自然度；允许继续修改模型，以实际效果为准。
+
+最终模拟键鼠全流程 Generated/Acceptance/aim-input-final/ 退出 0，result 为 PASS: input-driven walk, idle, world trigger, locked combat, complete playback, victory return，日志含 YHRS_ACCEPTANCE_PASS，无异常；已复查该流程的锁定持枪截图。此证据覆盖实际输入链路，但不等同于真人手感验收。
+
 ## 最新：枪口在锁定前后持续跟随准星
 
 修复选中枪械、尚未锁定人物时实体枪口只沿角色正前方、不随水平视线转动的问题。根因是自由瞄准阶段把 `gunAimPoint` 保持为 `null`，`TwoHandGunPose` 因而固定退回 `actor.forward`；现在备枪且未锁定时，每帧把当前准星射线上的远点传入持枪求解。锁定人物后仍切换为人物胸口世界坐标，越肩相机稳定后枪管继续对准目标，不会朝地板。战斗规则、目标确认和伤害未改。
