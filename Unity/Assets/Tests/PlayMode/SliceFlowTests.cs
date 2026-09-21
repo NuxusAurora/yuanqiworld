@@ -477,6 +477,73 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator GunDrawPalmContactsHolsterAndTransfersBeforeFiring()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var actor = GameObject.Find("PlayerCombatant");
+            var animator = actor.GetComponentInChildren<Animator>();
+            var equipment = actor.GetComponent<CombatantPresentation>();
+            Transform socket = FindChild(actor.transform, "WeaponSocket");
+            Transform holster = FindChild(actor.transform, "RightBootQuickDrawHolster");
+            Transform gun = FindChild(actor.transform, "SingleGunWeapon");
+            animator.Play("GunDraw", 0, 8f / 23f);
+            animator.Update(0f);
+            Transform shin = FindChild(actor.transform, "Shin.R");
+            Transform ankle = FindChild(actor.transform, "Foot.R");
+            Transform other = FindChild(actor.transform, "Shin.L");
+            Vector3 up = (shin.position-ankle.position).normalized;
+            Vector3 outward = Vector3.ProjectOnPlane(shin.position-other.position, up).normalized;
+            Vector3 dynamicPoint = (shin.position+ankle.position)*.5f + outward*.085f;
+            Assert.That(Vector3.Distance(socket.position, holster.position), Is.LessThan(.015f),
+                $"The imported palm must meet the actual boot grip at frame 9. socket={socket.position:F4} rigid={holster.position:F4} dynamic={dynamicPoint:F4} dynamicGap={Vector3.Distance(socket.position,dynamicPoint)}");
+            equipment.PlayGunDraw();
+            Assert.That(gun.parent, Is.EqualTo(holster));
+            yield return new WaitForSeconds(.42f);
+            Assert.That(gun.parent, Is.EqualTo(socket));
+            Assert.That(Vector3.Distance(FindChild(gun, "GripAnchor").position, socket.position), Is.LessThan(.005f));
+            Assert.That(GameObject.Find("SingleGun muzzle flash"), Is.Null);
+            yield return new WaitForSeconds(.55f);
+            equipment.PlayFire(actor.transform.position + actor.transform.forward * 5f + Vector3.up);
+            Vector3 barrel = (FindChild(gun, "MuzzleAnchor").position-FindChild(gun, "GripAnchor").position).normalized;
+            Assert.That(Vector3.Dot(barrel, actor.transform.forward), Is.GreaterThan(.7f),
+                $"Draw-to-fire must retain an aimed barrel, not recalibrate in the crouched pose: {barrel}");
+            equipment.PlayGunDraw();
+            yield return new WaitForSeconds(.12f);
+            equipment.CancelEffects();
+            yield return new WaitForSeconds(.4f);
+            Assert.That(gun.parent, Is.EqualTo(holster), "Cancelled draw must not reattach the weapon later.");
+        }
+
+        [UnityTest]
+        public IEnumerator NewWorldStartsWithCloserCamera()
+        {
+            WorldBattleSession.StartNewGame();
+            yield return SceneManager.LoadSceneAsync("WorldPrototype");
+            yield return null;
+            var player = Object.FindFirstObjectByType<WorldPrototypeController>();
+            Assert.That(Vector3.Distance(Camera.main.transform.position, player.transform.position + Vector3.up * 1.3f),
+                Is.EqualTo(WorldPrototypeController.InitialCameraDistance).Within(.1f));
+        }
+
+        [UnityTest]
+        public IEnumerator ImpactEmitsOnVisibleTorsoSurfaceAndCancelsCleanly()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var actor = GameObject.Find("PlayerCombatant");
+            var equipment = actor.GetComponent<CombatantPresentation>();
+            Vector3 centre = actor.transform.position + Vector3.up * 1.15f;
+            equipment.PlayImpact(centre, actor.transform.forward);
+            var effect = GameObject.Find("SingleGun impact sparks");
+            Assert.That(Vector3.Dot(effect.transform.position-centre, actor.transform.forward), Is.GreaterThan(.15f));
+            Assert.That(effect.GetComponent<ParticleSystemRenderer>().sharedMaterial.GetTexture("_BaseMap"), Is.Not.Null);
+            equipment.CancelEffects();
+            yield return null;
+            Assert.That(GameObject.Find("SingleGun impact sparks"), Is.Null);
+        }
+
+        [UnityTest]
         public IEnumerator DoubleBladeActionDrawsBothWaistKnives()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");
@@ -561,7 +628,7 @@ namespace YuanQi3D.Tests
             Assert.That(FindChild(firingActor.transform, "SingleGunWeapon").parent.name,
                 Is.EqualTo("RightBootQuickDrawHolster"), "The hand must reach for the boot before the shot.");
             Assert.That(GameObject.Find("SingleGun projectile"), Is.Null);
-            yield return new WaitForSeconds(.38f);
+            yield return new WaitForSeconds(CombatantPresentation.GunDrawDuration + .10f);
             var initialFlash = GameObject.Find("SingleGun muzzle flash");
             var initialProjectile = GameObject.Find("SingleGun projectile");
             Assert.That(initialFlash, Is.Not.Null);

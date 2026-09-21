@@ -1,5 +1,15 @@
 # 当前交接（2026-09-20）
 
+## 最新：选枪拔枪上膛、返回收枪与 1.5 倍瞄准
+
+初始世界镜头缩近至 5.2 m。GunDraw 重做右手到鞋套的接触、提枪和左脚支撑，完整播放 23/24 秒；源雕塑未改。选择任意 IsGun 技能即开始拔枪，再用 0.84 秒双手拉套筒动作配合同一原始上膛音效（动作 0.20 秒触发）；准备完成保持持枪，确认不会重复拔枪，提前确认等待准备完成。返回上级取消声音并反向收枪，快速取消不迟发声音。持枪瞄准平滑放大 1.5 倍（60° FOV 到约 42.10°），取消时恢复，滚轮距离保持。
+
+枪口火花、烟雾使用 Kenney Particle Pack CC0 原始纹理，许可与来源位于 Art/VFX/Kenney；增加短弹道拖尾、命中表面火花和短时枪口灯。技能伤害与发射数量不变。
+
+最终验证 `Generated/Validation/20260921T044427500878Z/`：EditMode 141/141、PlayMode 55/55、主构建成功；`Generated/Validation/gun-selection-final/preview.log` 预览构建成功。主构建 source SHA256 与当前 Unity 内容一致。Blender 完整资产检查 `Generated/Validation/draw-grounded-asset-test.log` PASS。
+
+可见 Player `Generated/Acceptance/camera-gun-selection-20260920-01/` 退出 0、result PASS、YHRS_ACCEPTANCE_PASS，无异常日志；已查看上膛接触、持续持枪、瞄准放大、收枪恢复及特效近景。selection-timing.csv 记录真实动作与 AudioSource 时序，runtime-loopback.wav 为 27.04 秒系统输出录音；没有将录制等同于主观试听。连续截图受截屏耗时影响，不是固定帧率录像。下一步重启主程序体验连续选枪/返回与瞄准倍率。详见 WorkLogs/2026-09-20-19-camera-gun-selection-vfx.md。
+
 ## 最新：上臂下垂、消除侧向外张
 
 用户要求手臂竖直向下而不是向外张开。定位为源雕塑/骨架 A-pose 的侧向倾斜未被基础动作抵消，旧 Idle 手腕相对肩部横向偏离约 0.131 m。现仅在 Idle/Walk/Run 及持枪分支中依据静止骨骼方向校正上臂和前臂，下游关节抵消上游校正，保持掌心/握枪方向；胸部坐标内肩肘腕横向对齐，跑步肘角仍约 82.7°～88.9°，保留前后摆动。专项战斗姿态、腿部动作及源雕塑保持。

@@ -12,6 +12,12 @@ namespace YuanQi3D.Battle
         private BattleAudioLibrary clips;
         private Material projectileMaterial;
         private AudioSource audioSource;
+        private AudioSource selectionAudio;
+        private Coroutine gunSelection;
+        private Coroutine resolution;
+        public bool IsPreparingGun { get; private set; }
+        public bool IsGunReady { get; private set; }
+        public bool GunAimActive => IsGunReady && player != null && player.IsGunDrawn && !player.IsCocking && !player.IsHolstering;
         private GameObject projectile;
         private float resolutionAudioEndsAt;
         public bool IsPlaying { get; private set; }
@@ -29,13 +35,56 @@ namespace YuanQi3D.Battle
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
             audioSource.spatialBlend = 0f;
+            selectionAudio = gameObject.AddComponent<AudioSource>();
+            selectionAudio.playOnAwake = false;
+            selectionAudio.spatialBlend = 0f;
+            selectionAudio.clip = clips.Selection;
         }
 
-        public void PlaySelection() => audioSource.PlayOneShot(clips.Selection);
+        public void PrepareGunSelection()
+        {
+            CancelGunSelection(false);
+            player.CancelEffects();
+            IsPreparingGun = true;
+            gunSelection = StartCoroutine(PrepareSelectedGun());
+        }
+
+        private IEnumerator PrepareSelectedGun()
+        {
+            player.PlayGunDraw(true);
+            yield return new WaitForSeconds(CombatantPresentation.GunDrawDuration);
+            player.PlayGunCock(() => selectionAudio.Play());
+            yield return new WaitUntil(() => !player.IsCocking);
+            IsPreparingGun = false;
+            IsGunReady = true;
+            gunSelection = null;
+        }
+
+        public void CancelGunSelection(bool animate = true)
+        {
+            if (gunSelection != null) StopCoroutine(gunSelection);
+            gunSelection = null;
+            bool hadSelection = IsPreparingGun || IsGunReady;
+            IsPreparingGun = IsGunReady = false;
+            if (selectionAudio != null) selectionAudio.Stop();
+            if (hadSelection && player != null)
+            {
+                if (animate) player.PlayGunHolster();
+                else player.CancelEffects();
+            }
+        }
 
         public void Play(SliceBattle battle, Action completed)
         {
-            Cancel();
+            // Preserve an in-flight selection preparation when the user
+            // confirms quickly. Resolution waits for it instead of drawing twice.
+            if (resolution != null) StopCoroutine(resolution);
+            if (projectile != null) Destroy(projectile);
+            projectile = null;
+            audioSource.Stop();
+            resolutionAudioEndsAt = 0;
+            if (!IsPreparingGun && !IsGunReady) player.CancelEffects();
+            enemy.CancelEffects();
             var results = new SliceResolution[battle.LastResults.Count];
             var defeated = new bool[results.Length];
             for (int i = 0; i < results.Length; i++)
@@ -44,7 +93,7 @@ namespace YuanQi3D.Battle
                 defeated[i] = results[i].TargetId != 0 && battle.Health(results[i].TargetId) == 0;
             }
             IsPlaying = true;
-            StartCoroutine(PlaySnapshot(results, defeated, completed));
+            resolution = StartCoroutine(PlaySnapshot(results, defeated, completed));
         }
 
         private IEnumerator PlaySnapshot(SliceResolution[] results, bool[] defeated, Action completed)
@@ -68,8 +117,13 @@ namespace YuanQi3D.Battle
                 }
                 if (result.Skill != SliceSkill.SingleGun) continue;
                 var origin = Actor(result.CasterId);
-                origin.PlayGunDraw();
-                yield return new WaitForSeconds(.28f);
+                if (origin == player && IsPreparingGun)
+                    yield return new WaitUntil(() => !IsPreparingGun);
+                if (!origin.IsGunDrawn)
+                {
+                    origin.PlayGunDraw(true);
+                    yield return new WaitForSeconds(CombatantPresentation.GunDrawDuration);
+                }
                 for (int shot = 0; shot < result.ShotCount; shot++)
                 {
                     PlayResolutionAudio(clips.Shot);
@@ -80,10 +134,19 @@ namespace YuanQi3D.Battle
                     projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                     projectile.name = "SingleGun projectile";
                     projectile.transform.SetParent(transform, true);
-                    projectile.transform.localScale = Vector3.one * .22f;
+                    projectile.transform.localScale = new Vector3(.045f, .045f, .24f);
+                    projectile.transform.rotation = Quaternion.LookRotation((to-from).normalized);
                     projectile.transform.position = from;
                     projectile.GetComponent<Renderer>().sharedMaterial = projectileMaterial;
                     Destroy(projectile.GetComponent<Collider>());
+                    var trail = projectile.AddComponent<TrailRenderer>();
+                    trail.sharedMaterial = projectileMaterial;
+                    trail.time = .065f;
+                    trail.startWidth = .045f;
+                    trail.endWidth = 0f;
+                    trail.minVertexDistance = .025f;
+                    trail.startColor = new Color(.6f, 1f, .95f, .85f);
+                    trail.endColor = new Color(.1f, .65f, .7f, 0f);
                     for (float t = 0; t < .24f; t += Time.deltaTime)
                     {
                         projectile.transform.position = Vector3.Lerp(from, to, t / .24f);
@@ -91,6 +154,8 @@ namespace YuanQi3D.Battle
                     }
                     Destroy(projectile);
                     projectile = null;
+                    if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
+                        Actor(result.TargetId).PlayImpact(to, (from-to).normalized);
                 }
                 if (result.Outcome == SliceOutcome.Hit)
                 {
@@ -104,6 +169,8 @@ namespace YuanQi3D.Battle
             while (Time.time < resolutionAudioEndsAt)
                 yield return null;
             IsPlaying = false;
+            IsGunReady = false;
+            resolution = null;
             completed?.Invoke();
         }
 
@@ -118,6 +185,9 @@ namespace YuanQi3D.Battle
         public void Cancel()
         {
             StopAllCoroutines();
+            gunSelection = resolution = null;
+            IsPreparingGun = IsGunReady = false;
+            if (selectionAudio != null) selectionAudio.Stop();
             IsPlaying = false;
             resolutionAudioEndsAt = 0f;
             if (projectile != null) Destroy(projectile);

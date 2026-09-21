@@ -27,7 +27,7 @@ namespace YuanQi3D.UI
         public void ShowCategories()
         {
             if (!InputEnabled) return;
-            Clear(); Selection = null; Level = BattleMenuLevel.Categories;
+            Clear(); ClearSelection(); Level = BattleMenuLevel.Categories;
             for (int i = 0; i < 4; i++)
             {
                 var category = (BattleCardCategory)i;
@@ -41,7 +41,7 @@ namespace YuanQi3D.UI
         public void OpenCategory(BattleCardCategory category)
         {
             if (!InputEnabled) return;
-            Clear(); Category = category; Selection = null;
+            Clear(); Category = category; ClearSelection();
             Level = category == BattleCardCategory.Personal ? BattleMenuLevel.Personal : BattleMenuLevel.Skills;
             var skills = BattleSkillCatalog.In(category);
             if (skills.Length == 0)
@@ -66,6 +66,12 @@ namespace YuanQi3D.UI
                 (string.IsNullOrWhiteSpace(card.notes) ? "" : "\n待确认：" + card.notes),
                 "选定目标后点击卡面确认", confirm, false, card.cost, card.gain);
             selected?.Invoke(card);
+        }
+        private void ClearSelection()
+        {
+            bool hadSelection = Selection != null;
+            Selection = null;
+            if (hadSelection) selected?.Invoke(null);
         }
         private void Add(string key, int slot, int index, int count, BattleCardCategory category,
             string title, string subtitle, string symbol, string body, string footer, Action action,

@@ -1,0 +1,137 @@
+using System.Collections;
+using System.Linq;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using YuanQi3D.Battle;
+using YuanQi3D.World;
+
+namespace YuanQi3D.Tests
+{
+    public sealed class GunSelectionTests
+    {
+        private static Transform Find(Transform root, string name) => root.GetComponentsInChildren<Transform>(true).First(t => t.name == name);
+        private static void Select(BattlePrototypeController battle, string id)
+        {
+            var card = BattleSkillCatalog.All.First(c => c.id == id);
+            var category = (BattleCardCategory)card.category;
+            battle.Menu.OpenCategory(category);
+            battle.Menu.ChooseSlot(System.Array.FindIndex(BattleSkillCatalog.In(category), c => c.id == id)+1);
+        }
+
+        [UnityTest]
+        public IEnumerator GunSelectionDrawsCocksHoldsAndBackHolstersWithZoomRestored()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            var playback = Object.FindFirstObjectByType<BattlePresentationPlayer>();
+            var actor = GameObject.Find("PlayerCombatant");
+            var handling = actor.GetComponent<CombatantPresentation>();
+            var animator = actor.GetComponentInChildren<Animator>();
+            var audio = playback.GetComponents<AudioSource>().Single(a => a.clip != null);
+            var slide = Find(actor.transform,"Slide");
+            Vector3 slideRest = slide.localPosition;
+            float distance = battle.View.Distance;
+            float fov = Camera.main.fieldOfView;
+            Select(battle,"SingleGun");
+            animator.Update(0);
+            Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("GunDraw"), Is.True);
+            Assert.That(playback.IsPreparingGun, Is.True);
+            Assert.That(battle.IsPresenting, Is.False, "Selection must not lock targeting or resolve gameplay.");
+            Assert.That(audio.isPlaying, Is.False, "Cocking audio must wait until the gun is out.");
+            yield return new WaitForSeconds(CombatantPresentation.GunDrawDuration+.31f);
+            Assert.That(handling.IsGunDrawn, Is.True);
+            Assert.That(handling.IsCocking, Is.True);
+            Assert.That(audio.isPlaying, Is.True);
+            yield return null;
+            Assert.That(Vector3.Distance(slide.localPosition,slideRest), Is.GreaterThan(.008f), "The actual slide must retract with the cocking gesture.");
+            yield return new WaitForSeconds(.65f);
+            Assert.That(playback.IsGunReady, Is.True);
+            Assert.That(handling.IsCocking, Is.False);
+            Assert.That(Vector3.Distance(slide.localPosition,slideRest), Is.LessThan(.001f));
+            yield return new WaitForSeconds(.8f);
+            float magnification = Mathf.Tan(fov*Mathf.Deg2Rad*.5f)/Mathf.Tan(Camera.main.fieldOfView*Mathf.Deg2Rad*.5f);
+            Assert.That(magnification, Is.EqualTo(1.5f).Within(.015f));
+            Assert.That(battle.View.Distance, Is.EqualTo(distance).Within(.001f));
+            Assert.That(handling.IsGunDrawn, Is.True, "Keep the gun aimed while waiting for target confirmation.");
+            battle.Menu.Back();
+            Assert.That(audio.isPlaying, Is.False);
+            yield return new WaitForSeconds(.85f);
+            Assert.That(handling.IsGunDrawn, Is.False);
+            Assert.That(handling.IsHolstering, Is.False);
+            Assert.That(animator.speed, Is.EqualTo(1f));
+            Assert.That(Camera.main.fieldOfView, Is.EqualTo(fov).Within(.1f));
+        }
+
+        [UnityTest]
+        public IEnumerator EveryGunCardPreparesAndEarlyBackCancelsDelayedSound()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            var playback = Object.FindFirstObjectByType<BattlePresentationPlayer>();
+            var actor = GameObject.Find("PlayerCombatant").GetComponent<CombatantPresentation>();
+            var audio = playback.GetComponents<AudioSource>().Single(a => a.clip != null);
+            var guns = BattleSkillCatalog.All.Where(c => BattleSkillCatalog.In((BattleCardCategory)c.category).Contains(c) && battle.CurrentBattle.GetSkill(c.id).IsGun).ToArray();
+            Assert.That(guns.Length, Is.GreaterThanOrEqualTo(6));
+            foreach (var gun in guns)
+            {
+                Select(battle,gun.id);
+                Assert.That(playback.IsPreparingGun, Is.True, gun.id);
+                battle.Menu.Back();
+                Assert.That(playback.IsPreparingGun, Is.False, gun.id);
+            }
+            yield return new WaitForSeconds(2f);
+            Assert.That(audio.isPlaying, Is.False);
+            Assert.That(actor.IsGunDrawn, Is.False);
+            Assert.That(playback.IsGunReady, Is.False);
+            Assert.That(Camera.main.fieldOfView, Is.EqualTo(60f).Within(.1f));
+        }
+
+        [UnityTest]
+        public IEnumerator ReadySelectionFiresWithoutDrawingAgain()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            battle.CurrentBattle.Confirm(1,"Energy",0);
+            battle.CurrentBattle.Confirm(2,"Energy",0);
+            battle.CurrentBattle.Advance();
+            Select(battle,"SingleGun");
+            yield return new WaitForSeconds(2.2f);
+            battle.SelectTarget(2);
+            battle.ConfirmSelection();
+            Assert.That(battle.IsPresenting, Is.True);
+            Assert.That(GameObject.Find("SingleGun projectile"), Is.Not.Null, "Prepared gun should fire without another draw delay.");
+            var animator = GameObject.Find("PlayerCombatant").GetComponentInChildren<Animator>();
+            Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Fire"), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator FastConfirmationWaitsForTheSelectedGunToFinishCocking()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            battle.CurrentBattle.Confirm(1,"Energy",0);
+            battle.CurrentBattle.Confirm(2,"Energy",0);
+            battle.CurrentBattle.Advance();
+            Select(battle,"SingleGun"); battle.SelectTarget(2); battle.ConfirmSelection();
+            yield return new WaitForSeconds(.5f);
+            Assert.That(GameObject.Find("SingleGun projectile"), Is.Null);
+            Assert.That(Object.FindFirstObjectByType<BattlePresentationPlayer>().IsPreparingGun, Is.True);
+            float deadline = Time.time+3f;
+            yield return new WaitUntil(() => GameObject.Find("SingleGun projectile") != null || Time.time>deadline);
+            Assert.That(GameObject.Find("SingleGun projectile"), Is.Not.Null);
+        }
+
+        [UnityTearDown]
+        public IEnumerator Cleanup()
+        {
+            yield return SceneManager.LoadSceneAsync("Bootstrap");
+            WorldBattleSession.StartNewGame();
+        }
+    }
+}

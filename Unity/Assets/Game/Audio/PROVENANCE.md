@@ -6,12 +6,14 @@
 
 | 旧项目源文件 | 本项目资源路径 | 用途 |
 | --- | --- | --- |
-| `Assets/Resources/YuanQi/Battle/Audio/Selection/YuanQi_GunCock.mp3` | `YuanQi/Battle/Audio/Selection/YuanQi_GunCock` | 选择单枪 |
+| `Assets/Resources/YuanQi/Battle/Audio/Selection/YuanQi_GunCock.mp3` | `YuanQi/Battle/Audio/Selection/YuanQi_GunCock` | 选择任意 IsGun 枪械后，拔枪完成、开始拉套筒时播放 |
 | `Assets/Resources/YuanQi/Battle/Audio/Resolution/YuanQi_GunFire.mp3` | `YuanQi/Battle/Audio/Resolution/YuanQi_GunFire` | 单枪发射 |
 | `Assets/Resources/YuanQi/Battle/Audio/Resolution/Energy.mp3` | `YuanQi/Battle/Audio/Resolution/Energy` | 元气结算 |
 | `Assets/Resources/YuanQi/Battle/Audio/Resolution/PlayerDeath.mp3` | `YuanQi/Battle/Audio/Resolution/PlayerDeath` | 致命命中/死亡 |
 
 旧项目内未找到这四个文件各自的外部许可证或来源凭据；许可状态标记为 `[UNKNOWN]`。它们仅作为已授权的旧项目继承素材使用，不对外宣称为公共领域、CC0 或可独立再分发。
+
+选枪音效使用独立 AudioSource，取消选牌会立即停止。上膛姿态约 0.84 秒：0.20 秒触发原音频，0.36 秒拉回、0.50–0.57 秒回弹；对应原片段约 0.15/0.35 秒的两次主要机械瞬态。音频文件未编辑；确认时保留已完成或正在进行的准备动作，不重复拔枪/上膛。
 
 本纵向切片中单枪命中即为致命命中，因此不再播放低质量通用命中占位音。未来如加入非致命命中，必须先补充来源与许可证明确的专用音效。
 

@@ -28,7 +28,8 @@ namespace YuanQi3D.World
         private Animator animator;
         private HeadLookPose headLook;
         private Vector2 orbitAngles;
-        private float cameraDistance = 7f;
+        public const float InitialCameraDistance = 5.2f;
+        private float cameraDistance = InitialCameraDistance;
         private static readonly int MoveSpeed = Animator.StringToHash("MoveSpeed");
         private static readonly int Running = Animator.StringToHash("Running");
         private const string WorldHint = "WASD 走 · Shift 跑 · 鼠标看 · 滚轮缩放 · Esc 释放";
@@ -130,7 +131,7 @@ namespace YuanQi3D.World
             {
                 Vector3 offset = worldCamera.transform.position - (transform.position + Vector3.up * 1.3f);
                 float horizontalDistance = new Vector2(offset.x, offset.z).magnitude;
-                cameraDistance = Mathf.Max(1f, offset.magnitude);
+                cameraDistance = InitialCameraDistance;
                 orbitAngles = new Vector2(Mathf.Atan2(-offset.x, -offset.z) * Mathf.Rad2Deg,
                     Mathf.Clamp(Mathf.Atan2(offset.y, horizontalDistance) * Mathf.Rad2Deg, -25f, 70f));
             }
@@ -147,6 +148,12 @@ namespace YuanQi3D.World
                 }
             }
 
+            if (worldCamera != null)
+            {
+                Vector3 target = transform.position + Vector3.up * 1.3f;
+                worldCamera.transform.position = target + CameraOffset(orbitAngles, cameraDistance);
+                worldCamera.transform.LookAt(target);
+            }
             var canvas = SliceUi.Canvas("World UI");
             var panel = SliceUi.Panel(canvas, "World banner", new Vector2(0.02f, 0.84f), new Vector2(0.45f, 0.98f), new Color(0.04f, 0.12f, 0.16f, 0.78f));
             SliceUi.Label(panel, "元初岛 · 测试区", 31, new Vector2(24, -10), new Vector2(600, 54));

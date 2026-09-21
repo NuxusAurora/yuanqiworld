@@ -219,10 +219,11 @@ namespace YuanQi3D.Editor
         {
             const string path = "Assets/Materials/SingleGun muzzle.mat";
             var material = AssetDatabase.LoadAssetAtPath<Material>(path);
-            if (material != null) return material;
             var shader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
             if (shader == null) throw new System.InvalidOperationException("URP particle shader is missing.");
-            material = new Material(shader);
+            bool create = material == null;
+            if (create) material = new Material(shader);
+            material.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/VFX/Kenney/spark_01.png"));
             material.SetFloat("_Surface", 1);
             material.SetFloat("_Blend", 2);
             material.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
@@ -232,7 +233,17 @@ namespace YuanQi3D.Editor
             material.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
             material.SetOverrideTag("RenderType", "Transparent");
             material.renderQueue = (int)RenderQueue.Transparent;
-            AssetDatabase.CreateAsset(material, path);
+            if (create) AssetDatabase.CreateAsset(material, path);
+            EditorUtility.SetDirty(material);
+            const string smokePath = "Assets/Resources/BattleSmoke.mat";
+            var smoke = AssetDatabase.LoadAssetAtPath<Material>(smokePath);
+            bool createSmoke = smoke == null;
+            if (createSmoke) smoke = new Material(material);
+            smoke.SetTexture("_BaseMap", AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Art/VFX/Kenney/smoke_01.png"));
+            smoke.SetFloat("_Blend", 0);
+            smoke.SetFloat("_DstBlend", (float)BlendMode.OneMinusSrcAlpha);
+            if (createSmoke) AssetDatabase.CreateAsset(smoke, smokePath);
+            EditorUtility.SetDirty(smoke);
             return material;
         }
 

@@ -126,15 +126,19 @@ namespace YuanQi3D.Diagnostics
                 yield return CaptureWeaponReview();
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-walkReview") >= 0)
                 yield return CaptureWalkReview();
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-drawReview") >= 0)
+                yield return CaptureDrawReview();
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-gunSelectionReview") >= 0)
+                yield return CaptureGunSelectionReview(battle);
             battle.ConfirmPlayerAction(SliceSkill.Energy, 0);
             yield return new WaitUntil(() => !battle.IsPresenting);
             battle.AdvanceResult();
             // Exercise actual selection UI so the inherited cocking cue is played too.
             battle.Menu.OpenCategory(BattleCardCategory.Physical);
             battle.Menu.ChooseSlot(1);
-            yield return new WaitForSecondsRealtime(1f);
+            yield return new WaitUntil(() => FindFirstObjectByType<BattlePresentationPlayer>().IsGunReady);
             battle.ConfirmPlayerAction(SliceSkill.SingleGun, 2);
-            yield return new WaitForSecondsRealtime(.38f);
+            yield return new WaitForSecondsRealtime(.045f);
             yield return Capture("battle-shot");
             yield return new WaitUntil(() => !battle.IsPresenting);
             yield return Capture("battle-result");
@@ -378,6 +382,123 @@ namespace YuanQi3D.Diagnostics
             camera.orthographic = orthographic;
             camera.fieldOfView = fieldOfView;
             foreach (Canvas canvas in canvases) canvas.gameObject.SetActive(true);
+            if (orbit != null) orbit.enabled = true;
+        }
+
+        private IEnumerator CaptureGunSelectionReview(BattlePrototypeController battle)
+        {
+            deadline += 35f;
+            var playback = FindFirstObjectByType<BattlePresentationPlayer>();
+            var actor = GameObject.Find("PlayerCombatant");
+            var handling = actor.GetComponent<CombatantPresentation>();
+            Camera camera = Camera.main;
+            Vector3 position = camera.transform.position;
+            Quaternion rotation = camera.transform.rotation;
+            float fov = camera.fieldOfView;
+            var canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+            foreach (var canvas in canvases) canvas.gameObject.SetActive(false);
+            battle.View.enabled = false;
+            camera.fieldOfView = 35f;
+            camera.transform.position = actor.transform.TransformPoint(new Vector3(-1.75f, 1.55f, 2.4f));
+            camera.transform.LookAt(actor.transform.TransformPoint(new Vector3(0,.90f,0)));
+            battle.Menu.OpenCategory(BattleCardCategory.Physical);
+            battle.Menu.ChooseSlot(1);
+            foreach (var canvas in battle.Menu.GetComponentsInChildren<Canvas>()) canvas.gameObject.SetActive(false);
+            var selectionAudio = playback.GetComponents<AudioSource>().Single(a => a.clip != null);
+            float start = Time.time;
+            using (var times = new StreamWriter(Path.Combine(directory,"selection-timing.csv")))
+            {
+                times.WriteLine("frame,time,realtime,cocking,soundPlaying,soundTime,ready");
+                for (int frame=0; !playback.IsGunReady && Time.time-start<4f; frame++)
+                {
+                    times.WriteLine($"{frame},{Time.time-start:F4},{Time.realtimeSinceStartup:F4},{handling.IsCocking},{selectionAudio.isPlaying},{selectionAudio.time:F4},{playback.IsGunReady}");
+                    yield return Capture($"selection-live-{frame:000}");
+                }
+            }
+            if (!playback.IsGunReady) throw new InvalidOperationException("Selection did not finish preparing the gun.");
+            yield return Capture("selection-ready-close");
+            camera.transform.SetPositionAndRotation(position,rotation); camera.fieldOfView=fov;
+            foreach (var canvas in canvases) if (canvas != null) canvas.gameObject.SetActive(true);
+            foreach (var canvas in battle.Menu.GetComponentsInChildren<Canvas>()) canvas.gameObject.SetActive(true);
+            battle.View.enabled = true;
+            yield return new WaitForSecondsRealtime(.65f);
+            if (Mathf.Abs(camera.fieldOfView-BattleOrbitView.MagnifiedFieldOfView(60f,1.5f))>.2f)
+                throw new InvalidOperationException("Ready gun did not magnify the view by 1.5x.");
+            yield return Capture("selection-aim-1.5x");
+            battle.Menu.Back();
+            yield return new WaitForSecondsRealtime(.38f);
+            yield return Capture("selection-holstering");
+            yield return new WaitForSecondsRealtime(.55f);
+            if (handling.IsGunDrawn || selectionAudio.isPlaying || Mathf.Abs(camera.fieldOfView-60f)>.2f)
+                throw new InvalidOperationException("Back did not holster, stop selection audio and restore FOV.");
+            yield return Capture("selection-back-restored");
+            battle.Menu.ChooseSlot(1);
+            yield return new WaitForSecondsRealtime(.1f);
+            battle.Menu.Back();
+            yield return new WaitForSecondsRealtime(2f);
+            if (handling.IsGunDrawn || selectionAudio.isPlaying || playback.IsPreparingGun)
+                throw new InvalidOperationException("An early cancelled selection restarted later.");
+            battle.Menu.ShowCategories();
+        }
+
+        private IEnumerator CaptureDrawReview()
+        {
+            deadline += 30f;
+            var camera = Camera.main;
+            var orbit = FindFirstObjectByType<BattleOrbitView>();
+            if (orbit != null) orbit.enabled = false;
+            Vector3 position = camera.transform.position;
+            Quaternion rotation = camera.transform.rotation;
+            float fov = camera.fieldOfView;
+            var canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+            foreach (var canvas in canvases) canvas.gameObject.SetActive(false);
+            var actor = GameObject.Find("PlayerCombatant");
+            var equipment = actor.GetComponent<CombatantPresentation>();
+            var animator = actor.GetComponentInChildren<Animator>();
+            camera.fieldOfView = 35f;
+            camera.transform.position = actor.transform.TransformPoint(new Vector3(-2.2f, 1.2f, 2.7f));
+            camera.transform.LookAt(actor.transform.TransformPoint(new Vector3(0, .85f, 0)));
+            foreach (float phase in new[] { 0f, .2f, 8f/23f, .5f, .7f, 1f })
+            {
+                equipment.StowWeapons();
+                animator.enabled = true;
+                animator.Play("GunDraw", 0, phase);
+                animator.Update(0);
+                if (phase > 8f/23f) equipment.DrawGun();
+                animator.enabled = false;
+                yield return Capture($"draw-pose-{phase:0.000}");
+            }
+            animator.enabled = true;
+            equipment.PlayGunDraw();
+            float start = Time.time;
+            for (int frame = 0; Time.time-start < CombatantPresentation.GunDrawDuration; frame++)
+            {
+                yield return Capture($"draw-live-{frame:000}");
+                yield return null;
+            }
+            equipment.CancelEffects();
+            animator.Update(0);
+            equipment.PlayFire(actor.transform.position + actor.transform.forward * 4f + Vector3.up);
+            animator.Update(0);
+            animator.enabled = false;
+            foreach (var particles in actor.GetComponentsInChildren<ParticleSystem>())
+            {
+                particles.Simulate(.035f, true, true);
+                particles.Pause();
+            }
+            yield return Capture("vfx-muzzle-detail");
+            equipment.PlayImpact(actor.transform.position + Vector3.up * 1.15f, actor.transform.forward);
+            foreach (var particles in actor.GetComponentsInChildren<ParticleSystem>())
+            {
+                particles.Simulate(.08f, true, true);
+                particles.Pause();
+            }
+            yield return Capture("vfx-impact-detail");
+            equipment.CancelEffects();
+            animator.enabled = true;
+            camera.transform.SetPositionAndRotation(position, rotation);
+            camera.fieldOfView = fov;
+            foreach (var canvas in canvases) canvas.gameObject.SetActive(true);
             if (orbit != null) orbit.enabled = true;
         }
 

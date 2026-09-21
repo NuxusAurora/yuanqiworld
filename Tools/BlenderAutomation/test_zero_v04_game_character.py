@@ -86,6 +86,19 @@ def main():
         bpy.context.scene.frame_set(8)
         assert rig.pose.bones['Hand.R'].head.z < idle_wrist - .12, 'Right hand must reach down toward the boot'
         assert (rig.pose.bones['Hand.R'].head - rig.pose.bones['Shin.R'].tail).length < .4, 'Gun hand must approach the right boot'
+        bpy.context.scene.frame_set(9)
+        bones=rig.pose.bones
+        rest=rig.data.bones['Shin.R']
+        ankle=rig.data.bones['Foot.R']
+        up=(rest.head_local-ankle.head_local).normalized()
+        outward=rest.head_local-rig.data.bones['Shin.L'].head_local
+        outward=(outward-up*outward.dot(up)).normalized()
+        bind_point=(rest.head_local+ankle.head_local)*.5+outward*.085
+        contact=bones['Shin.R'].matrix @ (rest.matrix_local.inverted() @ bind_point)
+        assert (bpy.data.objects['WeaponSocket'].matrix_world.translation-contact).length < .005, 'Palm must meet boot grip at transfer frame'
+        for frame in range(1,25):
+            bpy.context.scene.frame_set(frame)
+            assert (bones['Foot.L'].head-Vector((-.153,0,.13))).length < .005, 'Supporting boot must stay planted throughout draw'
         rig.animation_data.action = bpy.data.actions["Walk"]
         # At contact the feet separate, with the opposite hand leading. Local
         # thigh angle signs at passing are not a valid invariant for bent knees.

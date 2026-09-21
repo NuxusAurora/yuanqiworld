@@ -25,6 +25,18 @@ namespace YuanQi3D.Battle
         private readonly List<Renderer> stowedKnifeHandles = new List<Renderer>();
         private int animationToken;
         private bool defeated;
+        public const float GunDrawDuration = 23f / 24f;
+        private Quaternion drawnGripRotation;
+        private Quaternion stowedGripRotation;
+        private GunCockPose cockPose;
+        private float cockTime;
+        private float handlingAnimatorSpeed = 1f;
+        private bool handlingPaused;
+        public const float GunCockDuration = .84f;
+        public const float GunCockSoundTime = .20f;
+        public bool IsCocking { get; private set; }
+        public bool IsHolstering { get; private set; }
+        public bool IsGunDrawn => mountedWeapon != null && mountedWeapon.parent != rightBoot;
 
         public Vector3 MuzzleWorldPosition => muzzle != null ? muzzle.position : transform.position + Vector3.up * 1.25f;
         public void ConfigureEffects(Material material) => muzzleMaterial = material;
@@ -181,6 +193,7 @@ namespace YuanQi3D.Battle
                 Vector3 barrel = muzzle.position - grip.position;
                 mountedWeapon.rotation = Quaternion.FromToRotation(barrel, -rightBoot.up) * mountedWeapon.rotation;
                 mountedWeapon.position += rightBoot.position - grip.position;
+                stowedGripRotation = mountedWeapon.localRotation;
             }
             if (leftBlade != null)
             {
@@ -250,7 +263,8 @@ namespace YuanQi3D.Battle
         {
             if (defeated)
                 return;
-            DrawGun();
+            if (mountedWeapon != null && mountedWeapon.parent != FindChild(transform, "WeaponSocket"))
+                DrawGun();
             PlayTemporaryState("Fire", 0.58f);
             // Spawn from the firing pose, not the previous frame's lowered hand.
             if (animator != null && animator.runtimeAnimatorController != null)
@@ -258,13 +272,128 @@ namespace YuanQi3D.Battle
             SpawnMuzzleFlash(target);
         }
 
-        public void PlayGunDraw()
+        public void PlayGunDraw(bool hold = false)
         {
             if (defeated) return;
             StowWeapons();
+            // Calibrate from the same relaxed hand used by direct DrawGun.
+            // Calibrating during the crouch would carry that angle into aim.
+            PlayState("Idle", 0f);
+            if (animator != null) animator.Update(0f);
+            Transform socket = FindChild(transform, "WeaponSocket");
+            if (socket != null && weaponPrefab != null)
+                drawnGripRotation = Quaternion.Inverse(socket.rotation) * transform.rotation * weaponPrefab.transform.localRotation;
             string state = animator != null && animator.HasState(0, Animator.StringToHash("GunDraw"))
                 ? "GunDraw" : "Charge";
-            PlayTemporaryState(state, .38f);
+            if (hold) { animationToken++; PlayState(state, 0f); }
+            else PlayTemporaryState(state, GunDrawDuration + .12f);
+            StartCoroutine(TransferDrawnGun(animationToken));
+        }
+
+        public void PlayGunCock(System.Action onCock)
+        {
+            if (defeated || mountedWeapon == null) return;
+            animationToken++;
+            PlayState("Fire", 0f);
+            animator.Update(0f);
+            PauseHandlingAnimation();
+            cockPose = new GunCockPose(transform, mountedWeapon);
+            IsCocking = true;
+            StartCoroutine(CockGun(onCock, animationToken));
+        }
+
+        private IEnumerator CockGun(System.Action onCock, int token)
+        {
+            bool sounded = false;
+            for (cockTime=0; cockTime<GunCockDuration; cockTime+=Time.deltaTime)
+            {
+                if (token != animationToken) yield break;
+                if (!sounded && cockTime >= GunCockSoundTime) { sounded = true; onCock?.Invoke(); }
+                yield return null;
+            }
+            EndHandling();
+            SetWeaponBlend(1f);
+            PlayState("Fire", .75f);
+        }
+
+        private void LateUpdate()
+        {
+            if (IsCocking) cockPose?.Apply(cockTime);
+        }
+
+        private void PauseHandlingAnimation()
+        {
+            if (animator == null || handlingPaused) return;
+            handlingAnimatorSpeed = animator.speed;
+            animator.speed = 0;
+            handlingPaused = true;
+        }
+
+        private void EndHandling()
+        {
+            cockPose?.Reset(); cockPose = null;
+            IsCocking = false; IsHolstering = false;
+            if (animator != null && handlingPaused) animator.speed = handlingAnimatorSpeed;
+            handlingPaused = false;
+        }
+
+        public void PlayGunHolster()
+        {
+            bool drawn = IsGunDrawn;
+            StopAllCoroutines(); animationToken++;
+            EndHandling();
+            if (!drawn || animator == null || !animator.HasState(0, Animator.StringToHash("GunDraw")))
+            { StowWeapons(); PlayState("Idle", 0f); return; }
+            PauseHandlingAnimation();
+            IsHolstering = true;
+            StartCoroutine(HolsterGun());
+        }
+
+        private IEnumerator HolsterGun()
+        {
+            const float duration = .72f;
+            bool stowed = false;
+            for (float t=0; t<duration; t+=Time.deltaTime)
+            {
+                float phase = 1-t/duration;
+                PlayState("GunDraw", phase); animator.Update(0);
+                if (phase <= 8f/23f)
+                {
+                    if (!stowed) { StowWeapons(); stowed = true; }
+                }
+                else
+                {
+                    float turn = Mathf.SmoothStep(0, 1, (.65f-phase)/(.65f-8f/23f));
+                    Quaternion sleeve = Quaternion.Inverse(mountedWeapon.parent.rotation)*rightBoot.rotation*stowedGripRotation;
+                    mountedWeapon.localRotation = Quaternion.Slerp(drawnGripRotation, sleeve, turn);
+                    mountedWeapon.position += mountedWeapon.parent.position-FindChild(mountedWeapon,"GripAnchor").position;
+                }
+                yield return null;
+            }
+            EndHandling(); StowWeapons(); PlayState("Idle", 0f);
+        }
+
+        private IEnumerator TransferDrawnGun(int token)
+        {
+            yield return new WaitForSeconds(8f / 24f);
+            if (token != animationToken || defeated || mountedWeapon == null) yield break;
+            // Contact is baked at frame 9. Preserve the sleeve orientation at
+            // handoff, then ease the grip into the established firing orientation.
+            Quaternion orientation = mountedWeapon.rotation;
+            DrawGun();
+            Quaternion end = drawnGripRotation;
+            mountedWeapon.rotation = orientation;
+            Quaternion start = mountedWeapon.localRotation;
+            for (float t = 0; t < .34f; t += Time.deltaTime)
+            {
+                if (token != animationToken || defeated) yield break;
+                mountedWeapon.localRotation = Quaternion.Slerp(start, end, Mathf.SmoothStep(0, 1, t / .34f));
+                Transform grip = FindChild(mountedWeapon, "GripAnchor");
+                mountedWeapon.position += mountedWeapon.parent.position - grip.position;
+                yield return null;
+            }
+            mountedWeapon.localRotation = end;
+            mountedWeapon.position += mountedWeapon.parent.position - FindChild(mountedWeapon, "GripAnchor").position;
         }
 
         public void PlayDoubleBlade()
@@ -280,6 +409,7 @@ namespace YuanQi3D.Battle
         {
             if (defeated)
                 return;
+            EndHandling();
             animationToken++;
             PlayState("Hit", 0f);
             StartCoroutine(FlashAndRecover(isDefeated, animationToken));
@@ -363,31 +493,120 @@ namespace YuanQi3D.Battle
             ParticleSystem.MainModule main = particles.main;
             main.duration = 0.18f;
             main.loop = false;
-            main.startLifetime = new ParticleSystem.MinMaxCurve(0.08f, 0.18f);
-            main.startSpeed = new ParticleSystem.MinMaxCurve(2.0f, 4.5f);
-            main.startSize = new ParticleSystem.MinMaxCurve(0.16f, 0.42f);
-            main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.20f, 1f, 0.95f), new Color(1f, 0.43f, 0.08f));
+            main.startLifetime = new ParticleSystem.MinMaxCurve(0.045f, 0.095f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(.6f, 1.8f);
+            main.startSize = new ParticleSystem.MinMaxCurve(0.045f, 0.10f);
+            main.startColor = new ParticleSystem.MinMaxGradient(new Color(.65f, 1f, .94f), new Color(1f, .86f, .48f));
+            main.maxParticles = 16;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             ParticleSystem.EmissionModule emission = particles.emission;
             emission.rateOverTime = 0f;
-            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 12) });
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 5) });
             ParticleSystem.ShapeModule shape = particles.shape;
             shape.shapeType = ParticleSystemShapeType.Cone;
             shape.angle = 13f;
             shape.radius = 0.025f;
             var particleRenderer = effect.GetComponent<ParticleSystemRenderer>();
             particleRenderer.renderMode = ParticleSystemRenderMode.Stretch;
-            particleRenderer.lengthScale = 3.4f;
-            particleRenderer.velocityScale = 0.20f;
+            particleRenderer.lengthScale = 1.8f;
+            particleRenderer.velocityScale = 0.08f;
             particleRenderer.cameraVelocityScale = 0f;
             particleRenderer.sharedMaterial = muzzleMaterial;
             var flashLight = effect.AddComponent<Light>();
             flashLight.type = LightType.Point;
-            flashLight.color = new Color(0.30f, 1f, 0.92f);
-            flashLight.range = 3.2f;
-            flashLight.intensity = 3.6f;
+            flashLight.color = new Color(.65f, 1f, .92f);
+            flashLight.range = 1.25f;
+            flashLight.intensity = .8f;
+            FadeParticles(particles, false);
+            StartCoroutine(FadeFlashLight(flashLight));
+            SpawnSmoke(effect.transform.position);
             particles.Play();
             Destroy(effect, 0.42f);
+        }
+
+        private static void FadeParticles(ParticleSystem particles, bool expand)
+        {
+            var color = particles.colorOverLifetime;
+            color.enabled = true;
+            var gradient = new Gradient();
+            gradient.SetKeys(new[] { new GradientColorKey(Color.white, 0), new GradientColorKey(Color.white, 1) },
+                new[] { new GradientAlphaKey(0, 0), new GradientAlphaKey(1, .08f), new GradientAlphaKey(0, 1) });
+            color.color = gradient;
+            var size = particles.sizeOverLifetime;
+            size.enabled = true;
+            size.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0, expand ? .35f : 1f, 1, expand ? 1.4f : .15f));
+        }
+
+        private IEnumerator FadeFlashLight(Light light)
+        {
+            for (float t = 0; t < .07f && light != null; t += Time.deltaTime)
+            {
+                light.intensity = .8f * (1 - t / .07f);
+                yield return null;
+            }
+            if (light != null) light.enabled = false;
+        }
+
+        private void SpawnSmoke(Vector3 position)
+        {
+            Material material = Resources.Load<Material>("BattleSmoke");
+            if (material == null) return;
+            var effect = new GameObject("SingleGun muzzle smoke");
+            effect.transform.SetParent(transform, true);
+            effect.transform.position = position;
+            effects.Add(effect);
+            var particles = effect.AddComponent<ParticleSystem>();
+            particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = particles.main;
+            main.loop = false; main.duration = .1f; main.maxParticles = 8;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(.25f, .45f);
+            main.startSpeed = .08f;
+            main.startSize = new ParticleSystem.MinMaxCurve(.09f, .18f);
+            main.startRotation = new ParticleSystem.MinMaxCurve(0, Mathf.PI * 2);
+            main.startColor = new Color(.65f, .74f, .76f, .24f);
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = particles.emission; emission.rateOverTime = 0;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0, 3) });
+            var shape = particles.shape; shape.shapeType = ParticleSystemShapeType.Sphere; shape.radius = .018f;
+            var velocity = particles.velocityOverLifetime; velocity.enabled = true;
+            velocity.space = ParticleSystemSimulationSpace.World; velocity.y = .16f;
+            effect.GetComponent<ParticleSystemRenderer>().sharedMaterial = material;
+            FadeParticles(particles, true);
+            particles.Play();
+            Destroy(effect, .6f);
+        }
+
+        public void PlayImpact(Vector3 position, Vector3 normal)
+        {
+            if (muzzleMaterial == null) return;
+            var effect = new GameObject("SingleGun impact sparks");
+            effects.RemoveAll(item => item == null);
+            effects.Add(effect);
+            effect.transform.SetParent(transform, true);
+            // Gameplay aims at the torso centre; emit on its near surface so
+            // the first sparks are not hidden inside the character mesh.
+            effect.transform.SetPositionAndRotation(position + normal.normalized * .20f, Quaternion.LookRotation(normal));
+            var particles = effect.AddComponent<ParticleSystem>();
+            particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = particles.main;
+            main.loop = false; main.duration = .1f; main.maxParticles = 16;
+            main.startLifetime = new ParticleSystem.MinMaxCurve(.10f, .22f);
+            main.startSpeed = new ParticleSystem.MinMaxCurve(.7f, 2f);
+            main.startSize = new ParticleSystem.MinMaxCurve(.025f, .055f);
+            main.startColor = new Color(.65f, 1f, .9f);
+            main.gravityModifier = .3f;
+            main.simulationSpace = ParticleSystemSimulationSpace.World;
+            var emission = particles.emission; emission.rateOverTime = 0;
+            emission.SetBursts(new[] { new ParticleSystem.Burst(0, 9) });
+            var shape = particles.shape; shape.shapeType = ParticleSystemShapeType.Cone;
+            shape.angle = 62f; shape.radius = .035f;
+            var renderer = effect.GetComponent<ParticleSystemRenderer>();
+            renderer.sharedMaterial = muzzleMaterial;
+            renderer.renderMode = ParticleSystemRenderMode.Stretch;
+            renderer.lengthScale = 2f; renderer.velocityScale = .06f;
+            FadeParticles(particles, false);
+            particles.Play();
+            Destroy(effect, .35f);
         }
 
         private void SetAllColors(Color color)
@@ -422,6 +641,7 @@ namespace YuanQi3D.Battle
         public void CancelEffects()
         {
             StopAllCoroutines();
+            EndHandling();
             animationToken++;
             foreach (var effect in effects)
                 if (effect != null) Destroy(effect);

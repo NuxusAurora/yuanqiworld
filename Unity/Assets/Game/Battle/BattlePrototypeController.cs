@@ -72,14 +72,21 @@ namespace YuanQi3D.Battle
 
         private void SelectCard(BattleSkillCard card)
         {
+            if (card == null)
+            {
+                gunAllocations.Clear(); selectedTarget = -1;
+                presentation.CancelGunSelection();
+                return;
+            }
             if (!CanSelect) return;
             if ((battle.Phase == SlicePhase.SecondaryChoice || newMoonChoice) &&
                 (!Enum.TryParse(card.id, out SkillId choice) || !SecondaryElementRules.IsAllowed(choice)))
             { menu.OpenCategory(BattleCardCategory.Element); Refresh("这里只能选择基础或高级元素招式。"); return; }
             gunAllocations.Clear();
             selectedTarget = !card.others && card.empty ? 0 : -1;
-            if (card.id == "SingleGun" && battle.Phase != SlicePhase.SecondaryChoice && !newMoonChoice)
-                presentation.PlaySelection();
+            if (battle.GetSkill(card.id).IsGun && battle.Phase != SlicePhase.SecondaryChoice && !newMoonChoice)
+                presentation.PrepareGunSelection();
+            else presentation.CancelGunSelection();
             Refresh($"玩家{activeSeat} 已选 {card.title} · " + (selectedTarget == 0 ? "目标：对空" : "转头瞄准对手，点击锁定目标"));
         }
         public void SelectTarget(int target)
@@ -158,6 +165,7 @@ namespace YuanQi3D.Battle
         private void UpdatePointer()
         {
             if (menu == null || hud == null) return;
+            orbit.SetGunAim(presentation.GunAimActive);
             menu.InputEnabled = CanSelect;
             bool overCard = menu.Point(orbit.AimRay);
             int target = overCard ? -1 : orbit.TargetUnderRay(orbit.AimRay);
@@ -183,6 +191,7 @@ namespace YuanQi3D.Battle
                 return false;
             }
             battle.Confirm(activeSeat, skillName, targetId);
+            if (!battle.GetSkill(skillName).IsGun) presentation.CancelGunSelection();
             AfterAction();
             return true;
         }
@@ -201,7 +210,11 @@ namespace YuanQi3D.Battle
                     battle.LastResults.All(result => result.Skill != SliceSkill.Other || result.SkillId == SkillId.DoubleBlade);
                 if (slicePresentation) presentation.Play(battle, AdvanceResult);
                 Refresh(DescribeResult());
-                if (!slicePresentation) StartCoroutine(AutoAdvanceResult(battle.Round));
+                if (!slicePresentation)
+                {
+                    presentation.CancelGunSelection();
+                    StartCoroutine(AutoAdvanceResult(battle.Round));
+                }
                 return;
             }
             if (battle.Phase == SlicePhase.SecondaryChoice)

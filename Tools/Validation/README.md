@@ -21,6 +21,10 @@ rtk proxy python Tools/Validation/validate.py all
 
 ## AI 运行验收
 
+`-gunSelectionReview` 从真实菜单选中单枪，连续采样拔枪、上膛和声音播放时间到 `selection-live-*.png` / `selection-timing.csv`；随后检查持续持枪、1.5 倍瞄准视野、返回上级收枪、恢复视野，以及快速取消后不迟发声音。倍率使用透视投影正切公式，60° 基础 FOV 放大后约 42.10°，不改变滚轮跟随距离。
+
+`-drawReview` 增加拔枪六个冻结相位、实际播放连续截图和枪口/命中特效近景。冻结图与连续播放分开命名；连续截图受截屏耗时影响，不是固定帧率录像。特效近景将实际粒子模拟到指定时间后暂停，实战仍由后续战斗流程验证。世界初始镜头现在为 5.2 米，返回世界保留玩家缩放距离。
+
 使用有图形的 Windows Player，传入 `-acceptanceCapture -acceptanceOutput <绝对输出目录>`，可额外传 `-screen-width 1600 -screen-height 900 -screen-fullscreen 0`。独立诊断组件驱动启动页、物理事件触发、元气、单枪、完整受击/倒地和返回世界，保存 PNG、`result.txt` 与 `YHRS_ACCEPTANCE_PASS` 日志。45 秒未完成会退出失败；AI 必须查看截图和 Player 日志再判断画面是否通过。
 
 窗口必须可见且能正常渲染；隐藏窗口可能导致 `CaptureScreenshotAsTexture` 返回空纹理。每次使用新的输出目录并同时检查进程退出码，不能把以前留下的 `result.txt` 当作本轮成功。此驱动针对从 Bootstrap 启动的主 Player，预览构建不在此验收路径内。

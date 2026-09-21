@@ -162,6 +162,42 @@ def solve_walk_leg(rig, side, target, foot_rotation):
     bpy.context.view_layer.update()
 
 
+def solve_draw_arm(rig, amount, extraction):
+    """Bake palm contact against the same shin-space holster used in Unity."""
+    upper, lower, hand = (rig.pose.bones[n+'.R'] for n in ('Arm','Forearm','Hand'))
+    shin, ankle = rig.pose.bones['Shin.R'], rig.pose.bones['Foot.R']
+    # The sleeve is attached once in the bind pose, then follows Shin.R.
+    # Recomputing outward from both moving shins changes the attachment point.
+    rest = shin.bone
+    up = (rest.head_local-ankle.bone.head_local).normalized()
+    outward = rest.head_local-rig.data.bones['Shin.L'].head_local
+    outward = (outward-up*outward.dot(up)).normalized()
+    bind_point = (rest.head_local+ankle.bone.head_local)*.5+outward*.085+up*extraction
+    holster = shin.matrix @ (rest.matrix_local.inverted() @ bind_point)
+    rotation = hand.matrix.to_quaternion()
+    palm_local = hand.bone.matrix_local.inverted() @ Vector((.351,-.025,.889))
+    palm_offset = rotation @ palm_local
+    current_palm = hand.head+palm_offset
+    target = current_palm.lerp(holster,amount)-palm_offset
+    shoulder = upper.head.copy()
+    direction = target-shoulder
+    a,b = upper.bone.length,lower.bone.length
+    distance = min(direction.length,a+b-.001)
+    axis = direction.normalized()
+    target = shoulder+axis*distance
+    along = (a*a-b*b+distance*distance)/(2*distance)
+    pole = Vector((1,.25,0))
+    bend = (pole-axis*pole.dot(axis)).normalized()
+    elbow = shoulder+axis*along+bend*math.sqrt(max(0,a*a-along*along))
+    for bone,head,tail in ((upper,shoulder,elbow),(lower,elbow,target)):
+        rest = bone.bone.matrix_local.to_quaternion()
+        q = (bone.bone.tail_local-bone.bone.head_local).rotation_difference(tail-head) @ rest
+        bone.matrix = Matrix.LocRotScale(head,q,Vector((1,1,1)))
+        bpy.context.view_layer.update()
+    hand.matrix = Matrix.LocRotScale(target,rotation,Vector((1,1,1)))
+    bpy.context.view_layer.update()
+
+
 def actions(rig):
     """Author rotations in character axes, then convert to each bone's rest axes.
 
@@ -181,7 +217,7 @@ def actions(rig):
         running=name.endswith('Run')
         moving=walking or running
         # Bake at 96 Hz for smooth knees and contact arcs, including the seam.
-        frames=[1+i/4 for i in range(93)] if moving else (1,4,7,10,13,16,19,22,24)
+        frames=[1+i/4 for i in range(93)] if moving or name=='GunDraw' else (1,4,7,10,13,16,19,22,24)
         for frame in frames:
             phase=(frame-1)/23*math.tau; stride=math.sin(phase); lift=math.sin(phase)**2
             armed=name not in ('Idle','Walk','Run')
@@ -242,14 +278,14 @@ def actions(rig):
                 pose['Chest']=(-3*amount,0,0)
             if name=='GunDraw':
                 reach=smooth((frame-1)/8)
-                recover=smooth((frame-10)/13)
+                recover=smooth((frame-11)/12)
                 amount=reach*(1-recover)
                 root=(0,-.40*amount,0)
                 pose['Pelvis']=(32*amount,0,0)
                 pose['Spine']=(22*amount,0,0)
-                pose['Chest']=(10*amount,0,0)
-                pose['Arm.R']=(-10*(1-amount),0,0)
-                pose['Forearm.R']=(-19*(1-amount),0,0)
+                pose['Chest']=(15*amount,0,0)
+                pose['Arm.R']=(-2*(1-reach)-35*recover,0,0)
+                pose['Forearm.R']=(-5*(1-reach)-20*recover,0,0)
                 pose['Hand.R']=(0,0,-85)
                 pose['Leg.L']=(-65*amount,0,0)
                 pose['Shin.L']=(110*amount,0,0)
@@ -305,6 +341,15 @@ def actions(rig):
                 for side,s,offset in (('L',-1,0),('R',1,.5)):
                     target,rotation=(run_foot if running else walk_foot)((frame-1)/23+offset,s)
                     solve_walk_leg(rig,side,target,rotation)
+            if name=='GunDraw':
+                bpy.context.view_layer.update()
+                # Keep the supporting boot planted; only bring the holstered
+                # boot slightly forward/up instead of folding both feet in air.
+                for side,s in (('L',-1),('R',1)):
+                    target=Vector((s*.153,-.18*amount if side=='R' else 0,.13+.10*amount if side=='R' else .13))
+                    solve_walk_leg(rig,side,target,Matrix.Identity(3))
+                contact=smooth((frame-1)/8)*(1-smooth((frame-11)/8))
+                solve_draw_arm(rig,contact,.12*smooth((frame-9)/5))
             for bone in rig.pose.bones:
                 bone.keyframe_insert('rotation_euler',frame=frame,group=bone.name)
                 bone.keyframe_insert('location',frame=frame,group=bone.name)

@@ -17,6 +17,12 @@ namespace YuanQi3D.Battle
         private Transform player, template;
         private Vector2 angles;
         private float distance, arenaYaw;
+        private bool gunAim;
+        public const float BaseFieldOfView = 60f;
+        public const float GunAimMagnification = 1.5f;
+        public static float MagnifiedFieldOfView(float degrees, float magnification) =>
+            2f * Mathf.Atan(Mathf.Tan(degrees * Mathf.Deg2Rad * .5f) / magnification) * Mathf.Rad2Deg;
+        public void SetGunAim(bool active) => gunAim = active;
         private Material lineMaterial;
         private HeadLookPose headLook;
         private MaterialPropertyBlock ringColors;
@@ -55,7 +61,7 @@ namespace YuanQi3D.Battle
             distance = session.HasView ? session.ViewDistance : 8.163f;
             arenaYaw = angles.x;
             view.orthographic = false;
-            view.fieldOfView = 60f;
+            view.fieldOfView = BaseFieldOfView;
             view.backgroundColor = new Color(.25f, .52f, .60f);
             headLook = new HeadLookPose(player);
             var ringMaterial = Resources.Load<Material>("BattleSeatRing");
@@ -180,6 +186,8 @@ namespace YuanQi3D.Battle
         }
         private void PositionCamera(bool snap)
         {
+            float targetFov = gunAim ? MagnifiedFieldOfView(BaseFieldOfView, GunAimMagnification) : BaseFieldOfView;
+            view.fieldOfView = snap ? targetFov : Mathf.Lerp(view.fieldOfView, targetFov, 1f - Mathf.Exp(-12f * Time.deltaTime));
             Vector3 target = player.position + Vector3.up * 1.3f;
             Vector3 desired = target + WorldPrototypeController.CameraOffset(angles, distance);
             view.transform.position = snap ? desired : Vector3.Lerp(view.transform.position, desired, 1f - Mathf.Exp(-5f * Time.deltaTime));
