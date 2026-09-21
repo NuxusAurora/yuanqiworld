@@ -89,10 +89,23 @@ namespace YuanQi3D.Battle
             leftWaist = new GameObject("LeftWaistSheath").transform;
             rightWaist = new GameObject("RightWaistSheath").transform;
             Transform shin = FindChild(transform, "Shin.R");
+            Transform ankle = FindChild(transform, "Foot.R");
+            Transform otherShin = FindChild(transform, "Shin.L");
             rightBoot.SetParent(shin != null ? shin : transform, false);
             leftWaist.SetParent(transform, false);
             rightWaist.SetParent(transform, false);
-            rightBoot.SetPositionAndRotation(transform.TransformPoint(new Vector3(.19f, .32f, .02f)), transform.rotation);
+            if (shin != null && ankle != null && otherShin != null)
+            {
+                Vector3 up = (shin.position - ankle.position).normalized;
+                Vector3 outward = Vector3.ProjectOnPlane(shin.position - otherShin.position, up).normalized;
+                // Imported anatomical right can be negative actor X. Make the
+                // sleeve's +X face outward so both straps wrap toward the boot.
+                Vector3 forward = Vector3.Cross(outward, up).normalized;
+                rightBoot.SetPositionAndRotation(Vector3.Lerp(shin.position, ankle.position, .5f) + outward * .085f,
+                    Quaternion.LookRotation(forward, up));
+            }
+            else
+                rightBoot.SetPositionAndRotation(transform.TransformPoint(new Vector3(.19f, .32f, .02f)), transform.rotation);
             leftWaist.localPosition = new Vector3(-.20f, .86f, .02f);
             rightWaist.localPosition = new Vector3(.20f, .86f, .02f);
             AddBladePart(rightBoot, "Quick draw boot sleeve", new Vector3(0f, -.105f, .025f),
@@ -166,7 +179,7 @@ namespace YuanQi3D.Battle
                 mountedWeapon.localRotation = weaponPrefab.transform.localRotation;
                 Transform grip = FindChild(mountedWeapon, "GripAnchor");
                 Vector3 barrel = muzzle.position - grip.position;
-                mountedWeapon.rotation = Quaternion.FromToRotation(barrel, Vector3.down) * mountedWeapon.rotation;
+                mountedWeapon.rotation = Quaternion.FromToRotation(barrel, -rightBoot.up) * mountedWeapon.rotation;
                 mountedWeapon.position += rightBoot.position - grip.position;
             }
             if (leftBlade != null)

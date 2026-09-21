@@ -332,7 +332,7 @@ namespace YuanQi3D.Diagnostics
             camera.transform.LookAt(actor.transform.TransformPoint(new Vector3(.15f, .30f, 0f)));
             yield return null;
             yield return Capture("weapon-boot-holster");
-            foreach (string state in new[] { "Idle", "Walk", "Charge", "GunDraw", "Fire", "Hit" })
+            foreach (string state in new[] { "Idle", "Walk", "Run", "Charge", "GunDraw", "Fire", "Hit" })
             {
                 foreach (float phase in new[] { .25f, .75f })
                 {

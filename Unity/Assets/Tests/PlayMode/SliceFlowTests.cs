@@ -389,7 +389,9 @@ namespace YuanQi3D.Tests
             Assert.That(BakedCenterX(originalKnife, actor.transform), Is.LessThan(0f));
             Assert.That(BakedCenterX(secondKnife, actor.transform), Is.GreaterThan(0f));
             Assert.That(leftBlade.gameObject.activeSelf, Is.False, "The sculpted waist knife should be visible while stowed.");
-            Assert.That(actor.transform.InverseTransformPoint(gun.position).x, Is.GreaterThan(.1f));
+            Assert.That(Vector3.Distance(gun.position, FindChild(actor.transform, "Shin.R").position),
+                Is.LessThan(Vector3.Distance(gun.position, FindChild(actor.transform, "Shin.L").position)),
+                "Use anatomical right after FBX conversion, not the sign of actor-space X.");
             Assert.That(actor.transform.InverseTransformPoint(gun.position).y, Is.LessThan(.45f));
             Assert.That(gun.parent.name, Is.EqualTo("RightBootQuickDrawHolster"));
             Vector3 barrelAtBoot = FindChild(gun, "MuzzleAnchor").position - FindChild(gun, "GripAnchor").position;
@@ -419,6 +421,15 @@ namespace YuanQi3D.Tests
             Transform holster = FindChild(actor.transform, "RightBootQuickDrawHolster");
             Assert.That(shin, Is.Not.Null);
             Assert.That(holster, Is.Not.Null);
+            Transform ankle = FindChild(actor.transform, "Foot.R");
+            Transform otherShin = FindChild(actor.transform, "Shin.L");
+            Vector3 attachment = Vector3.Lerp(shin.position, ankle.position, .5f);
+            Assert.That(Vector3.Distance(holster.position, attachment), Is.LessThan(.14f),
+                "The sleeve must sit beside the actual right boot, not a fixed actor-space point.");
+            Assert.That(Vector3.Distance(holster.position, shin.position),
+                Is.LessThan(Vector3.Distance(holster.position, otherShin.position)));
+            Assert.That(Vector3.Dot(holster.right, (shin.position-otherShin.position).normalized),
+                Is.GreaterThan(.9f), "Straps must extend inward from the sleeve toward the boot.");
             animator.Play("Run", 0, 0f);
             animator.Update(0f);
             Vector3 local = shin.InverseTransformPoint(holster.position);
@@ -429,6 +440,12 @@ namespace YuanQi3D.Tests
                 "The test must exercise actual lower-leg motion.");
             Assert.That(Vector3.Distance(shin.InverseTransformPoint(holster.position), local), Is.LessThan(.001f),
                 "A shoe holster must travel with the right lower leg.");
+            var equipment = actor.GetComponent<CombatantPresentation>();
+            equipment.StowWeapons();
+            Transform gun = FindChild(holster, "SingleGunWeapon");
+            Vector3 barrel = FindChild(gun, "MuzzleAnchor").position-FindChild(gun, "GripAnchor").position;
+            Assert.That(Vector3.Dot(barrel.normalized, -holster.up), Is.GreaterThan(.99f),
+                "Re-stowing on a bent leg must align with the sleeve, not world gravity.");
         }
 
         [UnityTest]

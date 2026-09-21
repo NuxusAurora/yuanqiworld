@@ -129,8 +129,11 @@ def run_foot(phase, side):
     else:
         u = (p-.25)/.75
         y = .40 + 1.35*u - 1.8*smooth(u)
-        height = .21*math.sin(math.pi*u)
-        pitch = 20*(1-smooth(u/.22))
+        # Zero vertical speed at contact and takeoff; early heel recovery
+        # followed by a longer lowering arc, rather than a late dangling foot.
+        arc = u + .08*math.sin(math.pi*u)
+        height = .32*math.sin(math.pi*arc)**2
+        pitch = 20*(1-smooth(u/.22)) + 35*math.sin(math.pi*u)**2
     rotation = Euler((math.radians(pitch),0,0)).to_matrix()
     toe = Vector((0,-.17,-.10))
     roll = toe - rotation @ toe
@@ -277,7 +280,7 @@ def actions(rig):
                 bone.location=root if bone.name=='Root' else (0,0,0)
                 if moving and bone.name=='Pelvis':
                     # Pose location is in bone rest axes, not character axes.
-                    displacement = (-.012*math.sin(phase),0,-.03-.012*math.cos(2*phase-.55)) if walking else (-.012*math.sin(phase),0,-.125+.025*math.cos(2*phase+.6))
+                    displacement = (-.012*math.sin(phase),0,-.03-.012*math.cos(2*phase-.55)) if walking else (-.012*math.sin(phase),0,-.085+.025*math.cos(2*phase+.6))
                     bone.location=basis.inverted()@Vector(displacement)
             if moving:
                 bpy.context.view_layer.update()

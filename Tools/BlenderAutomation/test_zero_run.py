@@ -6,10 +6,19 @@ import bpy
 from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_zero_v04_game_character import _rig
-from zero_articulation import actions
+from zero_articulation import actions, run_foot
+
+
+def check_contact_velocity():
+    epsilon = .0001
+    contact = run_foot(0, 1)[0]
+    before = (contact-run_foot(1-epsilon, 1)[0])/epsilon
+    after = (run_foot(epsilon, 1)[0]-contact)/epsilon
+    assert (before-after).length < .03, ('landing velocity discontinuity', before[:], after[:])
 
 
 def check_run(rig):
+    check_contact_velocity()
     for name in ('Run', 'ArmedRun'):
         assert name in bpy.data.actions, 'Missing independent running clip: '+name
         rig.animation_data.action = bpy.data.actions[name]
@@ -73,6 +82,10 @@ def check_run(rig):
             pushing = sample((.24+offset)%1)['Foot.'+side].to_3x3().col[1]
             toe_roll = math.degrees(planted.angle(pushing))
             assert toe_roll > 10, (name, side, 'missing toe push-off', toe_roll)
+            recovering = sample((.625+offset)%1)['Foot.'+side].to_3x3().col[1]
+            recovery_roll = math.degrees(planted.angle(recovering))
+            assert 20 < recovery_roll < 45, (name, side,
+                'recovery foot must release the ankle instead of staying horizontal', recovery_roll)
             toe_positions = [sample((p+offset)%1)['Toe.'+side].translation for p in (.17,.21,.24)]
             planted_toe = [v.y-1.8*p for v,p in zip(toe_positions,(.17,.21,.24))]
             assert max(planted_toe)-min(planted_toe) < .025, (
@@ -93,6 +106,7 @@ def check_run(rig):
 
 
 if __name__ == '__main__':
+    check_contact_velocity()
     bpy.ops.wm.read_factory_settings(use_empty=True)
     rig=_rig()
     actions(rig)
