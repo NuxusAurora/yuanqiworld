@@ -53,7 +53,7 @@ namespace YuanQi3D.UI
                 hint.text = "结算完成后自动进入下一局     Esc 释放鼠标";
             else if (battle.Phase == SlicePhase.BattleEnd)
                 hint.text = "点击画面返回世界     Esc 释放鼠标";
-            else hint.text = "鼠标转头 · 瞄准点击   1–9 选卡 / Shift+1–9 选第10–18张   右键返回   Tab 收展   点击详情卡确认\n0 对空 / F 自己   多枪逐发点目标   G 新月槽   F6 电脑人数(首局)   滚轮缩放   Esc 释放   F10 返回世界";
+            else hint.text = "鼠标转头 · 左键锁定人物 · 对准已锁定人物右键确认   1–9 选卡 / Shift+1–9 选第10–18张   Q 返回/取消锁定   Tab 收展\n0 对空 / F 自己   多枪逐发点目标   G 新月槽   F6 电脑人数(首局)   滚轮缩放   Esc 释放   F10 返回世界";
         }
         public void Dispose() { if (canvas != null) UnityEngine.Object.Destroy(canvas.gameObject); }
     }

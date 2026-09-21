@@ -17,7 +17,7 @@ namespace YuanQi3D.Battle
         private Transform player, template;
         private Vector2 angles;
         private float distance, arenaYaw;
-        private bool gunAim;
+        private bool gunAim, targetLocked;
         public const float BaseFieldOfView = 60f;
         public const float GunAimMagnification = 1.5f;
         public static float MagnifiedFieldOfView(float degrees, float magnification) =>
@@ -27,8 +27,9 @@ namespace YuanQi3D.Battle
         private HeadLookPose headLook;
         private MaterialPropertyBlock ringColors;
         public event Action<int> Shortcut;
-        public event Action Click, Back, Toggle, EmptyTarget, SelfTarget, ChangeCount, NewMoon, PointerUpdated, Exit;
+        public event Action Click, Back, ConfirmTarget, Toggle, EmptyTarget, SelfTarget, ChangeCount, NewMoon, PointerUpdated, Exit;
         public bool MouseControlActive { get; private set; } = true;
+        public bool TargetLocked => targetLocked;
         public int ParticipantCount => actors.Count;
         public IReadOnlyList<Transform> Actors => actors;
         public Vector2 Angles => angles;
@@ -76,8 +77,8 @@ namespace YuanQi3D.Battle
                 if (!MouseControlActive) { CaptureMouseControl(); return; }
                 Click?.Invoke();
             });
-            Bind("Back", "<Mouse>/rightButton", () => Back?.Invoke());
-            Bind("Back key", "<Keyboard>/backspace", () => Back?.Invoke());
+            Bind("Back", "<Keyboard>/q", () => Back?.Invoke());
+            Bind("Confirm target", "<Mouse>/rightButton", () => ConfirmTarget?.Invoke());
             Bind("Menu", "<Keyboard>/tab", () => Toggle?.Invoke());
             Bind("Empty", "<Keyboard>/0", () => EmptyTarget?.Invoke());
             Bind("Self", "<Keyboard>/f", () => SelfTarget?.Invoke());
@@ -165,6 +166,11 @@ namespace YuanQi3D.Battle
 
         public void ReleaseMouseControl() { MouseControlActive = false; SetCursor(false); }
         public void CaptureMouseControl() { MouseControlActive = true; SetCursor(Application.isFocused); }
+        public void SetTargetLocked(bool locked) => targetLocked = locked;
+        public void ApplyLookInput(Vector2 delta)
+        {
+            if (!targetLocked) angles = WorldPrototypeController.OrbitAngles(angles, delta);
+        }
         private static void SetCursor(bool locked)
         {
             Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
@@ -174,14 +180,14 @@ namespace YuanQi3D.Battle
         private void Update()
         {
             if (view == null || !MouseControlActive || Cursor.lockState != CursorLockMode.Locked || !Application.isFocused) return;
-            angles = WorldPrototypeController.OrbitAngles(angles, look.ReadValue<Vector2>());
+            ApplyLookInput(look.ReadValue<Vector2>());
             distance = WorldPrototypeController.ZoomDistance(distance, zoom.ReadValue<Vector2>().y);
         }
         private void LateUpdate()
         {
             if (view == null) return;
             PositionCamera(false);
-            headLook?.Apply(angles, Time.deltaTime);
+            headLook?.Apply(angles, Time.deltaTime, targetLocked);
             PointerUpdated?.Invoke();
         }
         private void PositionCamera(bool snap)

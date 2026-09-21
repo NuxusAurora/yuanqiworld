@@ -297,6 +297,84 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator TabToggleRestoresTheCurrentlySelectedSkill()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            controller.Menu.OpenCategory(BattleCardCategory.Foundation);
+            controller.Menu.ChooseSlot(1);
+            string selectedSkill = controller.Menu.Selection.id;
+
+            controller.Menu.Toggle();
+            Assert.That(controller.Menu.Level, Is.EqualTo(BattleMenuLevel.Hidden));
+            controller.Menu.Toggle();
+
+            Assert.That(controller.Menu.Level, Is.EqualTo(BattleMenuLevel.Selected));
+            Assert.That(controller.Menu.Selection, Is.Not.Null);
+            Assert.That(controller.Menu.Selection.id, Is.EqualTo(selectedSkill));
+            Assert.That(controller.Menu.Cards.Single().Key, Is.EqualTo(selectedSkill));
+        }
+
+        [UnityTest]
+        public IEnumerator LockedTargetFreezesLookUntilCancelledAndThenFollowsAgain()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            controller.Menu.OpenCategory(BattleCardCategory.Physical);
+            controller.Menu.ChooseSlot(1); // SingleGun
+            controller.View.ApplyLookInput(new Vector2(120f, 0f));
+            float beforeLock = controller.View.Angles.x;
+
+            controller.SelectTarget(2);
+            Assert.That(controller.View.TargetLocked, Is.True);
+            controller.View.ApplyLookInput(new Vector2(120f, 0f));
+            Assert.That(controller.View.Angles.x, Is.EqualTo(beforeLock).Within(.001f));
+
+            typeof(BattlePrototypeController).GetMethod("BackMenu", BindingFlags.NonPublic | BindingFlags.Instance)
+                .Invoke(controller, null);
+            Assert.That(controller.View.TargetLocked, Is.False);
+            Assert.That(controller.Menu.Level, Is.EqualTo(BattleMenuLevel.Selected));
+            Assert.That(controller.Menu.Selection.id, Is.EqualTo("SingleGun"));
+            Assert.That(controller.SelectedTarget, Is.EqualTo(-1));
+            controller.View.ApplyLookInput(new Vector2(120f, 0f));
+            Assert.That(controller.View.Angles.x, Is.Not.EqualTo(beforeLock).Within(.001f));
+        }
+
+        [UnityTest]
+        public IEnumerator LockedCharacterRequiresRightClickAimAndCardNoLongerConfirms()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            for (int round = 0; round < 2; round++)
+            {
+                controller.CurrentBattle.Confirm(1, "Energy", 0);
+                controller.CurrentBattle.Confirm(2, "Energy", 0);
+                controller.CurrentBattle.Advance();
+            }
+            controller.Menu.OpenCategory(BattleCardCategory.Physical);
+            controller.Menu.ChooseSlot(1); // SingleGun
+            controller.SelectTarget(2);
+
+            controller.Menu.Cards.Single().Activate();
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.PlayerInput),
+                "Clicking the detail card must not confirm a locked character.");
+            Assert.That(controller.ConfirmLockedTarget(-1), Is.False,
+                "Right-click confirmation must still be aimed at the locked character.");
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.PlayerInput));
+
+            Assert.That(controller.ConfirmLockedTarget(2), Is.True);
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
+            Assert.That(controller.View.TargetLocked, Is.True,
+                "Confirming must keep the view fixed while the action is playing.");
+            yield return new WaitUntil(() => !controller.IsPresenting);
+            Assert.That(controller.View.TargetLocked, Is.False,
+                "Action completion must restore mouse look for the next selection.");
+        }
+
+        [UnityTest]
         public IEnumerator ThreeParticipantsFaceCenterAndTargetingRejectsSelfForSingleGun()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");
@@ -341,6 +419,8 @@ namespace YuanQi3D.Tests
                 var map = (InputActionMap)typeof(BattleOrbitView).GetField("inputs", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(view);
                 foreach (var action in map.actions)
                     Assert.That(action.controls.Count, Is.GreaterThan(0), $"Unresolved binding for {action.name}: {action.bindings[0].path}");
+                Assert.That(map.FindAction("Back").bindings.Single().effectivePath, Is.EqualTo("<Keyboard>/q"));
+                Assert.That(map.FindAction("Confirm target").bindings.Single().effectivePath, Is.EqualTo("<Mouse>/rightButton"));
             }
             finally { InputSystem.RemoveDevice(keyboard); InputSystem.RemoveDevice(mouse); }
         }

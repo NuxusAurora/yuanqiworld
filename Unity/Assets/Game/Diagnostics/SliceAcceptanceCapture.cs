@@ -534,7 +534,13 @@ namespace YuanQi3D.Diagnostics
             if (battle.Menu.Selection == null || battle.Menu.Selection.id != "KnightFistIII")
                 throw new InvalidOperationException("Shift+6 must select card 15, KnightFistIII.");
             yield return Capture("card-detail");
-            yield return Press(Key.Backspace);
+            yield return Press(Key.Tab);
+            if (battle.Menu.Level != BattleMenuLevel.Hidden)
+                throw new InvalidOperationException("Tab did not hide the selected skill.");
+            yield return Press(Key.Tab);
+            if (battle.Menu.Level != BattleMenuLevel.Selected || battle.Menu.Selection == null || battle.Menu.Selection.id != "KnightFistIII")
+                throw new InvalidOperationException("Tab did not restore the selected skill.");
+            yield return Press(Key.Q);
             if (battle.Menu.Cards.Count != 15) throw new InvalidOperationException("Back navigation failed.");
             battle.Menu.ShowCategories();
             yield return Press(Key.Digit5);
@@ -571,7 +577,15 @@ namespace YuanQi3D.Diagnostics
             InputSystem.QueueStateEvent(acceptanceMouse, new MouseState());
             yield return new WaitForSecondsRealtime(.3f);
             if (battle.SelectedTarget != 2) throw new InvalidOperationException("Look-and-click target selection failed.");
+            Vector2 lockedAngles = battle.View.Angles;
+            InputSystem.QueueStateEvent(acceptanceMouse, new MouseState { delta = new Vector2(80f, 0f) });
+            yield return new WaitForSecondsRealtime(.2f);
+            if (Vector2.Distance(lockedAngles, battle.View.Angles) > .001f)
+                throw new InvalidOperationException("Locked target did not freeze mouse look.");
             yield return Capture("target-locked");
+            yield return Press(Key.Q);
+            if (battle.SelectedTarget != -1 || battle.View.TargetLocked || battle.Menu.Selection == null)
+                throw new InvalidOperationException("Q did not cancel target lock while preserving the selected skill.");
             InputSystem.RemoveDevice(acceptanceKeyboard); acceptanceKeyboard = null;
             InputSystem.RemoveDevice(acceptanceMouse); acceptanceMouse = null;
             battle.Menu.ShowCategories();

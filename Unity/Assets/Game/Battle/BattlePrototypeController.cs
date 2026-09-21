@@ -55,9 +55,10 @@ namespace YuanQi3D.Battle
             orbit = gameObject.AddComponent<BattleOrbitView>();
             orbit.Initialize(playerActor.transform, enemyActor.transform);
             menu = new GameObject("Holographic battle menu").AddComponent<HolographicBattleMenu>();
-            menu.Initialize(playerActor.transform, SelectCard, ConfirmSelection);
+            menu.Initialize(playerActor.transform, SelectCard, RequestRightClickConfirmation);
             orbit.Shortcut += menu.ChooseSlot;
             orbit.Back += BackMenu;
+            orbit.ConfirmTarget += ConfirmPointedTarget;
             orbit.Toggle += menu.Toggle;
             orbit.EmptyTarget += () => SelectTarget(0);
             orbit.SelfTarget += () => SelectTarget(1);
@@ -75,6 +76,7 @@ namespace YuanQi3D.Battle
             if (card == null)
             {
                 gunAllocations.Clear(); selectedTarget = -1;
+                orbit.SetTargetLocked(false);
                 presentation.CancelGunSelection();
                 return;
             }
@@ -84,6 +86,7 @@ namespace YuanQi3D.Battle
             { menu.OpenCategory(BattleCardCategory.Element); Refresh("这里只能选择基础或高级元素招式。"); return; }
             gunAllocations.Clear();
             selectedTarget = !card.others && card.empty ? 0 : -1;
+            orbit.SetTargetLocked(false);
             if (battle.GetSkill(card.id).IsGun && battle.Phase != SlicePhase.SecondaryChoice && !newMoonChoice)
                 presentation.PrepareGunSelection();
             else presentation.CancelGunSelection();
@@ -99,15 +102,39 @@ namespace YuanQi3D.Battle
             if (!newMoonChoice && skill.IsGun && skill.SalvoCount > 1 && target > 0)
             {
                 int assigned = gunAllocations.Values.Sum();
-                if (assigned >= skill.SalvoCount) { Refresh("枪数已分配完；右键返回可重新选择。"); return; }
+                if (assigned >= skill.SalvoCount) { Refresh("枪数已分配完；按 Q 取消锁定后可重新选择。"); return; }
                 gunAllocations[target] = gunAllocations.TryGetValue(target, out int shots) ? shots + 1 : 1;
                 selectedTarget = target;
-                Refresh($"{menu.Selection.title} 已分配 {assigned + 1}/{skill.SalvoCount} 发 · 逐发点击目标，点击详情卡确认");
+                orbit.SetTargetLocked(assigned + 1 == skill.SalvoCount);
+                Refresh($"{menu.Selection.title} 已分配 {assigned + 1}/{skill.SalvoCount} 发 · " +
+                    (orbit.TargetLocked ? "对准最后锁定的人物右键确认" : "继续转头并逐发点击目标"));
                 return;
             }
             gunAllocations.Clear();
             selectedTarget = target;
-            Refresh($"{menu.Selection.title} → {TargetName(target)} · 点击详情卡确认");
+            orbit.SetTargetLocked(target > 1);
+            Refresh($"{menu.Selection.title} → {TargetName(target)} · " +
+                (target > 1 ? "对准锁定人物右键确认，Q 取消锁定" : "按右键确认"));
+        }
+        private void RequestRightClickConfirmation()
+        {
+            if (selectedTarget < 0) Refresh("请先瞄准并点击目标锁定。");
+            else if (selectedTarget > 1) Refresh("请保持准星对准锁定人物，按右键确认行动。");
+            else Refresh("当前目标无需瞄准人物，按右键确认行动。");
+        }
+        private void ConfirmPointedTarget() => ConfirmLockedTarget(orbit.TargetUnderRay(orbit.AimRay));
+        public bool ConfirmLockedTarget(int pointedTarget)
+        {
+            if (!CanSelect || menu.Selection == null || selectedTarget < 0) return false;
+            if (selectedTarget > 1 && pointedTarget != selectedTarget)
+            {
+                Refresh($"请将准星对准已锁定的{TargetName(selectedTarget)}再按右键确认。");
+                return false;
+            }
+            var phase = battle.Phase;
+            int actions = battle.Classic.State.Actions.Count;
+            ConfirmSelection();
+            return battle.Phase != phase || battle.Classic.State.Actions.Count != actions;
         }
         public void ConfirmSelection()
         {
@@ -150,6 +177,7 @@ namespace YuanQi3D.Battle
             orbit.SetParticipantCount(orbit.ParticipantCount == 6 ? 2 : orbit.ParticipantCount + 1);
             battle.SetParticipantCount(orbit.ParticipantCount);
             selectedTarget = -1;
+            orbit.SetTargetLocked(false);
             Refresh($"单人练习：玩家对 {orbit.ParticipantCount - 1} 名电脑，行动统一结算。");
         }
         private string TargetName(int target) => target == 0 ? "对空" : target == activeSeat ? "自己" : "玩家" + target;
@@ -171,7 +199,8 @@ namespace YuanQi3D.Battle
             int target = overCard ? -1 : orbit.TargetUnderRay(orbit.AimRay);
             orbit.HighlightTarget(menu.Selection != null ? selectedTarget : -1, target);
             targetHint = target > 0 && (menu.Selection == null || selectedTarget != target) ? TargetName(target) + " · 点击锁定" :
-                selectedTarget >= 0 && menu.Selection != null ? "已锁定：" + TargetName(selectedTarget) : "";
+                selectedTarget > 1 && menu.Selection != null ? "已锁定：" + TargetName(selectedTarget) + " · 右键确认 / Q 取消" :
+                selectedTarget >= 0 && menu.Selection != null ? "目标：" + TargetName(selectedTarget) + " · 右键确认" : "";
             hud.Render(battle, status, IsPresenting, orbit, targetHint);
         }
 
@@ -239,12 +268,21 @@ namespace YuanQi3D.Battle
             { Refresh("当前没有可用的新月槽。"); return; }
             newMoonChoice = true;
             selectedTarget = -1;
+            orbit.SetTargetLocked(false);
             menu.OpenCategory(BattleCardCategory.Element);
             Refresh("新月槽：选择基础或高级元素招式。");
         }
 
         private void BackMenu()
         {
+            if (orbit.TargetLocked && menu.Selection != null)
+            {
+                gunAllocations.Clear();
+                selectedTarget = -1;
+                orbit.SetTargetLocked(false);
+                Refresh($"{menu.Selection.title}：锁定已取消，可继续转头选择目标。");
+                return;
+            }
             if (newMoonChoice)
             {
                 newMoonChoice = false;
@@ -262,6 +300,7 @@ namespace YuanQi3D.Battle
             if (returning || IsPresenting || battle == null || battle.Phase != SlicePhase.ShowingResult) return;
             battle.Advance();
             newMoonChoice = false;
+            orbit.SetTargetLocked(false);
             if (menu != null && battle.Phase == SlicePhase.PlayerInput)
             {
                 menu.InputEnabled = true;

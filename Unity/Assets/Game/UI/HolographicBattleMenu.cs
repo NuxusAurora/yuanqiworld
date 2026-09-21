@@ -46,7 +46,7 @@ namespace YuanQi3D.UI
             var skills = BattleSkillCatalog.In(category);
             if (skills.Length == 0)
             {
-                Add("personal-empty", 0, 0, 1, category, "个人技能", "预留", "—", "当前为空\n\n以后在这里展示个人技能。", "右键返回", ShowCategories);
+                Add("personal-empty", 0, 0, 1, category, "个人技能", "预留", "—", "当前为空\n\n以后在这里展示个人技能。", "Q 返回", ShowCategories);
                 return;
             }
             for (int i = 0; i < skills.Length; i++)
@@ -59,13 +59,20 @@ namespace YuanQi3D.UI
         private void SelectCard(BattleSkillCard card)
         {
             if (!InputEnabled) return;
-            Selection = card; Clear(); Level = BattleMenuLevel.Selected;
+            Selection = card;
+            ShowSelection();
+            selected?.Invoke(card);
+        }
+        private void ShowSelection()
+        {
+            var card = Selection;
+            if (card == null) { ShowCategories(); return; }
+            Clear(); Level = BattleMenuLevel.Selected;
             Add(card.id, 0, 0, 1, (BattleCardCategory)card.category, card.title,
                 "准备行动", "",
                 $"攻 {card.attack} / 防 {card.defense}   目标 {card.TargetLabel}\n\n{card.description}" +
                 (string.IsNullOrWhiteSpace(card.notes) ? "" : "\n待确认：" + card.notes),
-                "选定目标后点击卡面确认", confirm, false, card.cost, card.gain);
-            selected?.Invoke(card);
+                "锁定后对准人物右键确认 · 无目标直接右键", confirm, false, card.cost, card.gain);
         }
         private void ClearSelection()
         {
@@ -124,7 +131,8 @@ namespace YuanQi3D.UI
         public void Toggle()
         {
             if (!InputEnabled) return;
-            if (Level == BattleMenuLevel.Hidden) ShowCategories();
+            if (Level == BattleMenuLevel.Hidden && Selection != null) ShowSelection();
+            else if (Level == BattleMenuLevel.Hidden) ShowCategories();
             else Hide();
         }
         public void Hide() { Clear(); Level = BattleMenuLevel.Hidden; }
