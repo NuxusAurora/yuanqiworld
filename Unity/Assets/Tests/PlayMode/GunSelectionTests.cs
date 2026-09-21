@@ -122,6 +122,34 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator LockedGunCameraMovesAboveAndBehindWhileKeepingTargetOnReticle()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            var player = battle.View.Actors[0];
+            Select(battle, "SingleGun");
+            yield return new WaitForSeconds(2.3f);
+
+            battle.SelectTarget(2);
+            yield return new WaitForSeconds(.8f);
+
+            Vector3 target = battle.View.Actors[1].position + Vector3.up * 1.15f;
+            Vector3 targetViewport = Camera.main.WorldToViewportPoint(target);
+            Vector3 muzzleViewport = Camera.main.WorldToViewportPoint(actorMuzzle(player));
+            Assert.That(Camera.main.transform.position.y - player.position.y, Is.GreaterThan(1.85f),
+                "The locked view must look down from clearly above the player.");
+            Assert.That(Vector2.Distance(targetViewport, battle.View.ActiveReticle), Is.LessThan(.025f),
+                "Reframing must keep the locked character under the confirmation reticle.");
+            Assert.That(muzzleViewport.z, Is.GreaterThan(0f));
+            Assert.That(muzzleViewport.x, Is.InRange(.08f, .92f));
+            Assert.That(muzzleViewport.y, Is.InRange(.08f, .92f),
+                "The physical muzzle must remain inside the locked composition.");
+        }
+
+        private static Vector3 actorMuzzle(Transform actor) => Find(actor, "MuzzleAnchor").position;
+
+        [UnityTest]
         public IEnumerator EveryGunCardPreparesAndEarlyBackCancelsDelayedSound()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");

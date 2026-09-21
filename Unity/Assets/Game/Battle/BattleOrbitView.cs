@@ -14,7 +14,7 @@ namespace YuanQi3D.Battle
         private InputActionMap inputs;
         private InputAction look, zoom;
         private Camera view;
-        private Transform player, template;
+        private Transform player, template, lockedTarget;
         private Vector2 angles;
         private float distance, arenaYaw;
         private bool gunAim, targetLocked;
@@ -36,7 +36,9 @@ namespace YuanQi3D.Battle
         public float Distance => distance;
         public float ArenaYaw => arenaYaw;
         public static readonly Vector2 Reticle = new Vector2(.5f, .62f);
-        public Ray AimRay => view.ViewportPointToRay(new Vector3(Reticle.x, Reticle.y, 0f));
+        public static readonly Vector2 LockedReticle = new Vector2(.5f, .76f);
+        public Vector2 ActiveReticle => targetLocked ? LockedReticle : Reticle;
+        public Ray AimRay => view.ViewportPointToRay(new Vector3(ActiveReticle.x, ActiveReticle.y, 0f));
 
         public void HighlightTarget(int locked, int pointed)
         {
@@ -166,7 +168,11 @@ namespace YuanQi3D.Battle
 
         public void ReleaseMouseControl() { MouseControlActive = false; SetCursor(false); }
         public void CaptureMouseControl() { MouseControlActive = true; SetCursor(Application.isFocused); }
-        public void SetTargetLocked(bool locked) => targetLocked = locked;
+        public void SetTargetLocked(bool locked, Transform target = null)
+        {
+            targetLocked = locked;
+            lockedTarget = locked ? target : null;
+        }
         public void ApplyLookInput(Vector2 delta)
         {
             if (!targetLocked) angles = WorldPrototypeController.OrbitAngles(angles, delta);
@@ -194,6 +200,26 @@ namespace YuanQi3D.Battle
         {
             float targetFov = gunAim ? MagnifiedFieldOfView(BaseFieldOfView, GunAimMagnification) : BaseFieldOfView;
             view.fieldOfView = snap ? targetFov : Mathf.Lerp(view.fieldOfView, targetFov, 1f - Mathf.Exp(-12f * Time.deltaTime));
+            if (targetLocked && lockedTarget != null)
+            {
+                Vector3 aimPoint = lockedTarget.position + Vector3.up * 1.15f;
+                Vector3 forward = Vector3.ProjectOnPlane(aimPoint - player.position, Vector3.up).normalized;
+                if (forward.sqrMagnitude < .001f) forward = player.forward;
+                Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+                Vector3 desiredLocked = player.position - forward * .85f + right * .55f + Vector3.up * 2.05f;
+                float tangent = Mathf.Tan(view.fieldOfView * Mathf.Deg2Rad * .5f);
+                Vector2 reticle = ActiveReticle;
+                Vector3 localReticleRay = new Vector3(
+                    (reticle.x - .5f) * 2f * tangent * view.aspect,
+                    (reticle.y - .5f) * 2f * tangent,
+                    1f).normalized;
+                Quaternion lockedRotation = Quaternion.LookRotation((aimPoint - desiredLocked).normalized, Vector3.up) *
+                    Quaternion.Inverse(Quaternion.LookRotation(localReticleRay, Vector3.up));
+                float blend = snap ? 1f : 1f - Mathf.Exp(-7f * Time.deltaTime);
+                view.transform.position = Vector3.Lerp(view.transform.position, desiredLocked, blend);
+                view.transform.rotation = Quaternion.Slerp(view.transform.rotation, lockedRotation, blend);
+                return;
+            }
             Vector3 target = WorldPrototypeController.CameraTarget(player.position, angles);
             Vector3 desired = target + WorldPrototypeController.CameraOffset(angles, distance);
             view.transform.position = snap ? desired : Vector3.Lerp(view.transform.position, desired, 1f - Mathf.Exp(-5f * Time.deltaTime));

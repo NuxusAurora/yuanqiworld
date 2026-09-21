@@ -9,6 +9,7 @@ namespace YuanQi3D.UI
     {
         private readonly RectTransform canvas;
         private readonly Text stats, message, hint, target, roster;
+        private readonly RectTransform reticle;
         public BattleHud()
         {
             canvas = SliceUi.Canvas("Battle UI");
@@ -20,8 +21,8 @@ namespace YuanQi3D.UI
             roster = SliceUi.Label(rosterPanel, "", 18, new Vector2(12, -8), new Vector2(290, 185), TextAnchor.UpperLeft);
             var footer = SliceUi.Panel(canvas, "Battle hint", new Vector2(.02f, .02f), new Vector2(.98f, .09f), new Color(.025f, .07f, .09f, .70f));
             hint = SliceUi.Label(footer, "", 20, new Vector2(16, -3), new Vector2(1490, 58));
-            var reticle = SliceUi.Label(canvas, "+", 24, Vector2.zero, new Vector2(28, 40), TextAnchor.MiddleCenter);
-            var r = reticle.rectTransform;
+            reticle = SliceUi.Label(canvas, "+", 24, Vector2.zero, new Vector2(28, 40), TextAnchor.MiddleCenter).rectTransform;
+            var r = reticle;
             r.anchorMin = r.anchorMax = BattleOrbitView.Reticle;
             r.pivot = new Vector2(.5f, .5f);
             r.anchoredPosition = Vector2.zero;
@@ -32,6 +33,8 @@ namespace YuanQi3D.UI
         }
         public void Render(SliceBattle battle, string status, bool presenting, BattleOrbitView view, string targetText)
         {
+            reticle.anchorMin = reticle.anchorMax = view.ActiveReticle;
+            target.rectTransform.anchorMin = target.rectTransform.anchorMax = view.ActiveReticle;
             stats.text = $"第 {battle.Round} 局    玩家1 · 生命 {battle.Health(1)} · 元气 {battle.Energy(1)}      " +
                 $"单人对 {view.ParticipantCount - 1} 名电脑";
             var lines = new System.Text.StringBuilder();
