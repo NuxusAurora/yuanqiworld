@@ -122,6 +122,32 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator DrawnGunTracksTheReticleBeforeAndAfterTargetLock()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            battle.CycleParticipants();
+            var actor = GameObject.Find("PlayerCombatant").GetComponent<CombatantPresentation>();
+            Select(battle, "SingleGun");
+            yield return new WaitForSeconds(2.3f);
+
+            battle.View.ApplyLookInput(new Vector2(180f, 0f));
+            yield return new WaitForSeconds(.35f);
+            Vector3 freeBarrel = (Find(actor.transform, "MuzzleAnchor").position -
+                Find(actor.transform, "GripAnchor").position).normalized;
+            Assert.That(Vector3.Angle(freeBarrel, battle.View.AimRay.direction), Is.LessThan(5f),
+                "Before lock, moving the view horizontally must move the rendered muzzle with the reticle.");
+
+            battle.SelectTarget(3);
+            yield return new WaitForSeconds(.8f);
+            Vector3 lockedBarrel = Find(actor.transform, "MuzzleAnchor").position - Find(actor.transform, "GripAnchor").position;
+            Vector3 target = battle.View.Actors[2].position + Vector3.up * 1.15f - actor.MuzzleWorldPosition;
+            Assert.That(Vector3.Angle(lockedBarrel, target), Is.LessThan(4f),
+                "After the overhead camera settles, the rendered muzzle must stay on the locked target rather than the floor.");
+        }
+
+        [UnityTest]
         public IEnumerator LockedGunCameraMovesAboveAndBehindWhileKeepingTargetOnReticle()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");
@@ -137,10 +163,13 @@ namespace YuanQi3D.Tests
             Vector3 target = battle.View.Actors[1].position + Vector3.up * 1.15f;
             Vector3 targetViewport = Camera.main.WorldToViewportPoint(target);
             Vector3 muzzleViewport = Camera.main.WorldToViewportPoint(actorMuzzle(player));
+            Vector3 barrel = Find(player, "MuzzleAnchor").position - Find(player, "GripAnchor").position;
             Assert.That(Camera.main.transform.position.y - player.position.y, Is.GreaterThan(1.85f),
                 "The locked view must look down from clearly above the player.");
             Assert.That(Vector2.Distance(targetViewport, battle.View.ActiveReticle), Is.LessThan(.025f),
                 "Reframing must keep the locked character under the confirmation reticle.");
+            Assert.That(Vector3.Angle(barrel, target - actorMuzzle(player)), Is.LessThan(4f),
+                "The settled overhead view must leave the physical muzzle aimed at the locked character, not the floor.");
             Assert.That(muzzleViewport.z, Is.GreaterThan(0f));
             Assert.That(muzzleViewport.x, Is.InRange(.08f, .92f));
             Assert.That(muzzleViewport.y, Is.InRange(.08f, .92f),

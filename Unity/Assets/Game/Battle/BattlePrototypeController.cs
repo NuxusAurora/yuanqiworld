@@ -200,6 +200,8 @@ namespace YuanQi3D.Battle
         {
             if (menu == null || hud == null) return;
             orbit.SetGunAim(presentation.GunAimActive);
+            if (presentation.GunAimActive && !orbit.TargetLocked)
+                playerActor.SetGunAimPoint(orbit.AimRay.GetPoint(20f));
             menu.InputEnabled = CanSelect;
             bool overCard = menu.Point(orbit.AimRay);
             int target = overCard ? -1 : orbit.TargetUnderRay(orbit.AimRay);

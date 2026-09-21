@@ -572,6 +572,7 @@ namespace YuanQi3D.Diagnostics
             battle.Menu.OpenCategory(BattleCardCategory.Physical);
             yield return Press(Key.Digit1);
             yield return AimAt(battle.View, battle.View.Actors[1].position + Vector3.up * 1.15f);
+            yield return Capture("target-free-aim");
             InputSystem.QueueStateEvent(acceptanceMouse, new MouseState { buttons = 1 });
             yield return new WaitForSecondsRealtime(.12f);
             InputSystem.QueueStateEvent(acceptanceMouse, new MouseState());
