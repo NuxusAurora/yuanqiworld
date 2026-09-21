@@ -28,7 +28,11 @@ namespace YuanQi3D.World
         private Animator animator;
         private HeadLookPose headLook;
         private Vector2 orbitAngles;
-        public const float InitialCameraDistance = 5.2f;
+        public const float InitialCameraDistance = 3f;
+        public static readonly Vector2 InitialCameraAngles = new Vector2(0f, 10f);
+        // Offset the viewing pivot too: looking back at the torso would recenter the character.
+        public static Vector3 CameraTarget(Vector3 playerPosition, Vector2 angles) =>
+            playerPosition + Vector3.up * 1.5f + Quaternion.Euler(0f, angles.x, 0f) * Vector3.right * .65f;
         private float cameraDistance = InitialCameraDistance;
         private static readonly int MoveSpeed = Animator.StringToHash("MoveSpeed");
         private static readonly int Running = Animator.StringToHash("Running");
@@ -129,11 +133,8 @@ namespace YuanQi3D.World
             headLook = new HeadLookPose(transform);
             if (worldCamera != null)
             {
-                Vector3 offset = worldCamera.transform.position - (transform.position + Vector3.up * 1.3f);
-                float horizontalDistance = new Vector2(offset.x, offset.z).magnitude;
                 cameraDistance = InitialCameraDistance;
-                orbitAngles = new Vector2(Mathf.Atan2(-offset.x, -offset.z) * Mathf.Rad2Deg,
-                    Mathf.Clamp(Mathf.Atan2(offset.y, horizontalDistance) * Mathf.Rad2Deg, -25f, 70f));
+                orbitAngles = InitialCameraAngles;
             }
             if (WorldBattleSession.Shared.TryTakeReturn(out WorldReturnPoint point))
             {
@@ -150,7 +151,7 @@ namespace YuanQi3D.World
 
             if (worldCamera != null)
             {
-                Vector3 target = transform.position + Vector3.up * 1.3f;
+                Vector3 target = CameraTarget(transform.position, orbitAngles);
                 worldCamera.transform.position = target + CameraOffset(orbitAngles, cameraDistance);
                 worldCamera.transform.LookAt(target);
             }
@@ -210,7 +211,7 @@ namespace YuanQi3D.World
             headLook?.Apply(orbitAngles, Time.deltaTime);
             if (worldCamera == null)
                 return;
-            Vector3 target = transform.position + Vector3.up * 1.3f;
+            Vector3 target = CameraTarget(transform.position, orbitAngles);
             Vector3 desired = target + CameraOffset(orbitAngles, cameraDistance);
             worldCamera.transform.position = Vector3.Lerp(worldCamera.transform.position, desired, 1f - Mathf.Exp(-5f * Time.deltaTime));
             worldCamera.transform.LookAt(target);

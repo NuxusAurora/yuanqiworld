@@ -21,6 +21,41 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator SupportHandStaysAtGripThroughAimAndRecoilThenReleases()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            var actor = GameObject.Find("PlayerCombatant").GetComponent<CombatantPresentation>();
+            Select(battle, "SingleGun");
+            yield return new WaitForSeconds(2.3f);
+            for (int i = 0; i < 5; i++)
+            {
+                yield return null;
+                AssertSupportContact(actor.transform);
+            }
+            actor.PlayFire(actor.transform.position + actor.transform.forward * 12f + Vector3.up);
+            for (int i = 0; i < 6; i++)
+            {
+                yield return new WaitForSeconds(.05f);
+                AssertSupportContact(actor.transform);
+            }
+            actor.PlayGunHolster();
+            yield return new WaitForSeconds(.9f);
+            Assert.That(actor.IsGunDrawn, Is.False);
+            Assert.That(Vector3.Distance(Find(actor.transform, "Hand.L").position,
+                Find(actor.transform, "Hand.R").position), Is.GreaterThan(.2f));
+        }
+
+        private static void AssertSupportContact(Transform actor)
+        {
+            Vector3 palm = Vector3.Lerp(Find(actor, "Hand.L").position,
+                (Find(actor, "Index.01.L").position + Find(actor, "Ring.01.L").position) * .5f, .55f);
+            Assert.That(Vector3.Distance(palm, Find(actor, "GripAnchor").position), Is.LessThan(.075f),
+                "The support palm must contact the grip throughout aiming and recoil.");
+        }
+
+        [UnityTest]
         public IEnumerator GunSelectionDrawsCocksHoldsAndBackHolstersWithZoomRestored()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");

@@ -63,7 +63,7 @@ namespace YuanQi3D.Battle
             for (int i=0; i<movingParts.Count; i++) if (movingParts[i] != null) movingParts[i].localPosition = partPositions[i];
         }
 
-        private static void Solve(Transform upper, Transform lower, Transform hand, Vector3 target, Vector3 pole, Quaternion rotation)
+        internal static void Solve(Transform upper, Transform lower, Transform hand, Vector3 target, Vector3 pole, Quaternion rotation)
         {
             Vector3 shoulder = upper.position;
             float a = Vector3.Distance(shoulder, lower.position), b = Vector3.Distance(lower.position, hand.position);

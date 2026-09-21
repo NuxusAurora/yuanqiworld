@@ -29,6 +29,8 @@ namespace YuanQi3D.Battle
         private Quaternion drawnGripRotation;
         private Quaternion stowedGripRotation;
         private GunCockPose cockPose;
+        private TwoHandGunPose twoHandPose;
+        private float supportWeight;
         private float cockTime;
         private float handlingAnimatorSpeed = 1f;
         private bool handlingPaused;
@@ -91,6 +93,7 @@ namespace YuanQi3D.Battle
             if (muzzle == null)
                 throw new System.InvalidOperationException($"{weaponPrefab.name} has no MuzzleAnchor.");
             EnsureHolsters();
+            twoHandPose = new TwoHandGunPose(transform, mountedWeapon);
             StowWeapons();
         }
 
@@ -184,6 +187,7 @@ namespace YuanQi3D.Battle
 
         public void StowWeapons()
         {
+            supportWeight = 0f;
             if (mountedWeapon != null && rightBoot != null)
             {
                 mountedWeapon.SetParent(rightBoot, false);
@@ -269,6 +273,8 @@ namespace YuanQi3D.Battle
             // Spawn from the firing pose, not the previous frame's lowered hand.
             if (animator != null && animator.runtimeAnimatorController != null)
                 animator.Update(0f);
+            supportWeight = 1f;
+            twoHandPose?.Apply(supportWeight);
             SpawnMuzzleFlash(target);
         }
 
@@ -319,6 +325,14 @@ namespace YuanQi3D.Battle
         private void LateUpdate()
         {
             if (IsCocking) cockPose?.Apply(cockTime);
+            else if (animator != null && IsGunDrawn && !IsHolstering && !defeated)
+            {
+                var state = animator.GetCurrentAnimatorStateInfo(0);
+                bool holding = !state.IsName("GunDraw") && !state.IsName("Hit") && !state.IsName("Defeat") && !state.IsName("DoubleBlade");
+                supportWeight = Mathf.MoveTowards(supportWeight, holding ? 1f : 0f, Time.deltaTime * 6f);
+                if (holding) twoHandPose?.Apply(supportWeight);
+            }
+            else supportWeight = 0f;
         }
 
         private void PauseHandlingAnimation()

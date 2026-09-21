@@ -416,7 +416,12 @@ namespace YuanQi3D.Diagnostics
                 }
             }
             if (!playback.IsGunReady) throw new InvalidOperationException("Selection did not finish preparing the gun.");
+            yield return new WaitForSecondsRealtime(.3f);
             yield return Capture("selection-ready-close");
+            camera.fieldOfView = 30f;
+            camera.transform.position = actor.transform.TransformPoint(new Vector3(1.1f, 1.5f, 1.3f));
+            camera.transform.LookAt(actor.transform.TransformPoint(new Vector3(0f, 1.24f, .30f)));
+            yield return Capture("selection-twohand-contact");
             camera.transform.SetPositionAndRotation(position,rotation); camera.fieldOfView=fov;
             foreach (var canvas in canvases) if (canvas != null) canvas.gameObject.SetActive(true);
             foreach (var canvas in battle.Menu.GetComponentsInChildren<Canvas>()) canvas.gameObject.SetActive(true);

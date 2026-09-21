@@ -516,14 +516,34 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator NewWorldStartsWithCloserCamera()
+        public IEnumerator WorldAndBattleUseRightShoulderFraming()
         {
             WorldBattleSession.StartNewGame();
             yield return SceneManager.LoadSceneAsync("WorldPrototype");
             yield return null;
             var player = Object.FindFirstObjectByType<WorldPrototypeController>();
-            Assert.That(Vector3.Distance(Camera.main.transform.position, player.transform.position + Vector3.up * 1.3f),
+            player.ReleaseMouseControl();
+            Assert.That(Vector3.Distance(Camera.main.transform.position,
+                WorldPrototypeController.CameraTarget(player.transform.position, WorldPrototypeController.InitialCameraAngles)),
                 Is.EqualTo(WorldPrototypeController.InitialCameraDistance).Within(.1f));
+            AssertShoulderFraming(player.transform);
+            WorldBattleSession.Shared.RememberView(new Vector2(90f, 10f), 3f);
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            battle.View.ReleaseMouseControl();
+            AssertShoulderFraming(battle.View.Actors[0]);
+            battle.View.SetGunAim(true);
+            yield return new WaitForSeconds(.7f);
+            AssertShoulderFraming(battle.View.Actors[0]);
+        }
+
+        private static void AssertShoulderFraming(Transform actor)
+        {
+            Vector3 torso = Camera.main.WorldToViewportPoint(actor.position + Vector3.up * 1.5f);
+            Assert.That(torso.z, Is.GreaterThan(0f));
+            Assert.That(torso.x, Is.InRange(.1f, .43f), "The character must stay left of the aiming area.");
+            Assert.That(torso.y, Is.InRange(.25f, .75f));
         }
 
         [UnityTest]

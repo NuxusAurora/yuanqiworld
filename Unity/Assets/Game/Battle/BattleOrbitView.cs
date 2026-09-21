@@ -57,8 +57,8 @@ namespace YuanQi3D.Battle
             actors.Add(template);
             view = Camera.main;
             var session = WorldBattleSession.Shared;
-            angles = session.HasView ? session.ViewAngles : new Vector2(0f, 30.96f);
-            distance = session.HasView ? session.ViewDistance : 8.163f;
+            angles = session.HasView ? session.ViewAngles : WorldPrototypeController.InitialCameraAngles;
+            distance = session.HasView ? session.ViewDistance : WorldPrototypeController.InitialCameraDistance;
             arenaYaw = angles.x;
             view.orthographic = false;
             view.fieldOfView = BaseFieldOfView;
@@ -188,7 +188,7 @@ namespace YuanQi3D.Battle
         {
             float targetFov = gunAim ? MagnifiedFieldOfView(BaseFieldOfView, GunAimMagnification) : BaseFieldOfView;
             view.fieldOfView = snap ? targetFov : Mathf.Lerp(view.fieldOfView, targetFov, 1f - Mathf.Exp(-12f * Time.deltaTime));
-            Vector3 target = player.position + Vector3.up * 1.3f;
+            Vector3 target = WorldPrototypeController.CameraTarget(player.position, angles);
             Vector3 desired = target + WorldPrototypeController.CameraOffset(angles, distance);
             view.transform.position = snap ? desired : Vector3.Lerp(view.transform.position, desired, 1f - Mathf.Exp(-5f * Time.deltaTime));
             view.transform.LookAt(target);
