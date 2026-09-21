@@ -1,5 +1,13 @@
 # 当前交接（2026-09-21）
 
+## 最新：跑步手脚交叉摆动相位
+
+修正 `Run/ArmedRun` 摆臂相对 IK 腿部轨迹滞后的问题：上臂和前臂整体提前 1.3 弧度，约 0.207 个循环。新增实际腕/踝前后位移相关性回归，旧 Run/L 为 -0.323，修正后两侧约 -0.986，持枪右侧 -0.988。保留跑速、腿部曲线和屈肘幅度，更新游戏 Blend/FBX。普通 Walk 未修改。
+
+完整 Blender 资产测试 `Generated/Validation/run-phase-asset-test.log` PASS；Unity `Generated/Validation/20260921T132828607273Z/` EditMode 144/144、PlayMode 64/64、主构建成功；预览构建 `Generated/Validation/run-phase-preview/` 成功。两份回执源码摘要为 `c0d63ab22d9d32279346d7dccfd0e4968e82144d7789a52980afebc8d8042f7f`。配置器仅重写 Animator 过渡内部 ID，已比对语义一致。
+
+可见 Player `Generated/Acceptance/run-phase-20260921/` 退出 0、完整虚拟输入流程 PASS，日志无异常；保存走跑各 48 帧及侧面/正面姿态，已查看跑步 0/0.25/0.5/0.75 侧面图确认交叉摆动。截图与虚拟输入不等于真人手感验收。下一步：用户重新打开最新 `Builds/SingleGunSlice.exe`，体验 Shift 跑步自然度。工作记录 `WorkLogs/2026-09-21-08-run-counter-swing-phase.md`；本轮相关文件一并本地提交。
+
 ## 最新：生成枪声仅独立试听，单枪恢复原音
 
 用户要求生成样音末尾顺滑，并明确不要放入游戏。已将生成枪声从 Unity Resources 和 catalog 完全移出，游戏单枪恢复 YuanQi_GunFire.mp3。Audio/Candidates/SingleGun/smooth-tail.wav 加入 0.5 秒渐弱，保留原始起音；原版本与来源一并归档在 Unity 外。未经用户新指示，不重新导入或启用。

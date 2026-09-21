@@ -28,6 +28,16 @@ def check_run(rig):
             bpy.context.scene.frame_set(int(frame), subframe=frame % 1)
             return {b.name: b.matrix.copy() for b in rig.pose.bones}
         samples = [sample(i/48) for i in range(48)]
+        # Compare evaluated forward/backward limb travel, not local angle signs.
+        # Same-side wrist and ankle must counter-swing over the full cycle.
+        for side in ('L', 'R'):
+            wrist = [(p['Hand.'+side].translation-p['Arm.'+side].translation).y for p in samples]
+            foot = [(p['Foot.'+side].translation-p['Leg.'+side].translation).y for p in samples]
+            a = [v-sum(wrist)/len(wrist) for v in wrist]
+            b = [v-sum(foot)/len(foot) for v in foot]
+            correlation = sum(x*y for x,y in zip(a,b))/math.sqrt(sum(x*x for x in a)*sum(y*y for y in b))
+            print(f'{name}/{side} same-side wrist/ankle correlation {correlation:.3f}', flush=True)
+            assert correlation < -.65, (name, side, 'same-side limbs must counter-swing', correlation)
         pose_errors = []
         for side, offset in (('L', 0), ('R', .5)):
             contact = sample(offset)

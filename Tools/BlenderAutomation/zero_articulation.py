@@ -260,10 +260,13 @@ def actions(rig):
                 pose['Spine']=(5-.65*hip_pitch,-math.sin(phase),-3*math.cos(phase))
                 pose['Chest']=(3,-math.sin(phase),-5*math.cos(phase-.2))
                 pose['Neck']=(-8,0,2*math.cos(phase))
+                # The IK foot reaches its rear extreme near 1/3 cycle. Advance
+                # the arm cycle so the same-side wrist leads at that time.
+                arm_phase = phase + 1.3
                 for side,s in (('L',-1),('R',1)):
-                    rear_swing = max(0,-s*math.cos(phase-.3))
-                    pose['Arm.'+side]=(-8-22*s*math.cos(phase-.3)+9*rear_swing,0,0)
-                    pose['Forearm.'+side]=(-91-3*s*math.sin(phase-.5),0,0)
+                    rear_swing = max(0,-s*math.cos(arm_phase-.3))
+                    pose['Arm.'+side]=(-8-22*s*math.cos(arm_phase-.3)+9*rear_swing,0,0)
+                    pose['Forearm.'+side]=(-91-3*s*math.sin(arm_phase-.5),0,0)
                     # Roll the source's forward-facing palm inward. With a bent
                     # elbow, leaving this roll near zero points the palm upward.
                     pose['Hand.'+side]=(0,0,-s*85)
@@ -275,8 +278,8 @@ def actions(rig):
                 if armed:
                     # Swing the pistol arm opposite the leading leg, with
                     # less travel than the free arm and a flexed elbow.
-                    pose['Arm.R']=(-15-10*math.cos(phase-.3)+6*max(0,-math.cos(phase-.3)),0,0)
-                    pose['Forearm.R']=(-91+2*math.cos(phase-.3)-2*math.sin(phase-.5),0,0)
+                    pose['Arm.R']=(-15-10*math.cos(arm_phase-.3)+6*max(0,-math.cos(arm_phase-.3)),0,0)
+                    pose['Forearm.R']=(-91+2*math.cos(arm_phase-.3)-2*math.sin(arm_phase-.5),0,0)
             if name=='Charge':
                 amount=math.sin((frame-1)/23*math.pi)
                 pose['Arm.L']=(-24*amount,0,0); pose['Forearm.L']=(-45*amount,0,0)
