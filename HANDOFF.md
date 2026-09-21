@@ -1,5 +1,11 @@
 # 当前交接（2026-09-21）
 
+## 最新：生成枪声仅独立试听，单枪恢复原音
+
+用户要求生成样音末尾顺滑，并明确不要放入游戏。已将生成枪声从 Unity Resources 和 catalog 完全移出，游戏单枪恢复 YuanQi_GunFire.mp3。Audio/Candidates/SingleGun/smooth-tail.wav 加入 0.5 秒渐弱，保留原始起音；原版本与来源一并归档在 Unity 外。未经用户新指示，不重新导入或启用。
+
+专项 EditMode 3/3、PlayMode 1/1 通过；主程序和预览版重新构建。实际运行完整流程 PASS，扬声器录音匹配旧枪声（相关系数 0.74632）。详见 WorkLogs/2026-09-21-07-smooth-candidate-restore-gun.md。下面音频管线条目是上一轮状态，其中生成枪声启用状态已被本轮取代。
+
 ## 最新：本地 AI 分层音效生成、FFmpeg 与 Unity 事件导入
 
 已按用户指定链路建立 `Tools/AudioPipeline/`：技能/场景来源 → YHRS → Codex 编写声层 → 每层英文 Prompt → TangoFlux 多候选 → FFmpeg 裁切/淡化/EQ/增益/延迟混音 → WAV + 来源 → Unity 事件。`audio_pipeline.py build --cue battle.shot --work Generated/Audio/<新任务>` 可执行整条生产链；`selection.json` 可选各层候选、覆盖 processing 裁切和混音参数而不重新生成。README 是完整操作入口。八个 cue 示例的全量计划为 18 个候选；尚未声称全游戏技能音库已制作。

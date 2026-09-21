@@ -2,17 +2,6 @@
   "schema": 1,
   "cues": [
     {
-      "id": "battle.shot",
-      "eventName": "fire",
-      "skill": "SingleGun",
-      "resource": "GeneratedAudio/battle.shot.9a1521c7a9fe",
-      "sha256": "9a1521c7a9fe09ef8d10f1d79029dbdfa043cf5b7530363e2e2e2585e73a66bc",
-      "loop": false,
-      "enabled": true,
-      "listening": "pending",
-      "releaseStatus": "prototype-license-review-required"
-    },
-    {
       "id": "music.exploration",
       "eventName": "music.exploration",
       "skill": "",

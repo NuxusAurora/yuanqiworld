@@ -1,0 +1,16 @@
+{
+  "source": "original.wav",
+  "source_provenance": "original.provenance.json",
+  "filter": "afade=t=out:st=0.425:d=0.5:curve=qsin",
+  "quality": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "duration": 0.9249886621315193,
+    "peak_dbfs": -2.9999878172428636,
+    "rms_dbfs": -14.126219831583187,
+    "loop_boundary_delta": 0.0,
+    "listening": "pending"
+  },
+  "sha256": "1fb77b47da3ad6ad10b2bfd6803b66032e9f4906ec52f3cbb0cc20390d97a857",
+  "usage": "Audition only. User explicitly requested no game import."
+}

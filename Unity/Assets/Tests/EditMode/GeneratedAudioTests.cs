@@ -27,7 +27,7 @@ namespace YuanQi3D.Tests
         [Test]
         public void DisabledCandidateDoesNotReplaceExistingEventAndFallbackIsExplicit()
         {
-            var source = GeneratedAudioCatalog.Load().Find("battle.shot", true);
+            var source = new GeneratedAudioCue { resource = "YuanQi/Battle/Audio/Resolution/YuanQi_GunFire" };
             Assert.That(source, Is.Not.Null);
             var catalog = new GeneratedAudioCatalog { cues = new[] {
                 new GeneratedAudioCue { id = "battle.shot", skill = "SingleGun", eventName = "fire", resource = source.resource }
