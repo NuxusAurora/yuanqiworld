@@ -1,5 +1,13 @@
 # 当前交接（2026-09-20）
 
+## 最新：上臂下垂、消除侧向外张
+
+用户要求手臂竖直向下而不是向外张开。定位为源雕塑/骨架 A-pose 的侧向倾斜未被基础动作抵消，旧 Idle 手腕相对肩部横向偏离约 0.131 m。现仅在 Idle/Walk/Run 及持枪分支中依据静止骨骼方向校正上臂和前臂，下游关节抵消上游校正，保持掌心/握枪方向；胸部坐标内肩肘腕横向对齐，跑步肘角仍约 82.7°～88.9°，保留前后摆动。专项战斗姿态、腿部动作及源雕塑保持。
+
+新增 Blender 逐帧对齐回归先对旧动作失败，再通过；完整资产日志 `Generated/Validation/arms-down-blender-test.log` 为 `ZERO_V04_GAME_CHARACTER_TEST_PASS`。Unity `Generated/Validation/20260921T040115000460Z/`：EditMode 141/141、PlayMode 48/48、主构建成功；新增运行测试覆盖三种状态、空手/持枪和四个相位。主程序回执源摘要一致。预览版日志 `Generated/Validation/preview-arms-down-20260920.log`；两份程序已更新。
+
+可见 Player `Generated/Acceptance/arms-down-20260920-01/` 退出 0、result PASS、`YHRS_ACCEPTANCE_PASS`；已检查新增 `idle-front-000.png`、`run-front-000/250.png` 及侧面图，正面不再八字外张、侧面仍屈肘摆臂。正面截图属于冻结相位，不冒充真人录像。下一步体验新版的待机与连续跑步；若还需调整轮廓，区分服装袖型与骨骼外张。工作记录：`WorkLogs/2026-09-20-18-arms-down-alignment.md`。
+
 ## 最新：快拔套左右腿错绑修正与跑步回收脚踝
 
 用户确认快拔套绑定错误、跑步仍不自然。实测旧快拔套距真正右小腿中点约 0.339 m：挂在 `Shin.R`，却按角色局部正 X 放在另一条腿旁。FBX 导入后的 `Shin.R` 在角色负 X；旧测试把正 X 当作右侧，漏掉了错误。现以 `Shin.R/Foot.R` 中点和左右胫骨方向定位外侧，绑带朝内；收枪沿套子局部向下，不再在屈腿时强制世界向下。回归先复现错位，修正后验证贴腿位置、随动和收枪朝向。

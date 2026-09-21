@@ -19,6 +19,7 @@ def check_contact_velocity():
 
 def check_run(rig):
     check_contact_velocity()
+    check_arm_alignment(rig)
     for name in ('Run', 'ArmedRun'):
         assert name in bpy.data.actions, 'Missing independent running clip: '+name
         rig.animation_data.action = bpy.data.actions[name]
@@ -103,6 +104,21 @@ def check_run(rig):
         print(name+' lean, flight, support, loop PASS; elbows '+
               ', '.join(f'{side} {min(values):.1f}-{max(values):.1f} deg, rear {max(rear_elbow_reach[side]):.3f} m'
                         for side,values in elbows.items()),flush=True)
+
+
+def check_arm_alignment(rig):
+    for name in ('Idle', 'ArmedIdle', 'Walk', 'ArmedWalk', 'Run', 'ArmedRun'):
+        rig.animation_data.action = bpy.data.actions[name]
+        maximum = 0
+        for frame in range(1, 25):
+            bpy.context.scene.frame_set(frame)
+            chest_inverse = rig.pose.bones['Chest'].matrix.inverted()
+            for side in ('L', 'R'):
+                shoulder, elbow, wrist = [chest_inverse @ rig.pose.bones[n+'.'+side].head
+                                          for n in ('Arm', 'Forearm', 'Hand')]
+                maximum = max(maximum, abs(elbow.x-shoulder.x), abs(wrist.x-shoulder.x))
+        assert maximum < .015, (name, 'arms splay away from shoulder plane', maximum)
+        print(name+' arm lateral offset '+str(round(maximum, 5))+' m PASS', flush=True)
 
 
 if __name__ == '__main__':

@@ -168,6 +168,12 @@ def actions(rig):
     Fully key every bone to prevent a previously sampled action leaking a pose.
     Negative world X raises the downward arm toward character forward (-Y).
     """
+    arm_alignment = {}
+    for side in ('L', 'R'):
+        for segment in ('Arm', 'Forearm'):
+            bone = rig.data.bones[segment+'.'+side]
+            direction = bone.tail_local-bone.head_local
+            arm_alignment[segment+'.'+side] = Euler((0, math.atan2(direction.x, -direction.z), 0)).to_matrix()
     for name in ('Idle','Walk','ArmedIdle','ArmedWalk','Run','ArmedRun','Charge','GunDraw','Fire','DoubleBlade','Hit','Defeat'):
         action=bpy.data.actions.new(name); rig.animation_data_create(); rig.animation_data.action=action
         action.use_fake_user=True
@@ -216,7 +222,7 @@ def actions(rig):
                 for side,s in (('L',-1),('R',1)):
                     rear_swing = max(0,-s*math.cos(phase-.3))
                     pose['Arm.'+side]=(-8-22*s*math.cos(phase-.3)+9*rear_swing,0,0)
-                    pose['Forearm.'+side]=(-98-3*s*math.sin(phase-.5),0,0)
+                    pose['Forearm.'+side]=(-91-3*s*math.sin(phase-.5),0,0)
                     # Roll the source's forward-facing palm inward. With a bent
                     # elbow, leaving this roll near zero points the palm upward.
                     pose['Hand.'+side]=(0,0,-s*85)
@@ -229,7 +235,7 @@ def actions(rig):
                     # Swing the pistol arm opposite the leading leg, with
                     # less travel than the free arm and a flexed elbow.
                     pose['Arm.R']=(-15-10*math.cos(phase-.3)+6*max(0,-math.cos(phase-.3)),0,0)
-                    pose['Forearm.R']=(-98+2*math.cos(phase-.3)-2*math.sin(phase-.5),0,0)
+                    pose['Forearm.R']=(-91+2*math.cos(phase-.3)-2*math.sin(phase-.5),0,0)
             if name=='Charge':
                 amount=math.sin((frame-1)/23*math.pi)
                 pose['Arm.L']=(-24*amount,0,0); pose['Forearm.L']=(-45*amount,0,0)
@@ -276,6 +282,18 @@ def actions(rig):
                 angles=pose.get(bone.name,(0,0,0))
                 basis=bone.bone.matrix_local.to_3x3()
                 rotation=Euler(tuple(math.radians(a) for a in angles),'XYZ').to_matrix()
+                if moving or name in ('Idle', 'ArmedIdle'):
+                    # Remove the sculpt's A-pose before forward/backward swing.
+                    # Cancel the parent's alignment at each following joint so
+                    # elbow flexion stays in the shoulder's sagittal plane and
+                    # the established palm/grip orientation remains unchanged.
+                    side = bone.name[-1]
+                    if bone.name.startswith('Arm.'):
+                        rotation = rotation @ arm_alignment[bone.name]
+                    elif bone.name.startswith('Forearm.'):
+                        rotation = arm_alignment['Arm.'+side].inverted() @ rotation @ arm_alignment[bone.name]
+                    elif bone.name.startswith('Hand.'):
+                        rotation = arm_alignment['Forearm.'+side].inverted() @ rotation
                 bone.rotation_euler=(basis.inverted()@rotation@basis).to_euler('XYZ')
                 bone.location=root if bone.name=='Root' else (0,0,0)
                 if moving and bone.name=='Pelvis':

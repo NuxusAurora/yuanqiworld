@@ -173,6 +173,34 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator LocomotionArmsStayBelowTheirShouldersWithoutSidewaysSplay()
+        {
+            yield return SceneManager.LoadSceneAsync("WorldPrototype");
+            yield return null;
+            var actor = GameObject.Find("WorldPlayer");
+            var animator = actor.GetComponentInChildren<Animator>();
+            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            Transform chest = FindChild(actor.transform, "Chest");
+            foreach (float equipped in new[] { 0f, 1f })
+            foreach (string state in new[] { "Idle", "Walk", "Run" })
+            foreach (float phase in new[] { 0f, .25f, .5f, .75f })
+            {
+                animator.SetFloat("WeaponEquipped", equipped);
+                animator.Play(state, 0, phase);
+                animator.Update(0f);
+                foreach (string side in new[] { "L", "R" })
+                {
+                    Vector3 shoulder = chest.InverseTransformPoint(FindChild(actor.transform, "Arm."+side).position);
+                    Vector3 elbow = chest.InverseTransformPoint(FindChild(actor.transform, "Forearm."+side).position);
+                    Vector3 wrist = chest.InverseTransformPoint(FindChild(actor.transform, "Hand."+side).position);
+                    float length = Vector3.Distance(shoulder, elbow);
+                    Assert.That(Mathf.Abs(elbow.x-shoulder.x)/length, Is.LessThan(.04f), $"{state}/{side}: upper arm splays outward.");
+                    Assert.That(Mathf.Abs(wrist.x-shoulder.x)/length, Is.LessThan(.04f), $"{state}/{side}: forearm splays outward.");
+                }
+            }
+        }
+
+        [UnityTest]
         public IEnumerator RunningPalmsFaceInwardAndPistolStaysUpright()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");

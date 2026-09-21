@@ -299,6 +299,19 @@ namespace YuanQi3D.Diagnostics
             camera.transform.position = actor.transform.TransformPoint(new Vector3(0f, .86f, -3f));
             camera.transform.LookAt(actor.transform.TransformPoint(new Vector3(0f, .86f, 0f)));
             yield return Capture("run-back");
+            camera.transform.position = actor.transform.TransformPoint(new Vector3(0f, .86f, 3f));
+            camera.transform.LookAt(actor.transform.TransformPoint(new Vector3(0f, .86f, 0f)));
+            foreach (string state in new[] { "Idle", "Run" })
+            foreach (float phase in new[] { 0f, .25f, .5f, .75f })
+            {
+                animator.enabled = true;
+                animator.SetBool("Running", state == "Run");
+                animator.SetFloat("MoveSpeed", state == "Run" ? WorldPrototypeController.RunSpeed / WorldPrototypeController.WalkSpeed : 0f);
+                animator.Play(state, 0, phase);
+                animator.Update(0f);
+                animator.enabled = false;
+                yield return Capture($"{state.ToLowerInvariant()}-front-{Mathf.RoundToInt(phase*1000):000}");
+            }
             animator.enabled = true;
             camera.orthographicSize = orthographicSize;
             animator.SetBool("Running", false);
