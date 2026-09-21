@@ -34,6 +34,7 @@ namespace YuanQi3D.Battle
         private float cockTime;
         private float handlingAnimatorSpeed = 1f;
         private bool handlingPaused;
+        private Vector3? gunAimPoint;
         public const float GunCockDuration = .84f;
         public const float GunCockSoundTime = .20f;
         public bool IsCocking { get; private set; }
@@ -41,6 +42,7 @@ namespace YuanQi3D.Battle
         public bool IsGunDrawn => mountedWeapon != null && mountedWeapon.parent != rightBoot;
 
         public Vector3 MuzzleWorldPosition => muzzle != null ? muzzle.position : transform.position + Vector3.up * 1.25f;
+        public void SetGunAimPoint(Vector3? point) => gunAimPoint = point;
         public void ConfigureEffects(Material material) => muzzleMaterial = material;
         public void ConfigureWeapon(GameObject prefab)
         {
@@ -188,6 +190,7 @@ namespace YuanQi3D.Battle
         public void StowWeapons()
         {
             supportWeight = 0f;
+            gunAimPoint = null;
             if (mountedWeapon != null && rightBoot != null)
             {
                 mountedWeapon.SetParent(rightBoot, false);
@@ -269,12 +272,13 @@ namespace YuanQi3D.Battle
                 return;
             if (mountedWeapon != null && mountedWeapon.parent != FindChild(transform, "WeaponSocket"))
                 DrawGun();
+            gunAimPoint = target;
             PlayTemporaryState("Fire", 0.58f);
             // Spawn from the firing pose, not the previous frame's lowered hand.
             if (animator != null && animator.runtimeAnimatorController != null)
                 animator.Update(0f);
             supportWeight = 1f;
-            twoHandPose?.Apply(supportWeight);
+            twoHandPose?.Apply(supportWeight, gunAimPoint);
             SpawnMuzzleFlash(target);
         }
 
@@ -330,7 +334,7 @@ namespace YuanQi3D.Battle
                 var state = animator.GetCurrentAnimatorStateInfo(0);
                 bool holding = !state.IsName("GunDraw") && !state.IsName("Hit") && !state.IsName("Defeat") && !state.IsName("DoubleBlade");
                 supportWeight = Mathf.MoveTowards(supportWeight, holding ? 1f : 0f, Time.deltaTime * 6f);
-                if (holding) twoHandPose?.Apply(supportWeight);
+                if (holding) twoHandPose?.Apply(supportWeight, gunAimPoint);
             }
             else supportWeight = 0f;
         }

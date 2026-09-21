@@ -101,6 +101,27 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator LockedGunTargetAlignsThePhysicalBarrelWithTheTarget()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            battle.CycleParticipants();
+            var actor = GameObject.Find("PlayerCombatant").GetComponent<CombatantPresentation>();
+            Select(battle, "SingleGun");
+            yield return new WaitForSeconds(2.3f);
+
+            battle.SelectTarget(3);
+            yield return null;
+
+            Vector3 barrel = Find(actor.transform, "MuzzleAnchor").position - Find(actor.transform, "GripAnchor").position;
+            Vector3 target = battle.View.Actors[2].position + Vector3.up * 1.15f - actor.MuzzleWorldPosition;
+            Assert.That(Vector3.Angle(barrel, target), Is.LessThan(4f),
+                "Locking a character must point the rendered gun barrel at that character, not merely freeze the camera.");
+            AssertSupportContact(actor.transform);
+        }
+
+        [UnityTest]
         public IEnumerator EveryGunCardPreparesAndEarlyBackCancelsDelayedSound()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");

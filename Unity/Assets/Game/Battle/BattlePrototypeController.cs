@@ -77,6 +77,7 @@ namespace YuanQi3D.Battle
             {
                 gunAllocations.Clear(); selectedTarget = -1;
                 orbit.SetTargetLocked(false);
+                playerActor.SetGunAimPoint(null);
                 presentation.CancelGunSelection();
                 return;
             }
@@ -87,6 +88,7 @@ namespace YuanQi3D.Battle
             gunAllocations.Clear();
             selectedTarget = !card.others && card.empty ? 0 : -1;
             orbit.SetTargetLocked(false);
+            playerActor.SetGunAimPoint(null);
             if (battle.GetSkill(card.id).IsGun && battle.Phase != SlicePhase.SecondaryChoice && !newMoonChoice)
                 presentation.PrepareGunSelection();
             else presentation.CancelGunSelection();
@@ -106,6 +108,7 @@ namespace YuanQi3D.Battle
                 gunAllocations[target] = gunAllocations.TryGetValue(target, out int shots) ? shots + 1 : 1;
                 selectedTarget = target;
                 orbit.SetTargetLocked(assigned + 1 == skill.SalvoCount);
+                playerActor.SetGunAimPoint(orbit.TargetLocked ? orbit.Actors[target - 1].position + Vector3.up * 1.15f : (Vector3?)null);
                 Refresh($"{menu.Selection.title} 已分配 {assigned + 1}/{skill.SalvoCount} 发 · " +
                     (orbit.TargetLocked ? "对准最后锁定的人物右键确认" : "继续转头并逐发点击目标"));
                 return;
@@ -113,6 +116,7 @@ namespace YuanQi3D.Battle
             gunAllocations.Clear();
             selectedTarget = target;
             orbit.SetTargetLocked(target > 1);
+            playerActor.SetGunAimPoint(target > 1 ? orbit.Actors[target - 1].position + Vector3.up * 1.15f : (Vector3?)null);
             Refresh($"{menu.Selection.title} → {TargetName(target)} · " +
                 (target > 1 ? "对准锁定人物右键确认，Q 取消锁定" : "按右键确认"));
         }
@@ -178,6 +182,7 @@ namespace YuanQi3D.Battle
             battle.SetParticipantCount(orbit.ParticipantCount);
             selectedTarget = -1;
             orbit.SetTargetLocked(false);
+            playerActor.SetGunAimPoint(null);
             Refresh($"单人练习：玩家对 {orbit.ParticipantCount - 1} 名电脑，行动统一结算。");
         }
         private string TargetName(int target) => target == 0 ? "对空" : target == activeSeat ? "自己" : "玩家" + target;
@@ -269,6 +274,7 @@ namespace YuanQi3D.Battle
             newMoonChoice = true;
             selectedTarget = -1;
             orbit.SetTargetLocked(false);
+            playerActor.SetGunAimPoint(null);
             menu.OpenCategory(BattleCardCategory.Element);
             Refresh("新月槽：选择基础或高级元素招式。");
         }
@@ -280,6 +286,7 @@ namespace YuanQi3D.Battle
                 gunAllocations.Clear();
                 selectedTarget = -1;
                 orbit.SetTargetLocked(false);
+                playerActor.SetGunAimPoint(null);
                 Refresh($"{menu.Selection.title}：锁定已取消，可继续转头选择目标。");
                 return;
             }
@@ -301,6 +308,7 @@ namespace YuanQi3D.Battle
             battle.Advance();
             newMoonChoice = false;
             orbit.SetTargetLocked(false);
+            playerActor.SetGunAimPoint(null);
             if (menu != null && battle.Phase == SlicePhase.PlayerInput)
             {
                 menu.InputEnabled = true;
