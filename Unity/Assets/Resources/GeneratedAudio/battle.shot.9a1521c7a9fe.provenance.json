@@ -1,0 +1,241 @@
+{
+  "id": "battle.shot",
+  "event": "fire",
+  "skill": "SingleGun",
+  "file": "mixes\\battle.shot.35725fbcddfa2411\\final.wav",
+  "sha256": "9a1521c7a9fe09ef8d10f1d79029dbdfa043cf5b7530363e2e2e2585e73a66bc",
+  "quality": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "duration": 0.9249886621315193,
+    "peak_dbfs": -2.9999878172428636,
+    "rms_dbfs": -13.848859859344271,
+    "loop_boundary_delta": 0.0,
+    "listening": "pending",
+    "loop_crossfade": 0.0
+  },
+  "loop": false,
+  "layers": [
+    {
+      "job": {
+        "cue": "battle.shot",
+        "layer": "body",
+        "variant": 1,
+        "backend": "tangoflux",
+        "model": "declare-lab/TangoFlux",
+        "max_duration": 30,
+        "guidance": 4.5,
+        "license": "Non-commercial research; see model card and linked licenses",
+        "license_url": "https://huggingface.co/declare-lab/TangoFlux#license",
+        "model_revision": "367005e963cb3a9fb2e03a46104d7de23e34ceea",
+        "prompt": "One short dry explosive gunshot crack, isolated attack transient, close microphone. isolated game sound effect, no speech, no music, clean background. distinct readable attack transient, controlled decay, no long reverberation",
+        "duration": 3.0,
+        "seed": 2101,
+        "steps": 50,
+        "precision": "bfloat16-autocast",
+        "generator_sha256": "e0422b1953754f3eac9300d6125324476eae19d19cffafe9d8e1dd2d8330b469",
+        "source": {
+          "path": "Unity/Assets/Resources/Classic/Skills/SingleGun.asset",
+          "sha256": "66621369b9214d5920b7d6d980103350e8c962bae22f1015daa77049d73d48d1"
+        },
+        "effective_rules": {
+          "target": "Rules/Audio/SFX/Combat",
+          "loaded": [
+            "Rules/RULES.md",
+            "Rules/Audio/RULES.md",
+            "Rules/Audio/SFX/RULES.md",
+            "Rules/Audio/SFX/Combat/RULES.md"
+          ],
+          "rules": {
+            "project.legacy_access": "read-only",
+            "project.migration_priority": "presentation-first",
+            "project.confirmed_gameplay": "preserve",
+            "task.effective_rules": "required-before-important-work",
+            "task.startup_context": "agents-handoff-latest-worklog",
+            "task.unknown_content": "label-and-seek-confirmation",
+            "task.completion_log": "new-worklogs-file-after-each-completed-work",
+            "quality.validation": "static,logic,unity-runtime,gameplay,visual-audio",
+            "quality.aesthetic_claim": "requires-visual-review",
+            "audio.provenance": "source-and-license-required",
+            "audio.acceptance": "unity-runtime-listening",
+            "audio.prompt.category": "isolated game sound effect, no speech, no music, clean background",
+            "audio.channels": "mono",
+            "audio.peak_dbfs": "-3",
+            "audio.fade_ms": "5",
+            "audio.prompt.context": "distinct readable attack transient, controlled decay, no long reverberation",
+            "audio.event_timing": "presentation-events-only"
+          },
+          "sources": {
+            "project.legacy_access": "Rules/RULES.md",
+            "project.migration_priority": "Rules/RULES.md",
+            "project.confirmed_gameplay": "Rules/RULES.md",
+            "task.effective_rules": "Rules/RULES.md",
+            "task.startup_context": "Rules/RULES.md",
+            "task.unknown_content": "Rules/RULES.md",
+            "task.completion_log": "Rules/RULES.md",
+            "quality.validation": "Rules/RULES.md",
+            "quality.aesthetic_claim": "Rules/RULES.md",
+            "audio.provenance": "Rules/Audio/RULES.md",
+            "audio.acceptance": "Rules/Audio/RULES.md",
+            "audio.prompt.category": "Rules/Audio/SFX/RULES.md",
+            "audio.channels": "Rules/Audio/SFX/RULES.md",
+            "audio.peak_dbfs": "Rules/Audio/SFX/RULES.md",
+            "audio.fade_ms": "Rules/Audio/SFX/RULES.md",
+            "audio.prompt.context": "Rules/Audio/SFX/Combat/RULES.md",
+            "audio.event_timing": "Rules/Audio/SFX/Combat/RULES.md"
+          },
+          "conflicts": []
+        },
+        "rule_hashes": {
+          "Rules/RULES.md": "3fc7672966bc9f6d155d4101e6238099caa49304cd00447fc75db10f53cc279d",
+          "Rules/Audio/RULES.md": "d40a94eacf6a0480465ab5a30763e9e2a90aaaeec80bae4e29755184870706da",
+          "Rules/Audio/SFX/RULES.md": "6845529029fae6d5157316315ef8babf0b007e0ebc126c36b14fbfe7cbb90104",
+          "Rules/Audio/SFX/Combat/RULES.md": "e4da4baa5955539930904dc55aa85a8f14817632e52c655625bff1bb6e40f133"
+        },
+        "processing": {
+          "duration": 0.65,
+          "channels": "mono",
+          "fade_ms": 5,
+          "highpass": 180,
+          "lowpass": 18000
+        },
+        "id": "battle.shot.body.v1.b1dd98484ac3a51e"
+      },
+      "quality": {
+        "sample_rate": 44100,
+        "channels": 1,
+        "duration": 0.65,
+        "peak_dbfs": -2.9999878172428636,
+        "rms_dbfs": -12.056493694023029,
+        "loop_boundary_delta": 0.002197265625,
+        "listening": "pending",
+        "sha256": "1f118dde3d76240140660f687364cc712ba424073bfb6516d97e28dafa5575ea",
+        "raw_sha256": "f5c4f48770805f7bbe6d70f9a048ee63090a683d6191f73ddaeced8ac40c0cc6"
+      },
+      "mix": {
+        "id": "body",
+        "job": "battle.shot.body.v1.b1dd98484ac3a51e",
+        "offset": 0,
+        "mix_gain_db": 0,
+        "processing": {
+          "start": 2.065,
+          "duration": 0.65
+        }
+      }
+    },
+    {
+      "job": {
+        "cue": "battle.shot",
+        "layer": "body-tail",
+        "variant": 2,
+        "backend": "tangoflux",
+        "model": "declare-lab/TangoFlux",
+        "max_duration": 30,
+        "guidance": 4.5,
+        "license": "Non-commercial research; see model card and linked licenses",
+        "license_url": "https://huggingface.co/declare-lab/TangoFlux#license",
+        "model_revision": "367005e963cb3a9fb2e03a46104d7de23e34ceea",
+        "prompt": "A single low thudding gunshot body and brief mechanical metallic tail, no sharp high crack. isolated game sound effect, no speech, no music, clean background. distinct readable attack transient, controlled decay, no long reverberation",
+        "duration": 3.0,
+        "seed": 2202,
+        "steps": 50,
+        "precision": "bfloat16-autocast",
+        "generator_sha256": "e0422b1953754f3eac9300d6125324476eae19d19cffafe9d8e1dd2d8330b469",
+        "source": {
+          "path": "Unity/Assets/Resources/Classic/Skills/SingleGun.asset",
+          "sha256": "66621369b9214d5920b7d6d980103350e8c962bae22f1015daa77049d73d48d1"
+        },
+        "effective_rules": {
+          "target": "Rules/Audio/SFX/Combat",
+          "loaded": [
+            "Rules/RULES.md",
+            "Rules/Audio/RULES.md",
+            "Rules/Audio/SFX/RULES.md",
+            "Rules/Audio/SFX/Combat/RULES.md"
+          ],
+          "rules": {
+            "project.legacy_access": "read-only",
+            "project.migration_priority": "presentation-first",
+            "project.confirmed_gameplay": "preserve",
+            "task.effective_rules": "required-before-important-work",
+            "task.startup_context": "agents-handoff-latest-worklog",
+            "task.unknown_content": "label-and-seek-confirmation",
+            "task.completion_log": "new-worklogs-file-after-each-completed-work",
+            "quality.validation": "static,logic,unity-runtime,gameplay,visual-audio",
+            "quality.aesthetic_claim": "requires-visual-review",
+            "audio.provenance": "source-and-license-required",
+            "audio.acceptance": "unity-runtime-listening",
+            "audio.prompt.category": "isolated game sound effect, no speech, no music, clean background",
+            "audio.channels": "mono",
+            "audio.peak_dbfs": "-3",
+            "audio.fade_ms": "5",
+            "audio.prompt.context": "distinct readable attack transient, controlled decay, no long reverberation",
+            "audio.event_timing": "presentation-events-only"
+          },
+          "sources": {
+            "project.legacy_access": "Rules/RULES.md",
+            "project.migration_priority": "Rules/RULES.md",
+            "project.confirmed_gameplay": "Rules/RULES.md",
+            "task.effective_rules": "Rules/RULES.md",
+            "task.startup_context": "Rules/RULES.md",
+            "task.unknown_content": "Rules/RULES.md",
+            "task.completion_log": "Rules/RULES.md",
+            "quality.validation": "Rules/RULES.md",
+            "quality.aesthetic_claim": "Rules/RULES.md",
+            "audio.provenance": "Rules/Audio/RULES.md",
+            "audio.acceptance": "Rules/Audio/RULES.md",
+            "audio.prompt.category": "Rules/Audio/SFX/RULES.md",
+            "audio.channels": "Rules/Audio/SFX/RULES.md",
+            "audio.peak_dbfs": "Rules/Audio/SFX/RULES.md",
+            "audio.fade_ms": "Rules/Audio/SFX/RULES.md",
+            "audio.prompt.context": "Rules/Audio/SFX/Combat/RULES.md",
+            "audio.event_timing": "Rules/Audio/SFX/Combat/RULES.md"
+          },
+          "conflicts": []
+        },
+        "rule_hashes": {
+          "Rules/RULES.md": "3fc7672966bc9f6d155d4101e6238099caa49304cd00447fc75db10f53cc279d",
+          "Rules/Audio/RULES.md": "d40a94eacf6a0480465ab5a30763e9e2a90aaaeec80bae4e29755184870706da",
+          "Rules/Audio/SFX/RULES.md": "6845529029fae6d5157316315ef8babf0b007e0ebc126c36b14fbfe7cbb90104",
+          "Rules/Audio/SFX/Combat/RULES.md": "e4da4baa5955539930904dc55aa85a8f14817632e52c655625bff1bb6e40f133"
+        },
+        "processing": {
+          "duration": 0.9,
+          "channels": "mono",
+          "fade_ms": 15,
+          "highpass": 35,
+          "lowpass": 2200,
+          "eq": {
+            "frequency": 120,
+            "gain_db": 2
+          }
+        },
+        "id": "battle.shot.body-tail.v2.c824e9fb30e31fdb"
+      },
+      "quality": {
+        "sample_rate": 44100,
+        "channels": 1,
+        "duration": 0.9,
+        "peak_dbfs": -2.9999878172428636,
+        "rms_dbfs": -22.892443627815666,
+        "loop_boundary_delta": 0.0,
+        "listening": "pending",
+        "sha256": "60a643add267fc84d4b3fa87af409179539a8f519fbcbbc96feece7d6e2a9fee",
+        "raw_sha256": "47b7578e3bcdb4c10505c01eeab5f56e41033e1691496aff310829fa0ab2b1ca"
+      },
+      "mix": {
+        "id": "body-tail",
+        "job": "battle.shot.body-tail.v2.c824e9fb30e31fdb",
+        "offset": 0.025,
+        "mix_gain_db": -6,
+        "processing": {
+          "start": 0.65,
+          "duration": 0.9
+        }
+      }
+    }
+  ],
+  "listening": "pending",
+  "notes": "Transient-aligned technical selection: cut main crack near its measured 2.09 s peak; choose tail v2 near its 0.692 s body transient. Subjective listening remains pending.",
+  "release_status": "prototype-license-review-required"
+}

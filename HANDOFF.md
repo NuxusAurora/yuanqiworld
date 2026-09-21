@@ -1,5 +1,19 @@
 # 当前交接（2026-09-21）
 
+## 最新：本地 AI 分层音效生成、FFmpeg 与 Unity 事件导入
+
+已按用户指定链路建立 `Tools/AudioPipeline/`：技能/场景来源 → YHRS → Codex 编写声层 → 每层英文 Prompt → TangoFlux 多候选 → FFmpeg 裁切/淡化/EQ/增益/延迟混音 → WAV + 来源 → Unity 事件。`audio_pipeline.py build --cue battle.shot --work Generated/Audio/<新任务>` 可执行整条生产链；`selection.json` 可选各层候选、覆盖 processing 裁切和混音参数而不重新生成。README 是完整操作入口。八个 cue 示例的全量计划为 18 个候选；尚未声称全游戏技能音库已制作。
+
+本机实际环境为 `~/miniconda3/envs/tangoflux` 与 `stableaudio`，离线缓存已存在；不修改 `D:/AI` 原文件或安装。TangoFlux 已修正包装函数漏传 seed（直接传给 inference_flow）；Stable Audio 已修正未注册 T5 保留 FP16 导致 SDPA 溢出的问题。FFmpeg 使用限幅延迟补偿。单枪四个最终候选在 `Generated/Audio/single-gun-final/`，最终选主瞬态 v1（2.065 秒处裁切）与主体尾音 v2（0.65 秒处裁切），混成约 0.925 秒；Stable Audio 的两个 16 秒候选在 `Generated/Audio/music-v1/`，1 秒交叉淡化后为 15 秒循环。
+
+`Resources/GeneratedAudio/catalog.json` 中 `battle.shot` 已启用为原型，`music.exploration` 未默认铺到世界场景；两个声音的 listening 都是 pending，许可状态均为 prototype-license-review-required。TangoFlux 模型卡标非商业研究限制；Stable Audio Open 1.0 单次最多 47 秒，不是原生长曲模型，商业资格未核验。模型版本、规则、Prompt、种子、各层处理和哈希跟随 WAV 的 provenance.json 保存。可执行 `audio_pipeline.py disable --cue battle.shot` 恢复旧枪声，再重建/重启；原四个 MP3 引用保持。
+
+Unity 新增候选库/导入器、GeneratedAudioCatalog、GameAudioEmitter 与可选 Player 音频审查入口。战斗 prepare/fire/charge/impact/death 绑定现有动作/弹丸事件，多枪逐发触发，取消停止；没有专属动画的其他技能只能在结算时刻触发 release/impact，不宣称逐帧专属演出。`AudioPlayed` 回归验证枪声与弹丸相差不超过一帧且取消后无迟发。全套 `Generated/Validation/20260921T112757661757Z/`：EditMode 144/144、PlayMode 64/64；后续最终生成资源专项 `audio-final-20260921/` 为 3/3 + 1/1。最终裁切后导入/哈希验证与预览构建在 `audio-trim-final-20260921/`，主构建 `20260921T114111158009Z/` 成功。最后 Python 音频测试 12/12。两个构建回执源摘要均为 `68b6b1ec96c845a8c0e6a6313286d3a5619d229ce2c367f71a5d8a0894fa3f56`。配置重写了 Animator 内部 ID，去除内部 ID 后各 YAML 对象语义相同。
+
+最终可见 Player `Generated/Acceptance/audio-pipeline-final-20260921/` 完成两条候选及循环接缝播放，35.48 秒扬声器回环；与枪声/音乐相关系数 0.99863/0.99899。`audio-pipeline-gameplay-20260921/` 完整输入流程 PASS、日志无异常，16.87 秒录音匹配新枪声 0.74487（有其他结算声音叠加），逐声道峰值 0.98615、零削波样本；已查看 battle-shot 截图。录音工具使用 WASAPI 扬声器回环，不打开麦克风；回调采集修复静音后阻塞读取导致不能退出。早期 seed/裁切修改前的录音不作为最终素材证据。主观听感未验收，技术匹配不能替代试听。
+
+下一步：打开 `Generated/Audio/single-gun-final/review.html` 和 `Generated/Audio/music-v1/review.html` 听原始候选及最终混音；按感受修改 selection，再 mix/import。新增技能先查真实技能源文件，按不同事件拆 cue、同事件拆 layer，再组合元素/强度/角色音色 Tag；避免把命中声混进发射声。本轮源码、采用的 WAV/.meta、规则、来源及文档纳入本地提交；Generated/Builds 为忽略的生产档案和验证产物。工作记录：`WorkLogs/2026-09-21-06-local-audio-pipeline.md`。
+
 ## 最新：按持枪参考修正真实枪管方向、双臂轮廓及手腕蒙皮
 
 用户明确反馈上一轮失败：瞄准时手臂消失、锁定后枪口指地；随后要求网上找持枪参考，并授权修改模型，以效果为准。该授权覆盖此前对本次持枪改进的“源模型不变”限制。参考来源及改编目标记录于 `Reference/AIM_POSE.md`。

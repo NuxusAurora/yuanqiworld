@@ -1,5 +1,11 @@
 # 战斗音频来源
 
+## 本地 AI 分层管线（2026-09-21）
+
+`Tools/AudioPipeline/` 现支持 YHRS、英文分层 Prompt、TangoFlux/Stable Audio、本地多候选、FFmpeg 裁切/EQ/混音和 Unity 事件映射。单枪生成原型通过 `Resources/GeneratedAudio/catalog.json` 启用，优先于旧枪声；禁用该 cue 即回退旧音。其余旧音引用保持。
+
+最终 WAV 旁的 `.provenance.json` 保存来源、模型版本、许可说明、每层 Prompt/种子/规则/处理参数与哈希。TangoFlux 模型卡标注非商业研究限制；所有导入生成素材均标为 `prototype-license-review-required`，本次不宣称可商用或正式发行就绪。示例听感状态 pending，不把生成和录音成功视为试听通过。
+
 ## 继承的旧项目音频（用户授权）
 
 本次迁移经用户在当前任务中明确授权。源项目 `D:\Code\codex\codex-work\元气` 保持只读；以下文件从其当前磁盘快照复制到本项目的 `Resources`，供 `BattlePrototypeController` 运行时直接加载。

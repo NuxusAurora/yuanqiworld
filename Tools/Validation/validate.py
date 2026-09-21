@@ -101,7 +101,7 @@ def main():
             for suite in ("Tools/RuleResolver", "Tools/Validation"):
                 result = run_process([sys.executable, "-m", "unittest", "discover", "-s", suite, "-p", "test_*.py", "-v"], ROOT, args.timeout)
                 if result.returncode: raise RuntimeError(f"Python tests failed: {suite}")
-            result = run_process([sys.executable, "-m", "unittest", "Tools.AudioPipeline.test_build_single_gun_audio", "-v"], ROOT, args.timeout)
+            result = run_process([sys.executable, "-m", "unittest", "discover", "-s", "Tools/AudioPipeline", "-p", "test_*.py", "-v"], ROOT, args.timeout)
             if result.returncode: raise RuntimeError("Audio pipeline tests failed")
             for platform in ("EditMode", "PlayMode"):
                 xml = output / f"{platform}.xml"

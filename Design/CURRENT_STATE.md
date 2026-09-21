@@ -52,7 +52,7 @@
 
 ## 代码与工具
 
-- [IMPLEMENTED] 协调控制器、BattleHud、BattlePresentationPlayer、BattleAudioLibrary 已分离。角色/特效序列化引用，音效关联原始四个 MP3。独立 1911 外形武器 Prefab 在角色 `WeaponSocket` 下实例化，枪口位置由武器自身 `MuzzleAnchor` 提供。
+- [IMPLEMENTED] 协调控制器、BattleHud、BattlePresentationPlayer、BattleAudioLibrary 已分离。角色/特效序列化引用，四个原始 MP3 保留为回退；本地分层音效管线现通过 GeneratedAudioCatalog 按技能事件提供可选覆盖，单枪生成原型已启用，听感仍 pending。独立 1911 外形武器 Prefab 在角色 `WeaponSocket` 下实例化，枪口位置由武器自身 `MuzzleAnchor` 提供。
 - [IMPLEMENTED] 结算播放期间禁止重复确认和推进，等待动画与完整结算音效。退出取消协程/音效/特效；独占材质和输入实例按生命周期释放。
 - [IMPLEMENTED] 生成器只补缺失场景，保留已有场景、Animator GUID/额外状态、材质颜色，新增材质使用 URP；写入前拒绝未保存场景。显式迁移单独配置现有场景。
 - [IMPLEMENTED] 主角的世界与战斗场景视觉已换为阶段采用的 v04 造型：`Blender/Characters/ZeroV04Game.blend`、`Unity/Assets/Art/Characters/ZeroV04Game.fbx`、`ZeroV04Visual.prefab`。源雕塑 `ZeroReferenceSculpt_v04.blend` 保留。敌人继续使用 `SingleGunFighter` 原型。

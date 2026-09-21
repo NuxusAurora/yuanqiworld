@@ -23,4 +23,5 @@ __pycache__/
 /.vscode/
 Generated/Validation/
 Generated/LocalArchives/
+Generated/Audio/
 *.blend1

@@ -1,0 +1,210 @@
+{
+  "schema": 1,
+  "cues": [
+    {
+      "id": "battle.shot",
+      "backend": "tangoflux",
+      "target": "Rules/Audio/SFX/Combat",
+      "tags": [],
+      "duration": 3,
+      "variants": 2,
+      "seed": 2101,
+      "steps": 50,
+      "skill": "SingleGun",
+      "event": "fire",
+      "layers": [
+        {
+          "id": "body",
+          "prompt": "One short dry explosive gunshot crack, isolated attack transient, close microphone",
+          "processing": {
+            "highpass": 180,
+            "lowpass": 18000,
+            "duration": 0.65,
+            "fade_ms": 5
+          }
+        },
+        {
+          "id": "body-tail",
+          "prompt": "A single low thudding gunshot body and brief mechanical metallic tail, no sharp high crack",
+          "offset": 0.025,
+          "mix_gain_db": -6,
+          "processing": {
+            "duration": 0.9,
+            "highpass": 35,
+            "lowpass": 2200,
+            "fade_ms": 15,
+            "eq": {
+              "frequency": 120,
+              "gain_db": 2
+            }
+          }
+        }
+      ],
+      "source": "Unity/Assets/Resources/Classic/Skills/SingleGun.asset"
+    },
+    {
+      "id": "battle.selection",
+      "backend": "tangoflux",
+      "target": "Rules/Audio/SFX/Combat",
+      "tags": [],
+      "duration": 3,
+      "variants": 2,
+      "seed": 2201,
+      "steps": 50,
+      "skill": "SingleGun",
+      "event": "prepare",
+      "layers": [
+        {
+          "id": "body",
+          "prompt": "One pistol slide being pulled back and released, two crisp metallic mechanical clicks, close microphone",
+          "processing": {
+            "highpass": 30,
+            "lowpass": 18000
+          }
+        }
+      ],
+      "source": "Unity/Assets/Resources/Classic/Skills/SingleGun.asset"
+    },
+    {
+      "id": "battle.charge",
+      "backend": "tangoflux",
+      "target": "Rules/Audio/SFX/Combat",
+      "tags": [
+        "Rules/Tags/Elements/YuanQi.md",
+        "Rules/Tags/Audio/YuanQi.md",
+        "Rules/Tags/Audio/LowIntensity.md"
+      ],
+      "duration": 3,
+      "variants": 2,
+      "seed": 2301,
+      "steps": 50,
+      "skill": "Energy",
+      "event": "charge",
+      "layers": [
+        {
+          "id": "body",
+          "prompt": "A short rising shimmering energy charge, airy smooth swell and bright soft release",
+          "processing": {
+            "highpass": 30,
+            "lowpass": 18000
+          }
+        }
+      ],
+      "source": "Unity/Assets/Resources/Classic/Skills/Energy.asset"
+    },
+    {
+      "id": "battle.impact",
+      "backend": "tangoflux",
+      "target": "Rules/Audio/SFX/Combat",
+      "tags": [],
+      "duration": 3,
+      "variants": 2,
+      "seed": 2401,
+      "steps": 50,
+      "skill": "SingleGun",
+      "event": "impact",
+      "layers": [
+        {
+          "id": "body",
+          "prompt": "One solid padded impact with a low thump and subtle cloth movement",
+          "processing": {
+            "highpass": 30,
+            "lowpass": 18000
+          }
+        }
+      ],
+      "source": "Unity/Assets/Resources/Classic/Skills/SingleGun.asset"
+    },
+    {
+      "id": "battle.blade",
+      "backend": "tangoflux",
+      "target": "Rules/Audio/SFX/Combat",
+      "tags": [],
+      "duration": 3,
+      "variants": 2,
+      "seed": 2501,
+      "steps": 50,
+      "skill": "DoubleBlade",
+      "event": "release",
+      "layers": [
+        {
+          "id": "body",
+          "prompt": "Two swift sword swings through air, tight metallic swishes and short decay",
+          "processing": {
+            "highpass": 30,
+            "lowpass": 18000
+          }
+        }
+      ],
+      "source": "Unity/Assets/Resources/Classic/Skills/DoubleBlade.asset"
+    },
+    {
+      "id": "ui.confirm",
+      "backend": "tangoflux",
+      "target": "Rules/Audio/SFX/UI",
+      "tags": [],
+      "duration": 3,
+      "variants": 2,
+      "seed": 2601,
+      "steps": 50,
+      "skill": "",
+      "event": "ui.confirm",
+      "layers": [
+        {
+          "id": "body",
+          "prompt": "One gentle glassy confirmation chime, two ascending clear notes, short and subtle",
+          "processing": {
+            "highpass": 30,
+            "lowpass": 18000
+          }
+        }
+      ]
+    },
+    {
+      "id": "world.ambience",
+      "backend": "stableaudio",
+      "target": "Rules/Audio/Ambience",
+      "tags": [],
+      "duration": 12,
+      "variants": 2,
+      "seed": 2701,
+      "steps": 50,
+      "loop_crossfade": 1,
+      "skill": "",
+      "event": "world.ambience",
+      "layers": [
+        {
+          "id": "body",
+          "prompt": "Quiet outdoor wind through grass, distant rustling leaves, continuous natural airy texture",
+          "processing": {
+            "highpass": 30,
+            "lowpass": 18000
+          }
+        }
+      ]
+    },
+    {
+      "id": "music.exploration",
+      "backend": "stableaudio",
+      "target": "Rules/Audio/Music",
+      "tags": [],
+      "duration": 16,
+      "variants": 2,
+      "seed": 2801,
+      "steps": 50,
+      "loop_crossfade": 1,
+      "skill": "",
+      "event": "music.exploration",
+      "layers": [
+        {
+          "id": "body",
+          "prompt": "Gentle fantasy exploration instrumental loop, warm soft synthesizer pads, sparse bell melody, steady calm texture, no drums",
+          "processing": {
+            "highpass": 30,
+            "lowpass": 18000
+          }
+        }
+      ]
+    }
+  ]
+}

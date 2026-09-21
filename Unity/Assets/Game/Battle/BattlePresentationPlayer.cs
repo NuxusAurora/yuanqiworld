@@ -2,6 +2,7 @@ using System;
 using System.Collections;
 using UnityEngine;
 using YuanQi.Battle.Skills;
+using YuanQi3D.Audio;
 
 namespace YuanQi3D.Battle
 {
@@ -10,6 +11,7 @@ namespace YuanQi3D.Battle
         private CombatantPresentation player;
         private CombatantPresentation enemy;
         private BattleAudioLibrary clips;
+        private GeneratedAudioCatalog generatedAudio;
         private Material projectileMaterial;
         private AudioSource audioSource;
         private AudioSource selectionAudio;
@@ -21,6 +23,7 @@ namespace YuanQi3D.Battle
         private GameObject projectile;
         private float resolutionAudioEndsAt;
         public bool IsPlaying { get; private set; }
+        public event Action<string, AudioClip> AudioPlayed;
 
         public void Initialize(CombatantPresentation playerActor, CombatantPresentation enemyActor,
             BattleAudioLibrary library, Material shotMaterial)
@@ -31,6 +34,7 @@ namespace YuanQi3D.Battle
             player = playerActor;
             enemy = enemyActor;
             clips = library;
+            generatedAudio = GeneratedAudioCatalog.Load();
             projectileMaterial = shotMaterial;
             audioSource = gameObject.AddComponent<AudioSource>();
             audioSource.playOnAwake = false;
@@ -38,7 +42,7 @@ namespace YuanQi3D.Battle
             selectionAudio = gameObject.AddComponent<AudioSource>();
             selectionAudio.playOnAwake = false;
             selectionAudio.spatialBlend = 0f;
-            selectionAudio.clip = clips.Selection;
+            selectionAudio.clip = generatedAudio.Resolve("SingleGun", "prepare", "battle.selection") ?? clips.Selection;
         }
 
         public void PrepareGunSelection()
@@ -53,7 +57,11 @@ namespace YuanQi3D.Battle
         {
             player.PlayGunDraw(true);
             yield return new WaitForSeconds(CombatantPresentation.GunDrawDuration);
-            player.PlayGunCock(() => selectionAudio.Play());
+            player.PlayGunCock(() =>
+            {
+                selectionAudio.Play();
+                AudioPlayed?.Invoke("prepare", selectionAudio.clip);
+            });
             yield return new WaitUntil(() => !player.IsCocking);
             IsPreparingGun = false;
             IsGunReady = true;
@@ -101,7 +109,7 @@ namespace YuanQi3D.Battle
             foreach (var result in results)
                 if (result.Skill == SliceSkill.Energy)
                 {
-                    PlayResolutionAudio(clips.Charge);
+                    PlayResolutionAudio(generatedAudio.Resolve(result.SkillId.ToString(), "charge", "battle.charge") ?? clips.Charge, "charge");
                     Actor(result.CasterId).PlayCharge();
                 }
             for (int i = 0; i < results.Length; i++)
@@ -109,13 +117,26 @@ namespace YuanQi3D.Battle
                 var result = results[i];
                 if (result.SkillId == SkillId.DoubleBlade)
                 {
+                    PlayOptionalSkillAudio(result.SkillId, "release", "battle.blade");
                     Actor(result.CasterId).PlayDoubleBlade();
                     yield return new WaitForSeconds(.55f);
                     if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
+                    {
+                        PlayOptionalSkillAudio(result.SkillId, "impact", "battle.impact");
                         Actor(result.TargetId).PlayHit(defeated[i]);
+                    }
                     continue;
                 }
-                if (result.Skill != SliceSkill.SingleGun) continue;
+                if (result.Skill != SliceSkill.SingleGun)
+                {
+                    if (result.Skill != SliceSkill.Energy)
+                    {
+                        PlayOptionalSkillAudio(result.SkillId, "release");
+                        if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
+                            PlayOptionalSkillAudio(result.SkillId, "impact");
+                    }
+                    continue;
+                }
                 var origin = Actor(result.CasterId);
                 if (origin == player && IsPreparingGun)
                     yield return new WaitUntil(() => !IsPreparingGun);
@@ -126,7 +147,7 @@ namespace YuanQi3D.Battle
                 }
                 for (int shot = 0; shot < result.ShotCount; shot++)
                 {
-                    PlayResolutionAudio(clips.Shot);
+                    PlayResolutionAudio(generatedAudio.Resolve(result.SkillId.ToString(), "fire", "battle.shot") ?? clips.Shot, "fire");
                     Vector3 from = origin.MuzzleWorldPosition;
                     Vector3 to = result.TargetId == 0 ? from + origin.transform.forward * 5f : Actor(result.TargetId).transform.position + Vector3.up * 1.15f;
                     origin.PlayFire(to);
@@ -155,11 +176,14 @@ namespace YuanQi3D.Battle
                     Destroy(projectile);
                     projectile = null;
                     if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
+                    {
+                        PlayOptionalSkillAudio(result.SkillId, "impact", "battle.impact");
                         Actor(result.TargetId).PlayImpact(to, (from-to).normalized);
+                    }
                 }
                 if (result.Outcome == SliceOutcome.Hit)
                 {
-                    if (defeated[i]) PlayResolutionAudio(clips.Death);
+                    if (defeated[i]) PlayResolutionAudio(generatedAudio.Resolve(result.SkillId.ToString(), "death", "battle.death") ?? clips.Death, "death");
                     Actor(result.TargetId).PlayHit(defeated[i]);
                 }
             }
@@ -176,10 +200,17 @@ namespace YuanQi3D.Battle
 
         private CombatantPresentation Actor(int id) => id == 1 ? player : enemy;
 
-        private void PlayResolutionAudio(AudioClip clip)
+        private void PlayOptionalSkillAudio(SkillId skill, string eventName, string fallbackId = null)
+        {
+            var clip = generatedAudio.Resolve(skill.ToString(), eventName, fallbackId);
+            if (clip != null) PlayResolutionAudio(clip, eventName);
+        }
+
+        private void PlayResolutionAudio(AudioClip clip, string eventName)
         {
             resolutionAudioEndsAt = Mathf.Max(resolutionAudioEndsAt, Time.time + clip.length);
             audioSource.PlayOneShot(clip);
+            AudioPlayed?.Invoke(eventName, clip);
         }
 
         public void Cancel()

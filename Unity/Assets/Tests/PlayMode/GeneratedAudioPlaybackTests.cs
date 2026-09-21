@@ -1,0 +1,51 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using YuanQi3D.Audio;
+using YuanQi3D.Battle;
+using YuanQi3D.World;
+
+namespace YuanQi3D.Tests
+{
+    public sealed class GeneratedAudioPlaybackTests
+    {
+        [UnityTest]
+        public IEnumerator ShotEventUsesCatalogAtProjectileFrameAndCancelStopsFutureEvents()
+        {
+            WorldBattleSession.StartNewGame();
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            var playback = Object.FindFirstObjectByType<BattlePresentationPlayer>();
+            battle.CurrentBattle.Confirm(1, "Energy", 0);
+            battle.CurrentBattle.Confirm(2, "Energy", 0);
+            battle.CurrentBattle.Advance();
+            int fireFrame = -1, count = 0;
+            AudioClip played = null;
+            playback.AudioPlayed += (name, clip) => { count++; if (name == "fire") { fireFrame = Time.frameCount; played = clip; } };
+            Assert.That(battle.ConfirmPlayerAction(SliceSkill.SingleGun, 2), Is.True);
+            float deadline = Time.realtimeSinceStartup + 5;
+            while (fireFrame < 0 && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(fireFrame, Is.GreaterThanOrEqualTo(0));
+            Assert.That(GameObject.Find("SingleGun projectile"), Is.Not.Null);
+            Assert.That(Time.frameCount - fireFrame, Is.LessThanOrEqualTo(1));
+            var generated = GeneratedAudioCatalog.Load().Resolve("SingleGun", "fire", "battle.shot");
+            Assert.That(played, Is.SameAs(generated ?? Resources.Load<BattleAudioLibrary>("BattleAudio").Shot));
+            playback.Cancel();
+            int before = count;
+            yield return new WaitForSeconds(.6f);
+            Assert.That(count, Is.EqualTo(before));
+            Assert.That(playback.IsPlaying, Is.False);
+            foreach (var source in playback.GetComponents<AudioSource>()) Assert.That(source.isPlaying, Is.False);
+        }
+
+        [UnityTearDown]
+        public IEnumerator Cleanup()
+        {
+            yield return SceneManager.LoadSceneAsync("Bootstrap");
+            WorldBattleSession.StartNewGame();
+        }
+    }
+}

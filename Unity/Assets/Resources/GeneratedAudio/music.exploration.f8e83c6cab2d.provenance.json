@@ -1,0 +1,118 @@
+{
+  "id": "music.exploration",
+  "event": "music.exploration",
+  "skill": "",
+  "file": "mixes\\music.exploration.80be1dc89461c29a\\final.wav",
+  "sha256": "f8e83c6cab2dfd32a134ad228d1e15b12ccecef5dc50b93f3186ab4374ce6118",
+  "quality": {
+    "sample_rate": 44100,
+    "channels": 2,
+    "duration": 15.0,
+    "peak_dbfs": -8.999645249881333,
+    "rms_dbfs": -18.627066846985688,
+    "loop_boundary_delta": 0.067108154296875,
+    "listening": "pending",
+    "loop_crossfade": 1.0
+  },
+  "loop": true,
+  "layers": [
+    {
+      "job": {
+        "cue": "music.exploration",
+        "layer": "body",
+        "variant": 1,
+        "backend": "stableaudio",
+        "model": "stabilityai/stable-audio-open-1.0",
+        "max_duration": 47,
+        "guidance": 6,
+        "license": "Stability AI Community License; commercial eligibility not verified",
+        "license_url": "https://huggingface.co/stabilityai/stable-audio-open-1.0/blob/main/LICENSE.md",
+        "model_revision": "f21265c1e2710b3bd2386596943f0007f55f802e",
+        "prompt": "Gentle fantasy exploration instrumental loop, warm soft synthesizer pads, sparse bell melody, steady calm texture, no drums. instrumental game music, no vocals, consistent instrumentation",
+        "duration": 16.0,
+        "seed": 2801,
+        "steps": 50,
+        "precision": "bfloat16-autocast",
+        "source": null,
+        "effective_rules": {
+          "target": "Rules/Audio/Music",
+          "loaded": [
+            "Rules/RULES.md",
+            "Rules/Audio/RULES.md",
+            "Rules/Audio/Music/RULES.md"
+          ],
+          "rules": {
+            "project.legacy_access": "read-only",
+            "project.migration_priority": "presentation-first",
+            "project.confirmed_gameplay": "preserve",
+            "task.effective_rules": "required-before-important-work",
+            "task.startup_context": "agents-handoff-latest-worklog",
+            "task.unknown_content": "label-and-seek-confirmation",
+            "task.completion_log": "new-worklogs-file-after-each-completed-work",
+            "quality.validation": "static,logic,unity-runtime,gameplay,visual-audio",
+            "quality.aesthetic_claim": "requires-visual-review",
+            "audio.provenance": "source-and-license-required",
+            "audio.acceptance": "unity-runtime-listening",
+            "audio.prompt.category": "instrumental game music, no vocals, consistent instrumentation",
+            "audio.channels": "stereo",
+            "audio.peak_dbfs": "-9",
+            "audio.fade_ms": "20",
+            "audio.long_playback": "reviewed-loop-not-native-long-form-generation"
+          },
+          "sources": {
+            "project.legacy_access": "Rules/RULES.md",
+            "project.migration_priority": "Rules/RULES.md",
+            "project.confirmed_gameplay": "Rules/RULES.md",
+            "task.effective_rules": "Rules/RULES.md",
+            "task.startup_context": "Rules/RULES.md",
+            "task.unknown_content": "Rules/RULES.md",
+            "task.completion_log": "Rules/RULES.md",
+            "quality.validation": "Rules/RULES.md",
+            "quality.aesthetic_claim": "Rules/RULES.md",
+            "audio.provenance": "Rules/Audio/RULES.md",
+            "audio.acceptance": "Rules/Audio/RULES.md",
+            "audio.prompt.category": "Rules/Audio/Music/RULES.md",
+            "audio.channels": "Rules/Audio/Music/RULES.md",
+            "audio.peak_dbfs": "Rules/Audio/Music/RULES.md",
+            "audio.fade_ms": "Rules/Audio/Music/RULES.md",
+            "audio.long_playback": "Rules/Audio/Music/RULES.md"
+          },
+          "conflicts": []
+        },
+        "rule_hashes": {
+          "Rules/RULES.md": "3fc7672966bc9f6d155d4101e6238099caa49304cd00447fc75db10f53cc279d",
+          "Rules/Audio/RULES.md": "d40a94eacf6a0480465ab5a30763e9e2a90aaaeec80bae4e29755184870706da",
+          "Rules/Audio/Music/RULES.md": "948be71376d25ad0980583a2feab4c405537ea71b241f3e1a1bbc3ad43ee444d"
+        },
+        "processing": {
+          "duration": 16.0,
+          "channels": "stereo",
+          "fade_ms": 20.0,
+          "highpass": 30,
+          "lowpass": 18000
+        },
+        "id": "music.exploration.body.v1.4370104678b053bb"
+      },
+      "quality": {
+        "sample_rate": 44100,
+        "channels": 2,
+        "duration": 16.0,
+        "peak_dbfs": -2.9999878172428636,
+        "rms_dbfs": -14.463643042452741,
+        "loop_boundary_delta": 0.0,
+        "listening": "pending",
+        "sha256": "84310f402be5f403a934da175de7574c1c39dc48ab48ca9fcc6062cfe4276437",
+        "raw_sha256": "70a9042848cb5d428bed60eb208ce2f553cba65398ee5a70c95d811c027d83d2"
+      },
+      "mix": {
+        "id": "body",
+        "job": "music.exploration.body.v1.4370104678b053bb",
+        "offset": 0,
+        "mix_gain_db": 0
+      }
+    }
+  ],
+  "listening": "pending",
+  "notes": "",
+  "release_status": "prototype-license-review-required"
+}
