@@ -46,7 +46,7 @@ class AudioPipelineTests(unittest.TestCase):
 
     def test_model_duration_is_enforced(self):
         book = pipeline.read(pipeline.ROOT / "Tools/AudioPipeline/recipes.json")
-        book["cues"][0]["duration"] = 31
+        next(cue for cue in book["cues"] if cue["id"] == "battle.shot")["duration"] = 31
         pipeline.save(self.root / "recipes.json", book)
         with self.assertRaisesRegex(ValueError, "duration"):
             pipeline.plan(self.root / "recipes.json", "battle.shot", self.root / "plan.json")

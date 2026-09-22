@@ -1,0 +1,245 @@
+{
+  "id": "lightning.resolution",
+  "event": "release",
+  "skill": "Lightning",
+  "file": "mixes\\lightning.resolution.817fb763c49c98a9\\final.wav",
+  "sha256": "f20a14fd7fccf77b17330862709a61eec16c75139ebff60098a0c41d2aa08dca",
+  "quality": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "duration": 1.2749886621315192,
+    "peak_dbfs": -2.9999878172428636,
+    "rms_dbfs": -22.416132664848032,
+    "loop_boundary_delta": 0.0,
+    "listening": "pending",
+    "loop_crossfade": 0.0
+  },
+  "loop": false,
+  "layers": [
+    {
+      "job": {
+        "cue": "lightning.resolution",
+        "layer": "strike",
+        "variant": 1,
+        "backend": "tangoflux",
+        "model": "declare-lab/TangoFlux",
+        "max_duration": 30,
+        "guidance": 4.5,
+        "license": "Non-commercial research; see model card and linked licenses",
+        "license_url": "https://huggingface.co/declare-lab/TangoFlux#license",
+        "model_revision": "367005e963cb3a9fb2e03a46104d7de23e34ceea",
+        "prompt": "One immediate magical lightning discharge, a sharp electric snap and compact thunder crack, powerful but not cinematic. isolated game sound effect, no speech, no music, clean background. distinct readable attack transient, controlled decay, no long reverberation. sharp electrical crackle, brief buzzing arc, sizzling decay",
+        "duration": 3.0,
+        "seed": 3001,
+        "steps": 50,
+        "precision": "bfloat16-autocast",
+        "generator_sha256": "e0422b1953754f3eac9300d6125324476eae19d19cffafe9d8e1dd2d8330b469",
+        "source": {
+          "path": "Unity/Assets/Resources/Classic/Skills/Lightning.asset",
+          "sha256": "44fee1057139f8c786959786f1b9d4e9acee2c6466dfeefaa3ae283d1ad32bad"
+        },
+        "effective_rules": {
+          "target": "Rules/Audio/SFX/Combat",
+          "loaded": [
+            "Rules/RULES.md",
+            "Rules/Audio/RULES.md",
+            "Rules/Audio/SFX/RULES.md",
+            "Rules/Audio/SFX/Combat/RULES.md",
+            "Rules/Tags/Elements/Lightning.md",
+            "Rules/Tags/Audio/Lightning.md"
+          ],
+          "rules": {
+            "project.legacy_access": "read-only",
+            "project.migration_priority": "presentation-first",
+            "project.confirmed_gameplay": "preserve",
+            "task.effective_rules": "required-before-important-work",
+            "task.startup_context": "agents-handoff-latest-worklog",
+            "task.unknown_content": "label-and-seek-confirmation",
+            "task.completion_log": "new-worklogs-file-after-each-completed-work",
+            "quality.validation": "static,logic,unity-runtime,gameplay,visual-audio",
+            "quality.aesthetic_claim": "requires-visual-review",
+            "audio.provenance": "source-and-license-required",
+            "audio.acceptance": "unity-runtime-listening",
+            "audio.prompt.category": "isolated game sound effect, no speech, no music, clean background",
+            "audio.channels": "mono",
+            "audio.peak_dbfs": "-3",
+            "audio.fade_ms": "5",
+            "audio.prompt.context": "distinct readable attack transient, controlled decay, no long reverberation",
+            "audio.event_timing": "presentation-events-only",
+            "tag.element": "lightning",
+            "audio.prompt.element": "sharp electrical crackle, brief buzzing arc, sizzling decay"
+          },
+          "sources": {
+            "project.legacy_access": "Rules/RULES.md",
+            "project.migration_priority": "Rules/RULES.md",
+            "project.confirmed_gameplay": "Rules/RULES.md",
+            "task.effective_rules": "Rules/RULES.md",
+            "task.startup_context": "Rules/RULES.md",
+            "task.unknown_content": "Rules/RULES.md",
+            "task.completion_log": "Rules/RULES.md",
+            "quality.validation": "Rules/RULES.md",
+            "quality.aesthetic_claim": "Rules/RULES.md",
+            "audio.provenance": "Rules/Audio/RULES.md",
+            "audio.acceptance": "Rules/Audio/RULES.md",
+            "audio.prompt.category": "Rules/Audio/SFX/RULES.md",
+            "audio.channels": "Rules/Audio/SFX/RULES.md",
+            "audio.peak_dbfs": "Rules/Audio/SFX/RULES.md",
+            "audio.fade_ms": "Rules/Audio/SFX/RULES.md",
+            "audio.prompt.context": "Rules/Audio/SFX/Combat/RULES.md",
+            "audio.event_timing": "Rules/Audio/SFX/Combat/RULES.md",
+            "tag.element": "Rules/Tags/Elements/Lightning.md",
+            "audio.prompt.element": "Rules/Tags/Audio/Lightning.md"
+          },
+          "conflicts": []
+        },
+        "rule_hashes": {
+          "Rules/RULES.md": "3fc7672966bc9f6d155d4101e6238099caa49304cd00447fc75db10f53cc279d",
+          "Rules/Audio/RULES.md": "d40a94eacf6a0480465ab5a30763e9e2a90aaaeec80bae4e29755184870706da",
+          "Rules/Audio/SFX/RULES.md": "6845529029fae6d5157316315ef8babf0b007e0ebc126c36b14fbfe7cbb90104",
+          "Rules/Audio/SFX/Combat/RULES.md": "e4da4baa5955539930904dc55aa85a8f14817632e52c655625bff1bb6e40f133",
+          "Rules/Tags/Elements/Lightning.md": "e9a46fc16dc4e72c5c0e3aa109d3d2715e35746659ad47cdc5fd61ff4f5e17c2",
+          "Rules/Tags/Audio/Lightning.md": "30130e657ae9c1c40408d401ea0b87ebd9bd8148f017d7e57fdd88f843399587"
+        },
+        "processing": {
+          "duration": 0.75,
+          "channels": "mono",
+          "fade_ms": 12,
+          "highpass": 90,
+          "lowpass": 18000
+        },
+        "id": "lightning.resolution.strike.v1.5a6f3691a9fcbd69"
+      },
+      "quality": {
+        "sample_rate": 44100,
+        "channels": 1,
+        "duration": 0.75,
+        "peak_dbfs": -2.9999878172428636,
+        "rms_dbfs": -29.479019677448015,
+        "loop_boundary_delta": 0.0,
+        "listening": "pending",
+        "sha256": "da19f6a3d88e5c20f025c5a1e58fbf8d63a85b1f931e6ce372392debaf340116",
+        "raw_sha256": "49f5c143117a873ae826b6084c68094305169a43386b9366acbe54625fb0eaf1"
+      },
+      "mix": {
+        "id": "strike",
+        "job": "lightning.resolution.strike.v1.5a6f3691a9fcbd69",
+        "offset": 0,
+        "mix_gain_db": 0
+      }
+    },
+    {
+      "job": {
+        "cue": "lightning.resolution",
+        "layer": "arc-tail",
+        "variant": 1,
+        "backend": "tangoflux",
+        "model": "declare-lab/TangoFlux",
+        "max_duration": 30,
+        "guidance": 4.5,
+        "license": "Non-commercial research; see model card and linked licenses",
+        "license_url": "https://huggingface.co/declare-lab/TangoFlux#license",
+        "model_revision": "367005e963cb3a9fb2e03a46104d7de23e34ceea",
+        "prompt": "A dense brief electrical arc with branching crackles, buzzing energy and a smooth sizzling decay, no separate impact. isolated game sound effect, no speech, no music, clean background. distinct readable attack transient, controlled decay, no long reverberation. sharp electrical crackle, brief buzzing arc, sizzling decay",
+        "duration": 3.0,
+        "seed": 3101,
+        "steps": 50,
+        "precision": "bfloat16-autocast",
+        "generator_sha256": "e0422b1953754f3eac9300d6125324476eae19d19cffafe9d8e1dd2d8330b469",
+        "source": {
+          "path": "Unity/Assets/Resources/Classic/Skills/Lightning.asset",
+          "sha256": "44fee1057139f8c786959786f1b9d4e9acee2c6466dfeefaa3ae283d1ad32bad"
+        },
+        "effective_rules": {
+          "target": "Rules/Audio/SFX/Combat",
+          "loaded": [
+            "Rules/RULES.md",
+            "Rules/Audio/RULES.md",
+            "Rules/Audio/SFX/RULES.md",
+            "Rules/Audio/SFX/Combat/RULES.md",
+            "Rules/Tags/Elements/Lightning.md",
+            "Rules/Tags/Audio/Lightning.md"
+          ],
+          "rules": {
+            "project.legacy_access": "read-only",
+            "project.migration_priority": "presentation-first",
+            "project.confirmed_gameplay": "preserve",
+            "task.effective_rules": "required-before-important-work",
+            "task.startup_context": "agents-handoff-latest-worklog",
+            "task.unknown_content": "label-and-seek-confirmation",
+            "task.completion_log": "new-worklogs-file-after-each-completed-work",
+            "quality.validation": "static,logic,unity-runtime,gameplay,visual-audio",
+            "quality.aesthetic_claim": "requires-visual-review",
+            "audio.provenance": "source-and-license-required",
+            "audio.acceptance": "unity-runtime-listening",
+            "audio.prompt.category": "isolated game sound effect, no speech, no music, clean background",
+            "audio.channels": "mono",
+            "audio.peak_dbfs": "-3",
+            "audio.fade_ms": "5",
+            "audio.prompt.context": "distinct readable attack transient, controlled decay, no long reverberation",
+            "audio.event_timing": "presentation-events-only",
+            "tag.element": "lightning",
+            "audio.prompt.element": "sharp electrical crackle, brief buzzing arc, sizzling decay"
+          },
+          "sources": {
+            "project.legacy_access": "Rules/RULES.md",
+            "project.migration_priority": "Rules/RULES.md",
+            "project.confirmed_gameplay": "Rules/RULES.md",
+            "task.effective_rules": "Rules/RULES.md",
+            "task.startup_context": "Rules/RULES.md",
+            "task.unknown_content": "Rules/RULES.md",
+            "task.completion_log": "Rules/RULES.md",
+            "quality.validation": "Rules/RULES.md",
+            "quality.aesthetic_claim": "Rules/RULES.md",
+            "audio.provenance": "Rules/Audio/RULES.md",
+            "audio.acceptance": "Rules/Audio/RULES.md",
+            "audio.prompt.category": "Rules/Audio/SFX/RULES.md",
+            "audio.channels": "Rules/Audio/SFX/RULES.md",
+            "audio.peak_dbfs": "Rules/Audio/SFX/RULES.md",
+            "audio.fade_ms": "Rules/Audio/SFX/RULES.md",
+            "audio.prompt.context": "Rules/Audio/SFX/Combat/RULES.md",
+            "audio.event_timing": "Rules/Audio/SFX/Combat/RULES.md",
+            "tag.element": "Rules/Tags/Elements/Lightning.md",
+            "audio.prompt.element": "Rules/Tags/Audio/Lightning.md"
+          },
+          "conflicts": []
+        },
+        "rule_hashes": {
+          "Rules/RULES.md": "3fc7672966bc9f6d155d4101e6238099caa49304cd00447fc75db10f53cc279d",
+          "Rules/Audio/RULES.md": "d40a94eacf6a0480465ab5a30763e9e2a90aaaeec80bae4e29755184870706da",
+          "Rules/Audio/SFX/RULES.md": "6845529029fae6d5157316315ef8babf0b007e0ebc126c36b14fbfe7cbb90104",
+          "Rules/Audio/SFX/Combat/RULES.md": "e4da4baa5955539930904dc55aa85a8f14817632e52c655625bff1bb6e40f133",
+          "Rules/Tags/Elements/Lightning.md": "e9a46fc16dc4e72c5c0e3aa109d3d2715e35746659ad47cdc5fd61ff4f5e17c2",
+          "Rules/Tags/Audio/Lightning.md": "30130e657ae9c1c40408d401ea0b87ebd9bd8148f017d7e57fdd88f843399587"
+        },
+        "processing": {
+          "duration": 1.25,
+          "channels": "mono",
+          "fade_ms": 90,
+          "highpass": 100,
+          "lowpass": 15000
+        },
+        "id": "lightning.resolution.arc-tail.v1.a490be8d5198bfb1"
+      },
+      "quality": {
+        "sample_rate": 44100,
+        "channels": 1,
+        "duration": 1.25,
+        "peak_dbfs": -3.179303087089939,
+        "rms_dbfs": -18.74327593070894,
+        "loop_boundary_delta": 0.0,
+        "listening": "pending",
+        "sha256": "ee8c29eb0758f132b87bd64a62ea7a5adb66b3b96c74c11642cbe5364e045d66",
+        "raw_sha256": "12ac4d13d4b53282cc501473469efc82297dc22f7525ede32b8bab3fd5b5ec3e"
+      },
+      "mix": {
+        "id": "arc-tail",
+        "job": "lightning.resolution.arc-tail.v1.a490be8d5198bfb1",
+        "offset": 0.025,
+        "mix_gain_db": -4
+      }
+    }
+  ],
+  "listening": "pending",
+  "notes": "",
+  "release_status": "prototype-license-review-required"
+}

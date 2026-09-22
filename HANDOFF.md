@@ -1,5 +1,11 @@
 # 当前交接（2026-09-21）
 
+## 最新：闪电选择与结算音效候选
+
+已按 `Lightning.asset`、战斗音效规则和 Lightning 音色 Tag，用本地 TangoFlux 生成闪电选择/结算各 2 层 × 2 候选。选择音采用 spark v2 + charge v2，约 0.735 秒；结算音采用 strike v1 + arc-tail v1，约 1.275 秒。最终 WAV 与完整 provenance 位于 `Audio/Candidates/Lightning/`，工作档案和 8 个原始候选位于 `Generated/Audio/lightning-*-v1/`。两条声音均为 44.1 kHz 单声道 PCM16、峰值不高于 -3 dBFS、结尾淡出，听感仍 pending。
+
+本轮只生成独立试听候选，没有导入 Unity、没有启用 catalog，也没有修改战斗事件。选择事件暂记为 `Lightning/prepare`，结算事件为现有的 `Lightning/release`；用户试听认可后再确认是否接入选牌回调和结算事件。TangoFlux 许可仍为非商业研究/待审核。本轮音频测试 12/12 通过，详情见 `WorkLogs/2026-09-22-01-lightning-audio-candidates.md`。
+
 ## 最新：跑步手脚交叉摆动相位
 
 修正 `Run/ArmedRun` 摆臂相对 IK 腿部轨迹滞后的问题：上臂和前臂整体提前 1.3 弧度，约 0.207 个循环。新增实际腕/踝前后位移相关性回归，旧 Run/L 为 -0.323，修正后两侧约 -0.986，持枪右侧 -0.988。保留跑速、腿部曲线和屈肘幅度，更新游戏 Blend/FBX。普通 Walk 未修改。

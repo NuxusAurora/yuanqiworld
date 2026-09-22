@@ -26,7 +26,7 @@ rtk proxy python -X utf8 Tools/AudioPipeline/audio_pipeline.py enable --cue batt
 
 `enable` 只启用原型，不会把 pending 改成 passed；`disable --cue battle.shot` 恢复旧枪声。Editor 菜单 `YuanQi3D → Audio → Candidate Library` 可试听最终 WAV、启停和记录听感验收。改完需重新进入 Play，独立程序需重新构建并重启。
 
-各阶段可单独执行：`plan / generate / process / select / mix / review / import`。`--cue all` 表示清单中的示例，不代表全游戏所有技能。清单覆盖枪声、上膛、元气、命中、双刀、UI、环境和音乐；本次真实生成的是单枪两层各两候选、音乐两候选。
+各阶段可单独执行：`plan / generate / process / select / mix / review / import`。`--cue all` 表示清单中的示例，不代表全游戏所有技能。清单覆盖枪声、上膛、元气、命中、双刀、闪电选择/结算、UI、环境和音乐；已真实生成单枪、音乐与闪电候选。闪电的采用混音保存在 `Audio/Candidates/Lightning/`，在试听确认前不导入 Unity。
 
 ## Codex 制作新技能
 

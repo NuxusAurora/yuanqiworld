@@ -2,6 +2,87 @@
   "schema": 1,
   "cues": [
     {
+      "id": "lightning.selection",
+      "backend": "tangoflux",
+      "target": "Rules/Audio/SFX/Combat",
+      "tags": [
+        "Rules/Tags/Elements/Lightning.md",
+        "Rules/Tags/Audio/Lightning.md",
+        "Rules/Tags/Audio/LowIntensity.md"
+      ],
+      "duration": 3,
+      "variants": 2,
+      "seed": 2901,
+      "steps": 50,
+      "skill": "Lightning",
+      "event": "prepare",
+      "layers": [
+        {
+          "id": "spark",
+          "prompt": "A tiny close electrical spark snapping once, crisp and controlled, signaling a lightning ability selection",
+          "processing": {
+            "duration": 0.45,
+            "highpass": 300,
+            "lowpass": 16000,
+            "fade_ms": 12
+          }
+        },
+        {
+          "id": "charge",
+          "prompt": "A restrained short electric arc charging with a delicate rising buzz and fine crackle, no thunder impact",
+          "offset": 0.035,
+          "mix_gain_db": -5,
+          "processing": {
+            "duration": 0.7,
+            "highpass": 140,
+            "lowpass": 12000,
+            "fade_ms": 35
+          }
+        }
+      ],
+      "source": "Unity/Assets/Resources/Classic/Skills/Lightning.asset"
+    },
+    {
+      "id": "lightning.resolution",
+      "backend": "tangoflux",
+      "target": "Rules/Audio/SFX/Combat",
+      "tags": [
+        "Rules/Tags/Elements/Lightning.md",
+        "Rules/Tags/Audio/Lightning.md"
+      ],
+      "duration": 3,
+      "variants": 2,
+      "seed": 3001,
+      "steps": 50,
+      "skill": "Lightning",
+      "event": "release",
+      "layers": [
+        {
+          "id": "strike",
+          "prompt": "One immediate magical lightning discharge, a sharp electric snap and compact thunder crack, powerful but not cinematic",
+          "processing": {
+            "duration": 0.75,
+            "highpass": 90,
+            "lowpass": 18000,
+            "fade_ms": 12
+          }
+        },
+        {
+          "id": "arc-tail",
+          "prompt": "A dense brief electrical arc with branching crackles, buzzing energy and a smooth sizzling decay, no separate impact",
+          "offset": 0.025,
+          "mix_gain_db": -4,
+          "processing": {
+            "duration": 1.25,
+            "highpass": 100,
+            "lowpass": 15000,
+            "fade_ms": 90
+          }
+        }
+      ],
+      "source": "Unity/Assets/Resources/Classic/Skills/Lightning.asset"
+    },
+    {
       "id": "battle.shot",
       "backend": "tangoflux",
       "target": "Rules/Audio/SFX/Combat",
