@@ -51,32 +51,44 @@
         "Rules/Tags/Audio/Lightning.md"
       ],
       "duration": 3,
-      "variants": 3,
-      "seed": 3101,
+      "variants": 2,
+      "seed": 3201,
       "steps": 50,
       "skill": "Lightning",
       "event": "release",
       "layers": [
         {
           "id": "strike",
-          "prompt": "One dry high-voltage electrical fault discharge, a violent broadband snap and jagged noise burst, no pitched tone, no tonal sweep, no melody, no rhythm",
+          "prompt": "One lightning bolt making hard contact with a solid object, an immediate dry high-voltage snap, broadband noise, no thunder roll, no pitched tone, no melody, no rhythm",
           "processing": {
-            "duration": 0.55,
+            "duration": 0.45,
             "highpass": 90,
             "lowpass": 18000,
             "fade_ms": 12
           }
         },
         {
-          "id": "arc-tail",
-          "prompt": "Irregular nonperiodic static sparks and arcing noise decaying quickly after one discharge, chaotic timing, no pitched buzz, no repeating pulse, no music",
-          "offset": 0.025,
-          "mix_gain_db": -4,
+          "id": "penetration",
+          "prompt": "A fast forceful puncture ripping completely through a neutral hard solid object, sharp fracture crack, compressed tearing crunch and a small burst of dry debris, no weapon, no explosion, no music",
+          "offset": 0.018,
+          "mix_gain_db": -2,
           "processing": {
-            "duration": 0.7,
-            "highpass": 100,
-            "lowpass": 15000,
-            "fade_ms": 100
+            "duration": 0.65,
+            "highpass": 70,
+            "lowpass": 16000,
+            "fade_ms": 35
+          }
+        },
+        {
+          "id": "exit-tail",
+          "prompt": "A brief electrical exit arc after piercing an object, irregular static sparks and tiny dry fragments falling, chaotic nonperiodic decay, no pitched buzz, no repeating pulse, no music",
+          "offset": 0.08,
+          "mix_gain_db": -7,
+          "processing": {
+            "duration": 0.8,
+            "highpass": 120,
+            "lowpass": 14000,
+            "fade_ms": 120
           }
         }
       ],

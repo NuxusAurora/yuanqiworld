@@ -1,5 +1,11 @@
 # 当前交接（2026-09-21）
 
+## 最新：闪电结算音 v3 改为击穿物体
+
+用户进一步明确结算声应表现“雷电击穿物体”，不只是放电。v3 将声音重拆为 lightning contact、solid-object penetration、exit arc/debris 三层，各生成 2 个 TangoFlux 候选。技术初选采用 strike v1 在 1.25 秒处的放电瞬态、penetration v1 的即时穿孔裂解、exit-tail v1 在 0.25 秒处的电弧碎屑区，最终约 0.88 秒、峰值 -3.00 dBFS、末端归零。推荐试听文件为 `Audio/Candidates/Lightning/lightning-resolution-v3.wav`。
+
+v1 因华尔兹感 rejected；v2 去掉音乐感但缺少物体击穿主体，仅保留对照。v3 仍 listening pending，未导入 Unity。音频测试 12/12 通过，详情见 `WorkLogs/2026-09-22-03-lightning-penetration-v3.md`。
+
 ## 最新：闪电结算音 v2 去音乐化重生成
 
 用户指出首版闪电结算音像华尔兹，已明确拒绝 v1。根因是 `magical`、持续 buzz 等描述容易诱导 TangoFlux 生成有音高、周期起伏的尾音，且上一轮技术初选未覆盖主观听感。现用无音高、无旋律、无节拍、无重复脉冲的 Prompt 重新生成 3 条 strike 与 3 条 arc-tail；技术筛选采用立即起音的 strike v3，以及短延迟周期性最低、频谱平坦度最高的 arc-tail v2。推荐文件为 `Audio/Candidates/Lightning/lightning-resolution-v2.wav`，约 0.725 秒、峰值 -3.00 dBFS。
