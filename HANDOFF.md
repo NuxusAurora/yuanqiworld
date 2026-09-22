@@ -1,5 +1,11 @@
 # 当前交接（2026-09-21）
 
+## 最新：闪电结算音 v2 去音乐化重生成
+
+用户指出首版闪电结算音像华尔兹，已明确拒绝 v1。根因是 `magical`、持续 buzz 等描述容易诱导 TangoFlux 生成有音高、周期起伏的尾音，且上一轮技术初选未覆盖主观听感。现用无音高、无旋律、无节拍、无重复脉冲的 Prompt 重新生成 3 条 strike 与 3 条 arc-tail；技术筛选采用立即起音的 strike v3，以及短延迟周期性最低、频谱平坦度最高的 arc-tail v2。推荐文件为 `Audio/Candidates/Lightning/lightning-resolution-v2.wav`，约 0.725 秒、峰值 -3.00 dBFS。
+
+v1 保留为 rejected 对照，v2 listening 仍 pending。没有导入 Unity、没有修改游戏事件。音频测试 12/12 通过，详情见 `WorkLogs/2026-09-22-02-lightning-resolution-v2.md`。
+
 ## 最新：闪电选择与结算音效候选
 
 已按 `Lightning.asset`、战斗音效规则和 Lightning 音色 Tag，用本地 TangoFlux 生成闪电选择/结算各 2 层 × 2 候选。选择音采用 spark v2 + charge v2，约 0.735 秒；结算音采用 strike v1 + arc-tail v1，约 1.275 秒。最终 WAV 与完整 provenance 位于 `Audio/Candidates/Lightning/`，工作档案和 8 个原始候选位于 `Generated/Audio/lightning-*-v1/`。两条声音均为 44.1 kHz 单声道 PCM16、峰值不高于 -3 dBFS、结尾淡出，听感仍 pending。

@@ -51,17 +51,17 @@
         "Rules/Tags/Audio/Lightning.md"
       ],
       "duration": 3,
-      "variants": 2,
-      "seed": 3001,
+      "variants": 3,
+      "seed": 3101,
       "steps": 50,
       "skill": "Lightning",
       "event": "release",
       "layers": [
         {
           "id": "strike",
-          "prompt": "One immediate magical lightning discharge, a sharp electric snap and compact thunder crack, powerful but not cinematic",
+          "prompt": "One dry high-voltage electrical fault discharge, a violent broadband snap and jagged noise burst, no pitched tone, no tonal sweep, no melody, no rhythm",
           "processing": {
-            "duration": 0.75,
+            "duration": 0.55,
             "highpass": 90,
             "lowpass": 18000,
             "fade_ms": 12
@@ -69,14 +69,14 @@
         },
         {
           "id": "arc-tail",
-          "prompt": "A dense brief electrical arc with branching crackles, buzzing energy and a smooth sizzling decay, no separate impact",
+          "prompt": "Irregular nonperiodic static sparks and arcing noise decaying quickly after one discharge, chaotic timing, no pitched buzz, no repeating pulse, no music",
           "offset": 0.025,
           "mix_gain_db": -4,
           "processing": {
-            "duration": 1.25,
+            "duration": 0.7,
             "highpass": 100,
             "lowpass": 15000,
-            "fade_ms": 90
+            "fade_ms": 100
           }
         }
       ],
