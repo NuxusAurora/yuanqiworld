@@ -62,6 +62,34 @@ namespace YuanQi3D.Diagnostics
         private IEnumerator Run()
         {
             yield return new WaitForSecondsRealtime(.7f);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-respawnReview") >= 0)
+            {
+                if (SceneManager.GetActiveScene().name != "Bootstrap")
+                    throw new InvalidOperationException("Respawn review must start from Bootstrap.");
+                FindFirstObjectByType<BootstrapController>().EnterGame();
+                yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "MainRoom");
+                yield return new WaitForSecondsRealtime(.25f);
+                yield return Capture("respawn-enter-rise");
+                yield return new WaitForSecondsRealtime(.3f);
+                yield return Capture("respawn-enter-pulse");
+                DuelModeSession.BeginNew();
+                yield return SceneManager.LoadSceneAsync("BattlePrototype");
+                yield return null;
+                FindFirstObjectByType<BattlePrototypeController>().ReturnToWorld();
+                yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "MainRoom");
+                yield return new WaitForSecondsRealtime(.45f);
+                yield return Capture("respawn-return");
+                if (FindFirstObjectByType<RoomRespawnVfx>() == null)
+                    throw new InvalidOperationException("Returning to the room did not play the arrival effect.");
+                yield return new WaitForSecondsRealtime(RoomRespawnVfx.Duration);
+                if (FindFirstObjectByType<RoomRespawnVfx>() != null)
+                    throw new InvalidOperationException("The room arrival effect did not clean itself up.");
+                File.WriteAllText(Path.Combine(directory, "result.txt"),
+                    "RESPAWN_PASS: entrance and duel return rendered; effect cleaned up.");
+                Debug.Log("YHRS_RESPAWN_PASS");
+                Application.Quit(0);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-duelMysteryReview") >= 0)
             {
                 DuelModeSession.BeginNew();

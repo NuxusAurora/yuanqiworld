@@ -13,6 +13,43 @@ namespace YuanQi3D.Tests
     public sealed class MainRoomDoorTests
     {
         [UnityTest]
+        public IEnumerator EnterGameAndReturnFromDuelBothPlayRoomRespawnEffect()
+        {
+            yield return SceneManager.LoadSceneAsync("Bootstrap");
+            yield return null;
+            Object.FindAnyObjectByType<BootstrapController>().EnterGame();
+            for (int frame = 0; frame < 120 && SceneManager.GetActiveScene().name != "MainRoom"; frame++)
+                yield return null;
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainRoom"));
+            yield return null;
+            AssertRespawnEffect();
+
+            DuelModeSession.BeginNew();
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            Object.FindAnyObjectByType<BattlePrototypeController>().ReturnToWorld();
+            for (int frame = 0; frame < 120 && SceneManager.GetActiveScene().name != "MainRoom"; frame++)
+                yield return null;
+            Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainRoom"));
+            yield return null;
+            AssertRespawnEffect();
+            yield return new WaitForSeconds(RoomRespawnVfx.Duration + .2f);
+            Assert.That(GameObject.Find("MainRoomCharacter").GetComponentInChildren<RoomRespawnVfx>(), Is.Null,
+                "The arrival effect should clean itself up after playing.");
+        }
+
+        private static void AssertRespawnEffect()
+        {
+            var avatar = GameObject.Find("MainRoomCharacter").transform;
+            var effect = avatar.GetComponentInChildren<RoomRespawnVfx>();
+            Assert.That(effect, Is.Not.Null);
+            Assert.That(effect.transform.Find("Arrival floor ring"), Is.Not.Null);
+            Assert.That(effect.transform.Find("Rising arrival ring"), Is.Not.Null);
+            Assert.That(effect.transform.Find("Arrival motes")?.GetComponent<ParticleSystem>().isPlaying,
+                Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator MouseOrbitAndWheelZoomMoveMainRoomCameraWithoutCrossingWalls()
         {
             yield return SceneManager.LoadSceneAsync("MainRoom");

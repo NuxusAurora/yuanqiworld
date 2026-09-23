@@ -151,6 +151,7 @@ namespace YuanQi3D.Bootstrap
             }
             PrepareDoor(door);
             UpdateCamera(1f);
+            RoomRespawnVfx.Spawn(avatar);
         }
 
         private bool ConfigureCameraBounds()

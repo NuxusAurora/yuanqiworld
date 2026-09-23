@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：进入游戏与返回房间的复活特效
+
+`MainRoomModeController` 在角色进入 `MainRoom` 后生成一次 `RoomRespawnVfx`，因此启动界面点“进入游戏”和正式人机对战返回房间均有青金色脚下扩散光环、沿角色上升的光环与光点、短暂柔光。特效跟随角色，约 1.25 秒后销毁，不改变移动、门或战斗状态；复用已有 `Resources/BattleSmoke.mat`，不需要新贴图。
+
+PlayMode 新用例覆盖两条进入路径和清理。最终 EditMode `153/153`、PlayMode `72/72`，见 `Generated/Validation/20260923T080711688255Z/`；Windows Player 构建成功，见 `Generated/Validation/20260923T080604248353Z/`。可见 Player 用 `-acceptanceCapture -respawnReview` 生成首次进入起手、脉冲、返回房间三张截图并验证清理，结果 `RESPAWN_PASS`，见 `Generated/Acceptance/respawn-20260923-01/`；图片已逐张查看，脚下位置正常且不挡脸。首次完整 PlayMode 曾因同期未完成的枪械测试改动失败 3 项；随后同工程最新回归全部通过。其他正在进行的枪械、地形和 Build Settings 改动不属于本次提交。工作记录：`WorkLogs/2026-09-23-04-room-respawn-vfx.md`。下一步可由用户在 `Builds/SingleGunSlice.exe` 实际体验亮度和节奏，再按反馈微调。
+
 ## 最新：元气招式可见特效
 
 `CombatantPresentation.PlayCharge()` 现在随原有元气动作与 `charge` 音效生成角色周身特效：青金色上升光点、胸腹部旋转能量线和短暂亮脉冲。`EnergyChargeVfx` 随施法者定位并在短时结束或取消演出时清理；未改元气收益、结算或 AI。PlayMode 回归用例覆盖双方元气、第二局玩家元气对电脑 `Duang`、取消清理。
