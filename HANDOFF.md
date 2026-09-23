@@ -1,5 +1,9 @@
 # 当前交接（2026-09-22）
 
+## 最新：私有 GitHub 仓库首次推送
+
+用户确认 `git@github.com:NuxusAurora/yuanqiworld.git` 是其私有仓库并批准推送。已将经核对的 `de1d61839623a2129e32183535e8aba336123a2f` 推为远端 `main`；Git 回执为 `[new branch]`，本地 `origin/main` 与 `main` 均指向该提交，`main` 跟踪 `origin/main`。本次推送不包含其后产生的地形提交 `92cd788`、`5b18406`，也不包含当前工作树的未提交 AI/战斗改动；这些工作保留在 `refactor/engineering-review-20260919`。下一步如需更新远端，先单独核对新提交与工作树，再按授权推送。工作记录：`WorkLogs/2026-09-22-13-github-initial-push.md`。
+
 ## 最新：元初岛首段地形制作准备（未生成 Terrain）
 
 已读取当前布局、地形方案和世界场景代码，在 `Design/TerrainLayout/SLICE_PREPARATION.md` 记录 `M01`→`M03` 主路及 `M01`→`M02` 港口支路的首轮制作参数与验收顺序。暂以 `M01` 为局部原点、`0.35 米/像素`，两条折线约 85 米和 68 米；计划先做 `128×96 米` 的独立可编辑 Terrain 切片，港口离陆路段由网格承载。尺度、高程均是可调整的 `[INFERRED]` 假设，整岛世界尺寸和支线可通行性仍 `[UNKNOWN]`。布局校验输出 `LAYOUT_PASS: 13 traced markers, 479 coast vertices, 11 binary masks`；尚未制作 Terrain 或做 Unity Player 验收。下一步按准备稿生成独立切片场景，实走检查坡度、海岸、镜头和战斗返回。现有战斗与 AI 未提交改动属于另一项工作，不纳入地形提交。工作记录：`WorkLogs/2026-09-22-12-terrain-slice-preparation.md`。
