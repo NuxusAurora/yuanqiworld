@@ -332,7 +332,7 @@ namespace YuanQi3D.Battle
             else if (animator != null && IsGunDrawn && !IsHolstering && !defeated)
             {
                 var state = animator.GetCurrentAnimatorStateInfo(0);
-                bool holding = !state.IsName("GunDraw") && !state.IsName("Hit") && !state.IsName("Defeat") && !state.IsName("DoubleBlade");
+                bool holding = !state.IsName("GunDraw") && !state.IsName("Hit") && !state.IsName("Defeat");
                 supportWeight = Mathf.MoveTowards(supportWeight, holding ? 1f : 0f, Time.deltaTime * 6f);
                 if (holding) twoHandPose?.Apply(supportWeight, gunAimPoint);
             }
@@ -418,9 +418,7 @@ namespace YuanQi3D.Battle
         {
             if (defeated) return;
             DrawDoubleBlades();
-            string state = animator != null && animator.HasState(0, Animator.StringToHash("DoubleBlade"))
-                ? "DoubleBlade" : "Charge";
-            PlayTemporaryState(state, .72f);
+            PlayTemporaryState("Charge", .72f);
         }
 
         public void PlayHit(bool isDefeated)

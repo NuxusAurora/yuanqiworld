@@ -1,5 +1,11 @@
 # 当前状态（2026-09-21）
 
+## 最新：Quaternius 30 fps 主角动作
+
+- [IMPLEMENTED] 免费 CC0 Standard 动作已重定向到 Zero 的 52 骨游戏派生模型；九段动作覆盖待机、走跑、持枪走跑、开火、受击和倒地。原有 Charge/GunDraw 按 30 fps 重定时，枪械挂点和骨名稳定。
+- [IMPLEMENTED] 仅移除角色 DoubleBlade 专用动画；双刀技能与卡牌保留，改用 Charge 演出。Unity 导入区间同步更新，旧 24 帧截断已消除。
+- [VERIFIED] Blender 完整生成和 FBX 往返检查通过；Unity EditMode 153/153、PlayMode 68/68 与 Windows Player 构建通过。两轮可见 Player 走跑与武器验收均 PASS；证据见 `WorkLogs/2026-09-22-20-quaternius-30fps-animation.md`。
+
 ## 最新：战斗目标锁定与确认输入
 
 - [IMPLEMENTED] Tab 收展保留当前选定招式；Q 返回上一级。锁定人物时 Q 先取消目标并保留招式，右键仅在准星仍指向同一锁定人物时确认；详情卡不再确认人物目标。

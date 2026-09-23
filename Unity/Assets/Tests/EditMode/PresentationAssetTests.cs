@@ -41,12 +41,22 @@ namespace YuanQi3D.Tests
             string[] clips = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().Select(c => c.name).ToArray();
             foreach (string state in new[] { "Idle", "Walk", "Charge", "Fire", "Hit", "Defeat" })
                 Assert.That(clips.Any(name => name.EndsWith(state)), Is.True, state);
+            Assert.That(clips.Any(name => name.EndsWith("|DoubleBlade")), Is.False);
+            foreach (var expected in new[] { (name: "Idle", frames: 76), (name: "Walk", frames: 41),
+                (name: "Run", frames: 21), (name: "ArmedIdle", frames: 51),
+                (name: "Fire", frames: 20), (name: "Defeat", frames: 73) })
+            {
+                var clip = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
+                    .Single(c => c.name.EndsWith("|" + expected.name) && !c.name.StartsWith("__preview__"));
+                Assert.That(clip.length, Is.EqualTo((expected.frames - 1) / 30f).Within(.04f), expected.name);
+            }
 
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/Art/Characters/ZeroV04Game.controller");
             Assert.That(controller, Is.Not.Null);
             Assert.That(controller.parameters.Any(parameter => parameter.name == "MoveSpeed" &&
                 parameter.type == AnimatorControllerParameterType.Float), Is.True);
             var states = controller.layers[0].stateMachine.states.Select(child => child.state).ToArray();
+            Assert.That(states.Any(state => state.name == "DoubleBlade"), Is.False);
             var idle = states.Single(state => state.name == "Idle");
             var walk = states.Single(state => state.name == "Walk");
             Assert.That(walk.motion, Is.Not.Null);
@@ -71,7 +81,7 @@ namespace YuanQi3D.Tests
         }
 
         [Test]
-        public void ImportedWalkPlantsSupportFootAndClearsSwingFoot()
+        public void ImportedWalkAlternatesFeetAndClosesTheLoop()
         {
             const string path = "Assets/Art/Characters/ZeroV04Game.fbx";
             var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
@@ -81,33 +91,35 @@ namespace YuanQi3D.Tests
                 {
                     var clip = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
                         .Single(c => c.name.EndsWith("|" + state) && !c.name.StartsWith("__preview__"));
-                    foreach (string side in new[] { "L", "R" })
+                    var bones = instance.GetComponentsInChildren<Transform>();
+                    var left = bones.Single(t => t.name == "Toe.L");
+                    var right = bones.Single(t => t.name == "Toe.R");
+                    var leftPositions = new Vector3[41];
+                    var rightPositions = new Vector3[41];
+                    for (int frame = 0; frame < 41; frame++)
                     {
-                        var foot = instance.GetComponentsInChildren<Transform>().Single(t => t.name == "Foot." + side);
-                        float offset = side == "L" ? 0f : .5f;
-                        Vector3[] support = new Vector3[4];
-                        for (int i = 0; i < support.Length; i++)
-                        {
-                            clip.SampleAnimation(instance, ((.12f + .1f * i + offset) % 1f) * clip.length);
-                            support[i] = foot.position;
-                        }
-                        Assert.That(support.Max(p => p.y) - support.Min(p => p.y), Is.LessThan(.008f), state + side);
-                        for (int i = 1; i < support.Length; i++)
-                        {
-                            Assert.That(Vector3.Distance(support[i], support[i-1]), Is.EqualTo(.08f).Within(.012f),
-                                "Imported support foot must travel uniformly with the movement controller.");
-                            Assert.That(Vector3.Distance(support[i]-support[i-1], support[1]-support[0]), Is.LessThan(.012f));
-                        }
-                        clip.SampleAnimation(instance, ((.8f + offset) % 1f) * clip.length);
-                        Assert.That(foot.position.y - support.Max(p => p.y), Is.InRange(.025f, .065f), state + side);
+                        clip.SampleAnimation(instance, frame / 40f * clip.length);
+                        leftPositions[frame] = left.position;
+                        rightPositions[frame] = right.position;
                     }
+                    foreach (var positions in new[] { leftPositions, rightPositions })
+                    {
+                        float forwardTravel = positions.Max(p => p.z) - positions.Min(p => p.z);
+                        float lift = positions.Max(p => p.y) - positions.Min(p => p.y);
+                        Assert.That(forwardTravel, Is.GreaterThan(.3f), state + " must step forward");
+                        Assert.That(lift, Is.GreaterThan(.025f), state + " must lift a foot");
+                        Assert.That(Vector3.Distance(positions[0], positions[40]), Is.LessThan(.02f), state + " loop seam");
+                    }
+                    var heightDifference = leftPositions.Zip(rightPositions, (l, r) => l.y - r.y).ToArray();
+                    Assert.That(heightDifference.Max(), Is.GreaterThan(.02f), state + " left step");
+                    Assert.That(heightDifference.Min(), Is.LessThan(-.02f), state + " right step");
                 }
             }
             finally { Object.DestroyImmediate(instance); }
         }
 
         [Test]
-        public void ArmedWalkHasRelaxedHandSwingWithoutCloak()
+        public void ArmedWalkKeepsAStableGuardDistinctFromUnarmedWalk()
         {
             const string path = "Assets/Art/Characters/ZeroV04Game.fbx";
             var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
@@ -133,9 +145,15 @@ namespace YuanQi3D.Tests
                     for (int a = 0; a < 24; a++)
                         for (int b = a+1; b < 24; b++)
                             span = Mathf.Max(span, Vector3.Distance(positions[part,a], positions[part,b]));
-                    Assert.That(span, Is.InRange(.08f, .27f),
-                        "Relaxed hands must move relative to the torso, not just follow its rotation. Part=" + part);
+                    Assert.That(span, Is.LessThan(.12f), "Armed guard hands should stay controlled. Part=" + part);
                 }
+                var unarmed = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
+                    .Single(c => c.name.EndsWith("|Walk") && !c.name.StartsWith("__preview__"));
+                clip.SampleAnimation(instance, .25f * clip.length);
+                var armedHand = chest.InverseTransformPoint(right.position);
+                unarmed.SampleAnimation(instance, .25f * unarmed.length);
+                var freeHand = chest.InverseTransformPoint(right.position);
+                Assert.That(Vector3.Distance(armedHand, freeHand), Is.GreaterThan(.08f));
             }
             finally { Object.DestroyImmediate(instance); }
         }

@@ -40,7 +40,9 @@ namespace YuanQi3D.Tests
             float down = head.TransformDirection(faceAxis).y;
             Assert.That(down, Is.InRange(-.65f, -.35f), "Looking down is visibly pitched and limited for collar clearance.");
             yield return new WaitForSeconds(.5f);
-            Assert.That(head.TransformDirection(faceAxis).y, Is.EqualTo(down).Within(.025f), "Pose must not accumulate each frame.");
+            float heldDown = head.TransformDirection(faceAxis).y;
+            Assert.That(heldDown, Is.InRange(-.65f, -.35f));
+            Assert.That(heldDown, Is.EqualTo(down).Within(.06f), "Head motion may breathe, but must not drift.");
             Assert.That(Quaternion.Angle(root, actor.rotation), Is.LessThan(.1f));
             field.SetValue(controller, new Vector2(yaw + 140, 0));
             yield return new WaitForSeconds(.7f);

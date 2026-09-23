@@ -1,5 +1,9 @@
 # 当前交接（2026-09-22）
 
+## 最新：Quaternius 30 fps 主角动作
+
+主角游戏派生模型已接入 Quaternius Universal Animation Library 免费 Standard 动作。`Blender/ThirdParty/Quaternius/` 保存 CC0 原始 FBX、许可与来源；`Tools/BlenderAutomation/quaternius_retarget.py` 可重建稳定命名的 Blend/FBX。Idle、Walk、Run、ArmedIdle、ArmedWalk、ArmedRun、Fire、Hit、Defeat 共 9 段使用重定向动作，角色骨名、WeaponSocket 和现有玩法路径保持稳定。全资产统一 30 fps，原有 Charge/GunDraw 保持时长并重定时；用户要求只删角色的 DoubleBlade 动作，技能和卡牌保留，以 Charge 作为演出动作。最终 Blender 检查、Unity EditMode 153/153、PlayMode 68/68、Windows Player 构建及两轮可见验收通过；证据见 `WorkLogs/2026-09-22-20-quaternius-30fps-animation.md`。双刀近景使用通用手型，坡面脚 IK 和真实玩家手感仍待后续。
+
 ## 最新：YHRS 日常流程简化已实施
 
 普通 Agent 任务现在从 `AGENTS.md`、`RUNBOOK.md`、本交接、最新 WorkLog 和相关设计/参考资料开工，不再强制运行 RuleResolver、组合 Tag 或输出 Effective Rules。原非音频规则与 `Design/EffectiveRules/` 快照保留作历史参考；战斗、UI、世界、角色、模型、存档等关键边界已在 `AGENTS.md` 指向现行依据。`Design/YHRS_IMPROVEMENT_PLAN.md` 记录逐类审计和实施结果。

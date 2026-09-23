@@ -3,6 +3,7 @@
 import importlib
 import sys
 import tempfile
+import traceback
 from pathlib import Path
 
 import bpy
@@ -25,6 +26,42 @@ def check_wrist_weights():
                 weights = {obj.vertex_groups[g.group].name: g.weight for g in vertex.groups}
                 assert weights.get('Hand.'+side, 0) > .15 and weights.get('Forearm.'+side, 0) > .15, \
                     f'{name}: wrist seam needs shared skin weights, got {weights}'
+
+
+def check_retargeted_motions(rig):
+    expected_frames = {
+        'Idle': 76, 'Walk': 41, 'Run': 21,
+        'ArmedIdle': 51, 'ArmedWalk': 41, 'ArmedRun': 21,
+        'Fire': 20, 'Hit': 11, 'Defeat': 73,
+    }
+    for name, last_frame in expected_frames.items():
+        action = bpy.data.actions[name]
+        assert tuple(round(value) for value in action.frame_range) == (1, last_frame), (name, action.frame_range)
+        assert action.use_fake_user, f'{name} must survive saving without an active user'
+        rig.animation_data.action = action
+        positions = []
+        for frame in range(1, last_frame + 1):
+            bpy.context.scene.frame_set(frame)
+            root = rig.pose.bones['Root']
+            assert root.location.length < .0001, f'{name} contains root motion at frame {frame}'
+            positions.append(rig.pose.bones['Foot.L'].head.copy())
+        if name in {'Walk', 'Run', 'ArmedWalk', 'ArmedRun'}:
+            travel = max(point.y for point in positions) - min(point.y for point in positions)
+            assert travel > .2, f'{name} has no meaningful gait: {travel}'
+    for name in ('Walk', 'Run', 'ArmedWalk', 'ArmedRun'):
+        rig.animation_data.action = bpy.data.actions[name]
+        bpy.context.scene.frame_set(1)
+        first = rig.pose.bones['Leg.L'].rotation_euler.copy()
+        bpy.context.scene.frame_set(round(bpy.data.actions[name].frame_range[1]))
+        last = rig.pose.bones['Leg.L'].rotation_euler.copy()
+        gap = first.to_quaternion().rotation_difference(last.to_quaternion()).angle
+        assert gap < .12, f'{name} does not close its loop: {gap}'
+
+
+def set_authored_frame(frame):
+    mapped = 1.0 + (frame - 1.0) * 29.0 / 23.0
+    whole = int(mapped)
+    bpy.context.scene.frame_set(whole, subframe=mapped - whole)
 
 
 def main():
@@ -72,34 +109,27 @@ def main():
             assert sign * (index.x - little.x) > .03, f"{side} finger order is reversed"
             assert center(f"Z06_Nail_{side}_0").y > index.y + .004, f"{side} nail faces the palm"
             assert center(f"Z03_Glove_Knuckle_{side}0").y > palm.y, f"{side} knuckle armor faces the palm"
-        assert {"Idle", "Walk", "Charge", "GunDraw", "Fire", "DoubleBlade", "Hit", "Defeat"} <= set(bpy.data.actions.keys())
+        assert bpy.context.scene.render.fps == 30
+        assert {"Idle", "Walk", "Charge", "GunDraw", "Fire", "Hit", "Defeat"} <= set(bpy.data.actions.keys())
+        assert "DoubleBlade" not in bpy.data.actions
         rig = bpy.data.objects["ZeroV04Rig"]
         required = {'Chest', 'Pelvis', 'Neck', 'Forearm.R', 'Hand.R', 'Shin.L', 'Foot.L', 'Index.02.R'}
         assert required <= set(rig.pose.bones.keys()), 'Missing articulated elbows, wrists, fingers and knees'
-        for frame in range(1, 25):
-            rig.animation_data.action = bpy.data.actions['Walk']
-            bpy.context.scene.frame_set(frame)
-            for side in ('L', 'R'):
-                shoulder = rig.pose.bones['Arm.' + side].head
-                wrist = rig.pose.bones['Hand.' + side].head
-                assert shoulder.z - wrist.z > .28, f'Walk arm rises above the waist: {side}/{frame}'
-                assert abs(wrist.x - shoulder.x) < .20, f'Walk arm spreads sideways: {side}/{frame}'
-        rig.animation_data.action = bpy.data.actions['ArmedIdle']
-        bpy.context.scene.frame_set(1)
-        assert abs(rig.pose.bones['Middle.02.R'].rotation_euler.x) > .5, 'Gun fingers must curl'
-        assert abs(rig.pose.bones['Forearm.R'].rotation_euler.x) > .1, 'Gun elbow needs its own pose'
-        rig.animation_data.action = bpy.data.actions['DoubleBlade']
-        bpy.context.scene.frame_set(16)
-        for side in ('L', 'R'):
-            assert abs(rig.pose.bones['Middle.02.' + side].rotation_euler.x) > .5, f'{side} blade hand must grip'
+        check_retargeted_motions(rig)
+        for name in ('ArmedIdle', 'ArmedWalk', 'ArmedRun', 'Fire'):
+            rig.animation_data.action = bpy.data.actions[name]
+            bpy.context.scene.frame_set(1)
+            assert abs(rig.pose.bones['Middle.02.R'].rotation_euler.x) > .5, f'{name} must keep a closed gun grip'
+        for name in ('Charge', 'GunDraw'):
+            assert tuple(round(value) for value in bpy.data.actions[name].frame_range) == (1, 30)
         rig.animation_data.action = bpy.data.actions['Idle']
         bpy.context.scene.frame_set(1)
         idle_wrist = rig.pose.bones['Hand.R'].head.z
         rig.animation_data.action = bpy.data.actions['GunDraw']
-        bpy.context.scene.frame_set(8)
+        set_authored_frame(8)
         assert rig.pose.bones['Hand.R'].head.z < idle_wrist - .12, 'Right hand must reach down toward the boot'
         assert (rig.pose.bones['Hand.R'].head - rig.pose.bones['Shin.R'].tail).length < .4, 'Gun hand must approach the right boot'
-        bpy.context.scene.frame_set(9)
+        set_authored_frame(9)
         bones=rig.pose.bones
         rest=rig.data.bones['Shin.R']
         ankle=rig.data.bones['Foot.R']
@@ -109,25 +139,11 @@ def main():
         bind_point=(rest.head_local+ankle.head_local)*.5+outward*.085
         contact=bones['Shin.R'].matrix @ (rest.matrix_local.inverted() @ bind_point)
         assert (bpy.data.objects['WeaponSocket'].matrix_world.translation-contact).length < .005, 'Palm must meet boot grip at transfer frame'
-        for frame in range(1,25):
+        for frame in range(1,31):
             bpy.context.scene.frame_set(frame)
             assert (bones['Foot.L'].head-Vector((-.153,0,.13))).length < .005, 'Supporting boot must stay planted throughout draw'
-        rig.animation_data.action = bpy.data.actions["Walk"]
-        # At contact the feet separate, with the opposite hand leading. Local
-        # thigh angle signs at passing are not a valid invariant for bent knees.
-        bpy.context.scene.frame_set(1)
-        feet = rig.pose.bones['Foot.L'].head.y-rig.pose.bones['Foot.R'].head.y
-        hands = rig.pose.bones['Hand.L'].head.y-rig.pose.bones['Hand.R'].head.y
-        assert  .25 < abs(feet) < .45 and feet*hands < 0, (feet,hands)
-        from test_zero_walk import check_walk
-        from test_zero_run import check_run
-        check_walk(rig)
-        check_run(rig)
         rig.animation_data.action = bpy.data.actions['Walk']
         bpy.context.scene.frame_set(1)
-        start = rig.pose.bones["Leg.L"].rotation_euler.x
-        bpy.context.scene.frame_set(24)
-        assert abs(rig.pose.bones["Leg.L"].rotation_euler.x - start) < 0.001
         socket = bpy.data.objects.get("WeaponSocket")
         assert socket is not None and socket.parent_bone == "Hand.R"
         assert 0.8 < socket.matrix_world.translation.z < 1.5
@@ -144,4 +160,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        traceback.print_exc()
+        sys.exit(1)

@@ -9,6 +9,7 @@ SCRIPT_DIR = Path(__file__).resolve().parent
 if str(SCRIPT_DIR) not in sys.path:
     sys.path.insert(0, str(SCRIPT_DIR))
 from zero_articulation import skeleton, weights, actions
+from quaternius_retarget import bake as bake_quaternius
 
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -107,10 +108,23 @@ def build_assets(blend_path, fbx_path):
     bpy.context.view_layer.update()
 
     actions(rig)
+    # Original battle keys were authored at 24 fps. Keep their real-time
+    # choreography when exporting the complete character at 30 fps.
+    for name in ("Charge", "GunDraw"):
+        action = bpy.data.actions[name]
+        for layer in action.layers:
+            for strip in layer.strips:
+                for bag in strip.channelbags:
+                    for curve in bag.fcurves:
+                        for key in curve.keyframe_points:
+                            for point in (key.co, key.handle_left, key.handle_right):
+                                point.x = 1.0 + (point.x - 1.0) * 29.0 / 23.0
+                        curve.update()
+    scene.render.fps = 30
+    bake_quaternius(rig)
     rig.animation_data.action = bpy.data.actions["Idle"]
-    scene.render.fps = 24
     scene.frame_start = 1
-    scene.frame_end = 24
+    scene.frame_end = 30
     bpy.ops.wm.save_as_mainfile(filepath=str(blend_path))
     bpy.ops.object.select_all(action="DESELECT")
     for obj in [*meshes, rig, socket]:

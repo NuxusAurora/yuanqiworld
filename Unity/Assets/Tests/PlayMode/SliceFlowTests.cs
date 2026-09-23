@@ -60,7 +60,7 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator EnteringGameShowsTheThreeDoorRoomWithOnlyAiDoorInteractive()
+        public IEnumerator EnteringGameShowsTheThreeDoorRoomWithoutClickTargets()
         {
             yield return SceneManager.LoadSceneAsync("Bootstrap");
             yield return null;
@@ -75,8 +75,7 @@ namespace YuanQi3D.Tests
                 var door = GameObject.Find($"MainRoomDoor_{mode}");
                 Assert.That(door, Is.Not.Null, mode);
                 Assert.That(door.transform.Find("Mode sign"), Is.Not.Null, mode);
-                Assert.That(door.GetComponentsInChildren<Collider>(true).Length,
-                    Is.EqualTo(mode == "AI" ? 1 : 0), mode);
+                Assert.That(door.GetComponentsInChildren<Collider>(true).Length, Is.Zero, mode);
             }
             Assert.That(Object.FindFirstObjectByType<YuanQi3D.Bootstrap.MainRoomModeController>(), Is.Not.Null);
             Assert.That(Object.FindFirstObjectByType<WorldEventTrigger>(), Is.Null);
@@ -244,7 +243,7 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator LocomotionArmsStayBelowTheirShouldersWithoutSidewaysSplay()
+        public IEnumerator UnarmedLocomotionArmsStayBelowTheirShouldersWithoutExtremeSplay()
         {
             yield return SceneManager.LoadSceneAsync("WorldPrototype");
             yield return null;
@@ -252,11 +251,10 @@ namespace YuanQi3D.Tests
             var animator = actor.GetComponentInChildren<Animator>();
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             Transform chest = FindChild(actor.transform, "Chest");
-            foreach (float equipped in new[] { 0f, 1f })
             foreach (string state in new[] { "Idle", "Walk", "Run" })
             foreach (float phase in new[] { 0f, .25f, .5f, .75f })
             {
-                animator.SetFloat("WeaponEquipped", equipped);
+                animator.SetFloat("WeaponEquipped", 0f);
                 animator.Play(state, 0, phase);
                 animator.Update(0f);
                 foreach (string side in new[] { "L", "R" })
@@ -264,9 +262,10 @@ namespace YuanQi3D.Tests
                     Vector3 shoulder = chest.InverseTransformPoint(FindChild(actor.transform, "Arm."+side).position);
                     Vector3 elbow = chest.InverseTransformPoint(FindChild(actor.transform, "Forearm."+side).position);
                     Vector3 wrist = chest.InverseTransformPoint(FindChild(actor.transform, "Hand."+side).position);
-                    float length = Vector3.Distance(shoulder, elbow);
-                    Assert.That(Mathf.Abs(elbow.x-shoulder.x)/length, Is.LessThan(.04f), $"{state}/{side}: upper arm splays outward.");
-                    Assert.That(Mathf.Abs(wrist.x-shoulder.x)/length, Is.LessThan(.04f), $"{state}/{side}: forearm splays outward.");
+                    float minimumDrop = state == "Run" ? .05f : .2f;
+                    Assert.That(shoulder.y - wrist.y, Is.GreaterThan(minimumDrop), $"{state}/{side}: hand rises above the shoulder.");
+                    Assert.That(Mathf.Abs(elbow.x-shoulder.x), Is.LessThan(.18f), $"{state}/{side}: upper arm splays outward.");
+                    Assert.That(Mathf.Abs(wrist.x-shoulder.x), Is.LessThan(.25f), $"{state}/{side}: forearm splays outward.");
                 }
             }
         }

@@ -415,9 +415,24 @@ namespace YuanQi3D.Editor
             var importer = AssetImporter.GetAtPath(modelPath) as ModelImporter;
             if (importer == null) throw new System.InvalidOperationException($"Missing model importer for {modelPath}.");
             var clips = importer.clipAnimations.ToList();
-            foreach (var clip in importer.defaultClipAnimations)
+            clips.RemoveAll(clip => clip.takeName.EndsWith("|DoubleBlade"));
+            var defaults = importer.defaultClipAnimations;
+            foreach (var clip in defaults)
                 if (!clips.Any(existing => existing.takeName == clip.takeName)) clips.Add(clip);
             bool changed = clips.Count != importer.clipAnimations.Length;
+            // Preserve the stable clip IDs already referenced by the controller,
+            // while expanding their old 24-frame ranges to the new FBX takes.
+            foreach (var clip in clips)
+            {
+                var source = defaults.FirstOrDefault(candidate => candidate.takeName == clip.takeName);
+                if (source == null) continue;
+                if (clip.firstFrame != source.firstFrame || clip.lastFrame != source.lastFrame)
+                {
+                    clip.firstFrame = source.firstFrame;
+                    clip.lastFrame = source.lastFrame;
+                    changed = true;
+                }
+            }
             foreach (var clip in clips.Where(clip => clip.name.EndsWith("Walk") || clip.name.EndsWith("Run") || clip.name.EndsWith("Idle")))
             {
                 if (!clip.loopTime) { clip.loopTime = true; changed = true; }
@@ -567,7 +582,7 @@ namespace YuanQi3D.Editor
                 throw new System.InvalidOperationException($"No animation clips imported from {modelPath}.");
 
             string[] names = includeWalk
-                ? new[] { "Idle", "Walk", "Run", "Charge", "GunDraw", "Fire", "DoubleBlade", "Hit", "Defeat" }
+                ? new[] { "Idle", "Walk", "Run", "Charge", "GunDraw", "Fire", "Hit", "Defeat" }
                 : new[] { "Idle", "Charge", "Fire", "Hit", "Defeat" };
             var requiredClips = names.ToDictionary(name => name, name => clips.FirstOrDefault(c => c.name == name || c.name.EndsWith("|" + name)));
             foreach (var entry in requiredClips)
@@ -575,6 +590,12 @@ namespace YuanQi3D.Editor
             AnimatorController controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(controllerPath);
             if (controller == null) controller = AnimatorController.CreateAnimatorControllerAtPath(controllerPath);
             AnimatorStateMachine stateMachine = controller.layers[0].stateMachine;
+            if (includeWalk)
+            {
+                var oldDoubleBlade = stateMachine.states.Select(child => child.state)
+                    .FirstOrDefault(state => state.name == "DoubleBlade");
+                if (oldDoubleBlade != null) stateMachine.RemoveState(oldDoubleBlade);
+            }
             foreach (string required in names)
             {
                 AnimatorState state = stateMachine.states.Select(s => s.state).FirstOrDefault(s => s.name == required);

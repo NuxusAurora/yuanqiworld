@@ -465,11 +465,11 @@ namespace YuanQi3D.Diagnostics
             foreach (float phase in new[] { 0f, .25f, .5f })
             {
                 animator.enabled = true;
-                animator.Play("DoubleBlade", 0, phase);
+                animator.Play("Charge", 0, phase);
                 animator.Update(0f);
                 animator.enabled = false;
                 yield return null;
-                yield return Capture($"weapon-double-blade-draw-{phase:0.00}");
+                yield return Capture($"weapon-double-blade-charge-{phase:0.00}");
             }
             equipment.StowWeapons();
             animator.enabled = true;

@@ -24,4 +24,5 @@ __pycache__/
 Generated/Validation/
 Generated/LocalArchives/
 Generated/Audio/
+Generated/Quaternius/
 *.blend1
