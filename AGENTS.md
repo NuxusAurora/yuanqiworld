@@ -10,6 +10,8 @@
 
 普通任务直接从本文件、`RUNBOOK.md`、交接和相关设计/参考文档确认约束；不需要运行 RuleResolver、组合 Tag 或输出 Effective Rules。`Rules/` 中非音频条目保留为历史参考。音效制作例外：`Tools/AudioPipeline/audio_pipeline.py` 仍读取 `Rules/Audio/` 和配方引用的 Tag，经 RuleResolver 生成声音参数与来源记录；修改这些输入时按 `Tools/AudioPipeline/README.md` 验证。
 
+制作静态特效实体、岩石、断崖或地形模块，且需要 AI 模型初稿时，读取项目 skill `.agents/skills/yuanqi-hunyuan3d-asset/SKILL.md`：先自行生成同一物体的多角度参考图，在混元 3D 的 MV 模式生成带纹理 GLB，经过 Blender 微调后接入 Unity 验收。具体入口、模式切换、资产整理和检查步骤由该 skill 与 `Tools/BlenderAutomation/HUNYUAN3D_LOCAL.md` 给出；已有可用资产或用户限定交付阶段时按实际需求调整。
+
 旧版出现过的技能、角色、事件、数值和剧情，先查 `Reference/OLD_PROJECT.md` 指向的旧源码及资源，再决定 PORT、ADAPT、REPLACE、REFERENCE、REMOVE 或 UNKNOWN。3D 化默认先改变表现，不擅自改动已确认的核心玩法和战斗规则。推断与未确认内容分别标记 `[INFERRED]`、`[UNKNOWN]`，不得冒充事实。
 
 领域边界：战斗继续遵守已确认的行动锁定与统一结算；UI 保留合法目标及确认步骤，世界事件进入独立战斗。动画的玩法事件与视觉片段分开，VFX 不重新定义玩法数值；模型从 Blender 接入 Unity，音频记录来源和许可并在运行时试听。既有角色/剧情先核对旧来源，新增剧情事实需用户确认。联机协议在明确规划前只作参考；适配旧存档先核对格式并拒绝无效进度。详见 `Design/TARGET_STATE.md`、`Reference/BATTLE_RULES_PORT.md` 和各领域现有资料。
