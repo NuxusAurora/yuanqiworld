@@ -1,8 +1,12 @@
 # 当前交接（2026-09-23）
 
+## 最新：混元 3D 多视图带纹理服务已就绪
+
+2026-09-23 核对时，`D:\tool\hunyuan3d\Hunyuan3D2_WinPortable\launcher_config.json` 已选择 `--mv` 并启用纹理，8080 端口的服务进程也以 `--mv --turbo --profile 4` 运行且加载贴图模型。`/config` 返回 HTTP 200，MultiView Prompt 与 Front/Back/Left/Right 输入可见，`/generation_all` 可用。现有 `D:\tool\hunyuan3d\multiview_textured_example.glb` 为有效 GLB，元数据注明 Hunyuan3D-2mv Turbo，含网格、材质和嵌入纹理。多视图入口是 `D:\tool\hunyuan3d\启动多视图.bat`；核对时服务已运行，因此本轮没有重复重启或生成。`Tools/BlenderAutomation/HUNYUAN3D_LOCAL.md` 和项目 skill 已更新实际入口。工作记录：`WorkLogs/2026-09-23-10-hunyuan-mv-ready.md`。
+
 ## 最新：图片到混元 3D、Blender、Unity 的项目 skill
 
-已建立仓库级 `.agents/skills/yuanqi-hunyuan3d-asset/SKILL.md`，并在 `AGENTS.md` 约定静态特效实体与地形模块需要 AI 初稿时读取。用户提醒整合包支持多角度图片，已核对启动器确有 `--mv` 与 Front/Back/Left/Right 输入；流程现为生成同一物体的一致多视图、在 MV 模式生成带纹理 GLB、Blender 修复与优化、导出 FBX/贴图并在 Unity 验收。当前配置和服务仍是 `--mini`，本轮未切换或下载 MV 权重；本机 MV 贴图阶段使用 Front 图，需检查背面贴图。此次只编写流程，没有调用图像生成、混元生成、Blender 或 Unity 产出新资产。工作记录：`WorkLogs/2026-09-23-09-hunyuan-asset-skill.md`。下一次有具体资产需求时按 skill 执行并记录实际参数与结果。
+已建立仓库级 `.agents/skills/yuanqi-hunyuan3d-asset/SKILL.md`，并在 `AGENTS.md` 约定静态特效实体与地形模块需要 AI 初稿时读取。用户提醒整合包支持多角度图片，已核对启动器确有 `--mv` 与 Front/Back/Left/Right 输入；流程为生成同一物体的一致多视图、在 MV 模式生成带纹理 GLB、Blender 修复与优化、导出 FBX/贴图并在 Unity 验收。编写 skill 时配置与服务还是 `--mini`；之后已切到 MV，见上方最新记录。本机 MV 贴图阶段使用 Front 图，需检查背面贴图。该轮只编写流程，没有调用图像生成、混元生成、Blender 或 Unity 产出新资产。工作记录：`WorkLogs/2026-09-23-09-hunyuan-asset-skill.md`。
 
 ## 最新：本机混元 3D 模型与纹理生成入口
 
