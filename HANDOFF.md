@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：Unity 批处理验证默认领号排队
+
+`AGENTS.md` 现要求对 `Unity/` 运行 Editor 批处理测试、配置或构建时，先经个人 skill `unity-test-queue` 领号；`RUNBOOK.md` 的 `test`、`all` 命令已改为排队入口，`configure`、`build` 同样替换模式参数使用。即使工程暂时无锁也要入队；手动打开的 Editor 由 `Unity/Temp/UnityLockfile` 阻塞队首。运行者异常退出后的号码恢复须先核实验证子进程和 Unity Editor 都已结束。
+
+本轮是文档接入，没有运行真实 Unity 测试或构建。已用指南所列捆绑 Python 和 PowerShell 调用分别领取 `#1`、`#2`，执行无 Unity 的 `print(123)` 和 `validate.py --help` 后正常释放；队列状态为空，`rtk git diff --check` 通过。个人 skill 位于 `C:/Users/jacky/.codex/skills/unity-test-queue/`，不在本仓库提交中；其他正在运行且直接启动的任务不会自动领号。工作记录：`WorkLogs/2026-09-23-06-unity-test-queue-default.md`。下一次实际验证从 `RUNBOOK.md` 的排队命令开始。
+
 ## 最新：手枪锁定后瞄准目标头部
 
 手枪锁定人物后，`CombatantPresentation.HeadAimPoint` 取目标可见头部网格的中心；`BattleOrbitView` 的锁定准星、主角双手持枪姿态与 `BattlePresentationPlayer` 的弹丸演出使用同一目标点。枪口仍从实际 `MuzzleAnchor` 发射；非枪招式的锁定镜头仍沿用原来的躯干目标点，战斗伤害与命中结算未改。

@@ -6,6 +6,8 @@
 
 新 Agent 随后读 `RUNBOOK.md`，直接取得唯一 Unity 工程入口、当前环境的验证与构建命令、Windows Player 路径、结果位置和常见启动限制；更细的验收步骤再查 `Tools/Validation/README.md`。
 
+对 `Unity/` 运行 Unity Editor 批处理测试、配置或构建时，默认先使用个人 skill `unity-test-queue` 的 `queue.py run --project Unity -- <原命令>` 领号；`Tools/Validation/validate.py` 的 `test`、`configure`、`build`、`all` 都遵守此规则。即使当前没有 `UnityLockfile` 也先入队，确保并发任务按号执行。完整命令、查号和异常恢复见 `RUNBOOK.md`。
+
 普通任务直接从本文件、`RUNBOOK.md`、交接和相关设计/参考文档确认约束；不需要运行 RuleResolver、组合 Tag 或输出 Effective Rules。`Rules/` 中非音频条目保留为历史参考。音效制作例外：`Tools/AudioPipeline/audio_pipeline.py` 仍读取 `Rules/Audio/` 和配方引用的 Tag，经 RuleResolver 生成声音参数与来源记录；修改这些输入时按 `Tools/AudioPipeline/README.md` 验证。
 
 旧版出现过的技能、角色、事件、数值和剧情，先查 `Reference/OLD_PROJECT.md` 指向的旧源码及资源，再决定 PORT、ADAPT、REPLACE、REFERENCE、REMOVE 或 UNKNOWN。3D 化默认先改变表现，不擅自改动已确认的核心玩法和战斗规则。推断与未确认内容分别标记 `[INFERRED]`、`[UNKNOWN]`，不得冒充事实。
