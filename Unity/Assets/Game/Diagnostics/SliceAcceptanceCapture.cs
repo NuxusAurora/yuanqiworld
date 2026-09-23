@@ -73,6 +73,7 @@ namespace YuanQi3D.Diagnostics
                 lightBattle.View.enabled = false;
                 lightBattle.Menu.OpenCategory(BattleCardCategory.Element);
                 lightBattle.Menu.ChooseSlot(1);
+                if (lightBattle.Menu.Selection == null) lightBattle.Menu.ChooseSlot(1);
                 if (actor.GetComponentInChildren<LightSkillVfx>() == null)
                     throw new InvalidOperationException("Selecting Light did not illuminate both hands.");
                 foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))

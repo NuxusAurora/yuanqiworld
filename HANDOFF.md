@@ -4,7 +4,7 @@
 
 选中元素卡“光明”时，施法者双手出现低强度白色光点和局部柔光；退出选择即清理。结算时双手沿胸前圆轨迹运动，随后手背相贴、一上一下；约 1.05 秒后，圣光从腰部以三层白色与淡蓝边缘水波向外扩散至 26 米半径，越过当前 30 米战斗地面后渐隐。效果支持玩家与使用简化单段手臂骨骼的敌方模型，也支持三人以上席位的实际施法者；旧版光明/黑暗释放音效仍在结算开始时触发，未改技能数值和判定。源码见 `Unity/Assets/Game/Battle/LightSkillVfx.cs`、`CombatantPresentation.cs` 与 `BattlePresentationPlayer.cs`。
 
-排队验证：`Generated/Validation/20260923T111006184665Z/` 中 EditMode 155/155、PlayMode 77/77；收拢手势调整后聚焦 PlayMode 2/2，见 `Generated/Validation/light-focused-20260923.xml`。最终 Windows Player 构建通过，见 `Generated/Validation/20260923T111954164958Z/`。可见 Player 的 `-lightReview` 验收退出码 0、`LIGHT_VFX_PASS`，截图见 `Generated/Acceptance/light-vfx-20260923-05/`；已检查双手、圆轨迹、同心水波和消散画面。自动截图与骨骼距离检查不能代替真人在实际对战镜头中的审美与手感确认。工作记录：`WorkLogs/2026-09-23-13-light-vfx.md`。仓库中原有地形、桥梁、Animator Controller 和 Build Settings 工作树改动不属于本任务。
+排队验证：`Generated/Validation/20260923T111006184665Z/` 中 EditMode 155/155、PlayMode 77/77；最终聚焦 PlayMode 2/2，见 `Generated/Validation/light-menu-compat.xml`，用实际烘焙的手套网格中心核对接触与高低，并覆盖新的“初级元素”目录入口。Windows Player 构建通过，见 `Generated/Validation/20260923T113543805017Z/`。可见 Player 的 `-lightReview` 验收退出码 0、`LIGHT_VFX_PASS`，截图见 `Generated/Acceptance/light-vfx-20260923-06/`；已检查双手、圆轨迹、同心水波和消散画面。自动截图与手套接触检查不能代替真人在实际对战镜头中的审美与手感确认。工作记录：`WorkLogs/2026-09-23-13-light-vfx.md`。仓库中原有地形、桥梁、Animator Controller 和 Build Settings 工作树改动不属于本任务。
 
 ## 最新：继承光明与黑暗结算音效
 

@@ -20,6 +20,7 @@ namespace YuanQi3D.Tests
             var player = GameObject.Find("PlayerCombatant").transform;
             battle.Menu.OpenCategory(BattleCardCategory.Element);
             battle.Menu.ChooseSlot(1);
+            if (battle.Menu.Selection == null) battle.Menu.ChooseSlot(1);
             var effect = player.GetComponentInChildren<LightSkillVfx>();
             Assert.That(effect, Is.Not.Null);
             Assert.That(effect.IsCasting, Is.False);
@@ -47,6 +48,7 @@ namespace YuanQi3D.Tests
             battle.CurrentBattle.Advance();
             battle.Menu.OpenCategory(BattleCardCategory.Element);
             battle.Menu.ChooseSlot(1);
+            if (battle.Menu.Selection == null) battle.Menu.ChooseSlot(1);
             var preview = player.GetComponentInChildren<LightSkillVfx>();
             Assert.That(preview, Is.Not.Null);
             battle.CurrentBattle.Confirm(2, "Energy", 0);
@@ -61,10 +63,11 @@ namespace YuanQi3D.Tests
             Assert.That(Vector3.Distance(first, hand.position), Is.GreaterThan(.08f),
                 "The casting hand should travel around the drawn circle.");
             yield return new WaitForSeconds(.39f);
-            var leftHand = Find(player, "Hand.L");
-            Assert.That(Vector3.Distance(leftHand.position, hand.position), Is.LessThan(.19f),
-                "The backs of the hands should converge at the end of the circle.");
-            Assert.That(Mathf.Abs(leftHand.position.y - hand.position.y), Is.GreaterThan(.045f),
+            Vector3 leftCenter = BakedCenter(Find(player, "Z02_Glove_L").GetComponent<SkinnedMeshRenderer>());
+            Vector3 rightCenter = BakedCenter(Find(player, "Z02_Glove_R").GetComponent<SkinnedMeshRenderer>());
+            Assert.That(Vector3.Distance(leftCenter, rightCenter), Is.LessThan(.18f),
+                "The rendered gloves should meet at the end of the circle.");
+            Assert.That(Mathf.Abs(leftCenter.y - rightCenter.y), Is.GreaterThan(.045f),
                 "One casting hand should finish above the other.");
             yield return new WaitForSeconds(.19f);
             Assert.That(effect.WaveRadius, Is.GreaterThan(1f));
@@ -82,6 +85,15 @@ namespace YuanQi3D.Tests
             foreach (var child in actor.GetComponentsInChildren<Transform>(true))
                 if (child.name == name) return child;
             return null;
+        }
+
+        private static Vector3 BakedCenter(SkinnedMeshRenderer renderer)
+        {
+            var mesh = new Mesh();
+            renderer.BakeMesh(mesh);
+            Vector3 center = renderer.transform.TransformPoint(mesh.bounds.center);
+            Object.Destroy(mesh);
+            return center;
         }
 
         [UnityTearDown]
