@@ -14,10 +14,12 @@ namespace YuanQi3D.Battle
         private readonly List<Vector3> partPositions = new List<Vector3>();
         private readonly Transform[] joints;
         private readonly Quaternion[] rotations;
+        private readonly Quaternion[] drawRotations;
         private readonly Vector3 palmOffset;
         private readonly float rightSign;
 
-        public GunCockPose(Transform actor, Transform weapon)
+        public GunCockPose(Transform actor, Transform weapon, TwoHandGunPose aimPose,
+            Vector3? aimPoint, Quaternion[] drawRotations)
         {
             this.actor = actor;
             rightArm = Find(actor, "Arm.R"); rightForearm = Find(actor, "Forearm.R"); rightHand = Find(actor, "Hand.R");
@@ -27,6 +29,8 @@ namespace YuanQi3D.Battle
             if (slideTransform != null) slide = slideTransform.GetComponent<Renderer>();
             joints = new[] { rightArm, rightForearm, rightHand, leftArm, leftForearm, leftHand };
             rotations = new Quaternion[joints.Length];
+            this.drawRotations = drawRotations;
+            aimPose?.Apply(1f, aimPoint);
             for (int i = 0; i < joints.Length; i++)
                 if (joints[i] != null) rotations[i] = joints[i].localRotation;
             if (rightHand != null && socket != null) palmOffset = rightHand.InverseTransformPoint(socket.position);
@@ -42,9 +46,12 @@ namespace YuanQi3D.Battle
             Reset();
             if (rightForearm == null || leftForearm == null || slide == null) return;
             float reach = Mathf.SmoothStep(0, 1, seconds / .20f);
+            for (int i = 0; i < joints.Length; i++)
+                if (joints[i] != null)
+                    joints[i].localRotation = Quaternion.Slerp(drawRotations[i], rotations[i], reach);
             float release = Mathf.SmoothStep(0, 1, (seconds - .57f) / .25f);
             float weight = reach * (1-release);
-            Vector3 rightTarget = actor.TransformPoint(new Vector3(rightSign*.075f, 1.13f, .17f));
+            Vector3 rightTarget = actor.TransformPoint(new Vector3(rightSign*.075f, 1.42f, .35f));
             Solve(rightArm, rightForearm, rightHand, Vector3.Lerp(rightHand.position, rightTarget, weight),
                 actor.right * rightSign + actor.forward * .2f, rightHand.rotation);
             Vector3 direction = (muzzle.position-grip.position).normalized;
@@ -61,6 +68,18 @@ namespace YuanQi3D.Battle
         {
             for (int i=0; i<joints.Length; i++) if (joints[i] != null) joints[i].localRotation = rotations[i];
             for (int i=0; i<movingParts.Count; i++) if (movingParts[i] != null) movingParts[i].localPosition = partPositions[i];
+        }
+
+        public static Quaternion[] CaptureArmRotations(Transform actor)
+        {
+            string[] names = { "Arm.R", "Forearm.R", "Hand.R", "Arm.L", "Forearm.L", "Hand.L" };
+            var result = new Quaternion[names.Length];
+            for (int i = 0; i < names.Length; i++)
+            {
+                Transform joint = Find(actor, names[i]);
+                result[i] = joint != null ? joint.localRotation : Quaternion.identity;
+            }
+            return result;
         }
 
         internal static void Solve(Transform upper, Transform lower, Transform hand, Vector3 target, Vector3 pole, Quaternion rotation)

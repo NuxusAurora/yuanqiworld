@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：多枪首次选目标的开火错觉与拔枪过渡修复
+
+双枪首次左键分配目标不会锁定行动，也不会生成弹丸或枪口闪光；看似提前开火的原因是选枪后的上膛流程主动切到 `Fire` 动画。现让上膛保持持枪待机状态，从真实拔枪末帧平滑抬手进入上膛，并在上膛末段保持枪口抬起，消除中途落回腰侧再突然瞄准的跳变。单枪至六枪共用此准备流程，战斗判定及开火时机未改。源码见 `Unity/Assets/Game/Battle/CombatantPresentation.cs`、`GunCockPose.cs`，回归测试见 `Unity/Assets/Tests/PlayMode/GunSelectionTests.cs`。
+
+队列 `#78` 完整验证见 `Generated/Validation/20260923T141101073356Z/`：EditMode 155/155、PlayMode 94/94；队列 `#77` Windows Player 构建成功，见 `Generated/Validation/20260923T140929058716Z/`。可见 Player `-gunSelectionReview` 在 `Generated/Acceptance/multigun-draw-20260923-03/` 退出 0，结果 `PASS`；已检查拔枪末段、连续上膛和持枪待机截图。PlayMode 用控制器的目标分配入口覆盖双枪首击，尚未由真人在主程序中复查鼠标手感。工作记录：`WorkLogs/2026-09-23-20-multigun-selection-draw.md`。地形、角色控制器及 Build Settings 的既有工作树改动未纳入本次提交。
+
 ## 最新：陷阱双掌撕裂与黑暗、单枪反杀特效
 
 选中“陷阱”时人物胸前出现小型黑色空间裂纹及微弱波动，退出选择立即清理。结算时双掌保持水平、一上一下，手指末端弯曲并缓缓拉开，人物前方展开约人物等高的大型黑暗裂口及外围黑色波动。旧规则判定 `CounterKill` 且防守方使用陷阱时，黑暗射线先到裂口，再沿明显折返路径射向施法者；单枪子弹先到裂口，再生成返程弹丸飞向枪手。双人与三人练习均接入，旧战斗伤害、合法目标、元气及音效规则未改。源码见 `Unity/Assets/Game/Battle/TrapSkillVfx.cs`、`CombatantPresentation.cs`、`BattlePresentationPlayer.cs`；结算适配器 `SliceBattle.cs` 向表现层传递旧版结果类型。

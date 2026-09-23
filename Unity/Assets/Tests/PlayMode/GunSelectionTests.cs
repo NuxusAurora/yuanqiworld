@@ -338,6 +338,57 @@ namespace YuanQi3D.Tests
             Assert.That(GameObject.Find("SingleGun projectile"), Is.Not.Null);
         }
 
+        [UnityTest]
+        public IEnumerator FirstDoubleGunTargetClickKeepsDrawingWithoutFiring()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            for (int round = 0; round < 2; round++)
+            {
+                battle.CurrentBattle.Confirm(1, "Energy", 0);
+                battle.CurrentBattle.Confirm(2, "Energy", 0);
+                battle.CurrentBattle.Advance();
+            }
+            Select(battle, "DoubleGun");
+            var animator = GameObject.Find("PlayerCombatant").GetComponentInChildren<Animator>();
+            yield return new WaitForSeconds(.42f);
+            battle.SelectTarget(2);
+            yield return new WaitForSeconds(.18f);
+
+            Assert.That(battle.CurrentBattle.Phase, Is.EqualTo(SlicePhase.PlayerInput));
+            Assert.That(battle.CurrentBattle.Classic.State.Actions.Count, Is.Zero);
+            Assert.That(battle.IsPresenting, Is.False);
+            Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("GunDraw"), Is.True,
+                "The first target allocation must not interrupt the draw animation.");
+            Assert.That(GameObject.Find("SingleGun projectile"), Is.Null);
+            Assert.That(GameObject.Find("SingleGun muzzle flash"), Is.Null);
+
+            var handling = GameObject.Find("PlayerCombatant").GetComponent<CombatantPresentation>();
+            Vector3 previousMuzzle = handling.MuzzleWorldPosition;
+            float largestStep = 0f;
+            float until = Time.time + .55f;
+            while (Time.time < until)
+            {
+                yield return null;
+                Vector3 muzzle = handling.MuzzleWorldPosition;
+                largestStep = Mathf.Max(largestStep, Vector3.Distance(previousMuzzle, muzzle));
+                previousMuzzle = muzzle;
+            }
+            Assert.That(largestStep, Is.LessThan(.30f),
+                "Drawing into cocking must move the gun continuously, without a one-frame pose jump.");
+            Assert.That(handling.IsCocking, Is.True);
+            Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"), Is.True,
+                "Cocking before confirmation must use the armed idle pose, not the firing pose.");
+            Assert.That(GameObject.Find("SingleGun projectile"), Is.Null);
+            Assert.That(GameObject.Find("SingleGun muzzle flash"), Is.Null);
+
+            yield return new WaitForSeconds(.45f);
+            Assert.That(handling.IsCocking, Is.True);
+            Assert.That(handling.MuzzleWorldPosition.y - handling.transform.position.y, Is.GreaterThan(1.2f),
+                "The gun must stay raised through the end of cocking instead of dropping to the waist.");
+        }
+
         [UnityTearDown]
         public IEnumerator Cleanup()
         {

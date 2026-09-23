@@ -416,10 +416,12 @@ namespace YuanQi3D.Battle
         {
             if (defeated || mountedWeapon == null) return;
             animationToken++;
-            PlayState("Fire", 0f);
+            Quaternion[] drawRotations = GunCockPose.CaptureArmRotations(transform);
+            // Keep preparation visually distinct from an actual shot.
+            PlayState("Idle", 0f);
             animator.Update(0f);
             PauseHandlingAnimation();
-            cockPose = new GunCockPose(transform, mountedWeapon);
+            cockPose = new GunCockPose(transform, mountedWeapon, twoHandPose, gunAimPoint, drawRotations);
             IsCocking = true;
             StartCoroutine(CockGun(onCock, animationToken));
         }
@@ -435,7 +437,7 @@ namespace YuanQi3D.Battle
             }
             EndHandling();
             SetWeaponBlend(1f);
-            PlayState("Fire", .75f);
+            PlayState("Idle", 0f);
         }
 
         private void LateUpdate()
