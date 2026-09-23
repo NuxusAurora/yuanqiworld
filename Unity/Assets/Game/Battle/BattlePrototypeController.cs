@@ -90,6 +90,7 @@ namespace YuanQi3D.Battle
                 playerActor.StopLightningPreview();
                 playerActor.StopThunderboltPreview();
                 playerActor.StopTrapPreview();
+                playerActor.StopIcePreview();
                 return;
             }
             if (!CanSelect) return;
@@ -105,6 +106,7 @@ namespace YuanQi3D.Battle
             playerActor.StopLightningPreview();
             playerActor.StopThunderboltPreview();
             playerActor.StopTrapPreview();
+            playerActor.StopIcePreview();
             if (battle.GetSkill(card.id).IsGun && battle.Phase != SlicePhase.SecondaryChoice && !newMoonChoice)
                 presentation.PrepareGunSelection();
             else presentation.CancelGunSelection();
@@ -113,6 +115,7 @@ namespace YuanQi3D.Battle
             if (card.id == SkillId.Lightning.ToString()) playerActor.PreviewLightning();
             if (card.id == SkillId.Thunderbolt.ToString()) playerActor.PreviewThunderbolt();
             if (card.id == SkillId.Trap.ToString()) playerActor.PreviewTrap();
+            if (card.id == SkillId.Ice.ToString()) playerActor.PreviewIce();
             Refresh($"玩家{activeSeat} 已选 {card.title} · " + (selectedTarget == 0 ? "目标：对空" : "转头瞄准对手，点击锁定目标"));
         }
         private bool CanShowSkill(BattleSkillCard card)
@@ -218,6 +221,7 @@ namespace YuanQi3D.Battle
         {
             if (DuelModeSession.Active) return;
             if (!CanSelect || battle.Round != 1 || battle.Classic.State.Actions.Count > 0 || activeSeat != 1) return;
+            playerActor.StopIcePreview();
             orbit.SetParticipantCount(orbit.ParticipantCount == 6 ? 2 : orbit.ParticipantCount + 1);
             battle.SetParticipantCount(orbit.ParticipantCount);
             selectedTarget = -1;
@@ -388,6 +392,7 @@ namespace YuanQi3D.Battle
         {
             if (returning || IsPresenting || battle == null || battle.Phase != SlicePhase.ShowingResult) return;
             battle.Advance();
+            presentation?.SyncFrozen(battle);
             newMoonChoice = false;
             orbit.SetTargetLocked(false);
             playerActor.SetGunAimPoint(null);

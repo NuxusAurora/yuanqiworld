@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：寒冰双手推出冰晶与规则绑定霜层
+
+选中“寒冰”时，指尖出现淡青霜纹及少量细光点；结算时双手向胸前收拢再前推，三片薄冰晶带短尾迹沿目标路径飞行。对空时冰晶只飞至施法者前方并散去；格挡时在目标身前约 0.7 米淡出；反弹时冰晶折返。只有旧版规则实际留下 `Frozen` 状态时，目标或被反弹的施法者才在前臂与脚边保留轻薄霜纹；状态结束、取消、离开场景或席位移除时清理。战斗规则、音效资产与原有音效选择保持不变。源码见 `Unity/Assets/Game/Battle/IceSkillVfx.cs`、`FrozenFrostVfx.cs`、`CombatantPresentation.cs`、`BattlePresentationPlayer.cs` 和 `BattlePrototypeController.cs`。
+
+Unity 队列 `#99` 完整测试见 `Generated/Validation/20260923T151829830909Z/`：EditMode 157/157、PlayMode 106/106，含寒冰选中取消、定向状态与解冻、格挡、反弹、对空及席位回收。队列 `#100` Windows Player 构建成功，见 `Generated/Validation/20260923T152238090560Z/`。可见 Player `-iceReview` 在 `Generated/Acceptance/ice-vfx-20260923-03/` 退出 0，结果 `ICE_VFX_PASS`；已逐阶段查看最终冰晶、霜层、反弹、格挡和对空截图。真人操作节奏仍可在第五局选寒冰复查。工作记录：`WorkLogs/2026-09-23-25-ice-vfx.md`。地形、角色动画与 Build Settings 的其他工作树改动不属于本次提交。
+
 ## 最新：霹雳双手分叉电弧与定向锯齿电脉冲
 
 第五局可选“霹雳”时，双手之间显示低亮度蓝紫分叉短弧，施法者腰胸周围保留两条细薄护弧；结算时脉冲从双手中点出发，沿明确起终点的锯齿路径抵达指定人物，在命中或格挡时显示短暂环形放电。命中才触发既有受击/倒地动作，格挡不触发受击；对空只蓄电后消散。双人与多人统一结算、取消清理均已接入；旧规则、数值与音效事件时点未改。实现见 `Unity/Assets/Game/Battle/ThunderboltSkillVfx.cs`、`CombatantPresentation.cs`、`BattlePresentationPlayer.cs`，测试见 `Unity/Assets/Tests/PlayMode/ThunderboltSkillVfxTests.cs`。

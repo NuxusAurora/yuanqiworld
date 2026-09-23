@@ -22,6 +22,7 @@ namespace YuanQi3D.Battle
         private Coroutine resolution;
         private readonly List<Coroutine> actionCoroutines = new List<Coroutine>();
         private readonly List<GameObject> projectiles = new List<GameObject>();
+        private bool[] frozenActors;
         public bool IsPreparingGun { get; private set; }
         public bool IsGunReady { get; private set; }
         public bool GunAimActive => IsGunReady && player != null && player.IsGunDrawn && !player.IsCocking && !player.IsHolstering;
@@ -99,6 +100,7 @@ namespace YuanQi3D.Battle
             var results = new SliceResolution[battle.LastResults.Count];
             var defeated = new bool[results.Length];
             var defeatedActors = new bool[battle.ParticipantCount + 1];
+            frozenActors = CaptureFrozen(battle);
             bool playerCastsElement = false;
             for (int id = 1; id <= battle.ParticipantCount; id++)
                 defeatedActors[id] = battle.Health(id) == 0;
@@ -125,6 +127,7 @@ namespace YuanQi3D.Battle
             IsPlaying = true;
             var results = new SliceResolution[battle.LastResults.Count];
             var defeatedActors = new bool[battle.ParticipantCount + 1];
+            frozenActors = CaptureFrozen(battle);
             for (int id = 1; id <= battle.ParticipantCount; id++)
                 defeatedActors[id] = battle.Health(id) == 0;
             for (int i = 0; i < results.Length; i++) results[i] = battle.LastResults[i];
@@ -145,6 +148,7 @@ namespace YuanQi3D.Battle
                     () => remaining--)));
             yield return new WaitUntil(() => remaining == 0);
             actionCoroutines.Clear();
+            ApplyFrozenSnapshot();
             while (Time.time < resolutionAudioEndsAt)
                 yield return null;
             IsPlaying = false;
@@ -157,7 +161,7 @@ namespace YuanQi3D.Battle
 
         public static bool HasFeaturedElementPresentation(SkillId skill) =>
             HasInheritedResolutionAudio(skill) || skill == SkillId.Lightning ||
-            skill == SkillId.Thunderbolt || skill == SkillId.Trap;
+            skill == SkillId.Thunderbolt || skill == SkillId.Trap || skill == SkillId.Ice;
 
         private IEnumerator PlaySnapshot(SliceResolution[] results, bool[] defeated,
             bool[] defeatedActors, Action completed)
@@ -182,6 +186,7 @@ namespace YuanQi3D.Battle
             }
             yield return new WaitUntil(() => remaining == 0);
             actionCoroutines.Clear();
+            ApplyFrozenSnapshot();
             // Area and unanimated skills can kill without an explicit impact target.
             // Reuse the established Hit -> Defeat animation for those actors too.
             for (int id = 1; id < defeatedActors.Length; id++)
@@ -224,6 +229,11 @@ namespace YuanQi3D.Battle
                 PlayOptionalSkillAudio(result.SkillId, "release");
                 yield return PlayThunderbolt(result, targetDefeated);
             }
+            else if (result.SkillId == SkillId.Ice)
+            {
+                PlayOptionalSkillAudio(result.SkillId, "release");
+                yield return PlayIce(result, targetDefeated);
+            }
             else if (result.SkillId == SkillId.Trap)
                 yield return PlayTrap(result.CasterId);
             else if (result.SkillId == SkillId.SingleGun && trapCounter)
@@ -260,6 +270,12 @@ namespace YuanQi3D.Battle
             {
                 PlayOptionalSkillAudio(result.SkillId, "release");
                 yield return PlayThunderbolt(result, isDefeated);
+                yield break;
+            }
+            if (result.SkillId == SkillId.Ice)
+            {
+                PlayOptionalSkillAudio(result.SkillId, "release");
+                yield return PlayIce(result, isDefeated);
                 yield break;
             }
             if (result.SkillId == SkillId.DoubleBlade)
@@ -440,6 +456,59 @@ namespace YuanQi3D.Battle
                 ThunderboltSkillVfx.ReleaseDelay - ThunderboltSkillVfx.TravelDuration);
         }
 
+        private IEnumerator PlayIce(SliceResolution result, bool isDefeated)
+        {
+            var origin = Actor(result.CasterId);
+            bool reflected = result.ResolutionType == ResolutionType.Reflected;
+            bool blocked = result.ResolutionType == ResolutionType.Blocked;
+            Vector3 target = result.TargetId == 0
+                ? origin.transform.TransformPoint(new Vector3(0f, 1.2f, 1.5f))
+                : Actor(result.TargetId).transform.TransformPoint(new Vector3(0f, 1.18f, 0f));
+            if (blocked && result.TargetId != 0)
+                target += (origin.transform.position - Actor(result.TargetId).transform.position).normalized * .7f;
+            origin.PlayIceCast(target, result.TargetId != 0, reflected, blocked);
+            yield return new WaitForSeconds(IceSkillVfx.ReleaseDelay + IceSkillVfx.FlightDuration);
+            if (result.TargetId != 0 && !reflected)
+            {
+                if (result.Outcome == SliceOutcome.Hit)
+                {
+                    PlayOptionalSkillAudio(result.SkillId, "impact");
+                    Actor(result.TargetId).PlayHit(isDefeated);
+                }
+                if (frozenActors != null && frozenActors[result.TargetId])
+                    Actor(result.TargetId).SetFrozenFrost(true);
+            }
+            if (reflected)
+            {
+                yield return new WaitForSeconds(IceSkillVfx.ReturnDuration);
+                if (frozenActors != null && frozenActors[result.CasterId])
+                    origin.SetFrozenFrost(true);
+            }
+            yield return new WaitForSeconds(Mathf.Max(0f, IceSkillVfx.Duration -
+                IceSkillVfx.ReleaseDelay - IceSkillVfx.FlightDuration -
+                (reflected ? IceSkillVfx.ReturnDuration : 0f)));
+        }
+
+        private static bool[] CaptureFrozen(SliceBattle battle)
+        {
+            var frozen = new bool[battle.ParticipantCount + 1];
+            for (int id = 1; id <= battle.ParticipantCount; id++) frozen[id] = battle.IsFrozen(id);
+            return frozen;
+        }
+
+        private void ApplyFrozenSnapshot()
+        {
+            if (frozenActors == null) return;
+            for (int id = 1; id < frozenActors.Length; id++)
+                Actor(id)?.SetFrozenFrost(frozenActors[id]);
+        }
+
+        public void SyncFrozen(SliceBattle battle)
+        {
+            frozenActors = CaptureFrozen(battle);
+            ApplyFrozenSnapshot();
+        }
+
         private void PlayOptionalSkillAudio(SkillId skill, string eventName, string fallbackId = null)
         {
             var clip = generatedAudio.Resolve(skill.ToString(), eventName, fallbackId);
@@ -468,13 +537,19 @@ namespace YuanQi3D.Battle
             if (actors != null)
             {
                 foreach (var actor in actors)
-                    if (actor != null) actor.GetComponent<CombatantPresentation>()?.CancelEffects();
+                    if (actor != null)
+                    {
+                        var combatant = actor.GetComponent<CombatantPresentation>();
+                        combatant?.CancelEffects();
+                        combatant?.SetFrozenFrost(false);
+                    }
             }
             else
             {
-                if (player != null) player.CancelEffects();
-                if (enemy != null) enemy.CancelEffects();
+                if (player != null) { player.CancelEffects(); player.SetFrozenFrost(false); }
+                if (enemy != null) { enemy.CancelEffects(); enemy.SetFrozenFrost(false); }
             }
+            frozenActors = null;
         }
 
         private void OnDisable() => Cancel();

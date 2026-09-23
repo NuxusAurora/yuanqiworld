@@ -36,6 +36,8 @@ namespace YuanQi3D.Battle
         private LightningSkillVfx lightningVfx;
         private ThunderboltSkillVfx thunderboltVfx;
         private TrapSkillVfx trapVfx;
+        private IceSkillVfx iceVfx;
+        private FrozenFrostVfx frozenFrost;
         private float supportWeight;
         private float cockTime;
         private float handlingAnimatorSpeed = 1f;
@@ -51,6 +53,7 @@ namespace YuanQi3D.Battle
         public Vector3 MuzzleWorldPosition => muzzle != null ? muzzle.position : transform.position + Vector3.up * 1.25f;
         public Vector3 HeadAimPoint => headRenderer != null
             ? headRenderer.bounds.center : transform.position + transform.up * 1.65f;
+        public bool HasFrozenFrost => frozenFrost != null;
         public void SetGunAimPoint(Vector3? point) => gunAimPoint = point;
         public void ConfigureEffects(Material material) => muzzleMaterial = material;
         public void ConfigureWeapon(GameObject prefab)
@@ -377,6 +380,43 @@ namespace YuanQi3D.Battle
             thunderboltVfx.BeginCast(target, hasTarget, outcome);
         }
 
+        public void PreviewIce()
+        {
+            if (defeated || iceVfx != null) return;
+            iceVfx = IceSkillVfx.Spawn(transform, muzzleMaterial);
+            effects.RemoveAll(item => item == null);
+            effects.Add(iceVfx.gameObject);
+        }
+
+        public void StopIcePreview()
+        {
+            if (iceVfx == null || iceVfx.IsCasting) return;
+            effects.Remove(iceVfx.gameObject);
+            Destroy(iceVfx.gameObject);
+            iceVfx = null;
+        }
+
+        public void PlayIceCast(Vector3 target, bool hasTarget, bool reflected, bool blocked)
+        {
+            if (defeated) return;
+            PreviewIce();
+            PlayTemporaryState("Charge", IceSkillVfx.Duration);
+            iceVfx.BeginCast(target, hasTarget, reflected, blocked);
+        }
+
+        public void SetFrozenFrost(bool frozen)
+        {
+            if (frozen)
+            {
+                if (frozenFrost == null) frozenFrost = FrozenFrostVfx.Spawn(transform, muzzleMaterial);
+            }
+            else if (frozenFrost != null)
+            {
+                Destroy(frozenFrost.gameObject);
+                frozenFrost = null;
+            }
+        }
+
         public TrapSkillVfx TrapVfx => trapVfx;
 
         public void PreviewTrap()
@@ -481,6 +521,8 @@ namespace YuanQi3D.Battle
             if (lightningVfx != null) lightningVfx.ApplyPose();
             if (thunderboltVfx != null) thunderboltVfx.ApplyPose();
             if (trapVfx != null) trapVfx.ApplyPose();
+            if (iceVfx != null) iceVfx.ApplyPose();
+            if (frozenFrost != null) frozenFrost.ApplyPose();
         }
 
         private void PauseHandlingAnimation()
@@ -811,6 +853,7 @@ namespace YuanQi3D.Battle
             lightningVfx = null;
             thunderboltVfx = null;
             trapVfx = null;
+            iceVfx = null;
             if (!defeated && ownedMaterials != null)
             {
                 RestoreBaseColors();

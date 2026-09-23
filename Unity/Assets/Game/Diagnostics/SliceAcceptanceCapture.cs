@@ -419,6 +419,123 @@ namespace YuanQi3D.Diagnostics
                 Application.Quit(0);
                 yield break;
             }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-iceReview") >= 0)
+            {
+                WorldBattleSession.StartNewGame();
+                yield return SceneManager.LoadSceneAsync("BattlePrototype");
+                yield return null;
+                var iceBattle = FindFirstObjectByType<BattlePrototypeController>();
+                var caster = GameObject.Find("PlayerCombatant").transform;
+                var target = GameObject.Find("EnemyCombatant").GetComponent<CombatantPresentation>();
+                iceBattle.View.ReleaseMouseControl();
+                iceBattle.View.enabled = false;
+                for (int round = 1; round < 5; round++)
+                {
+                    iceBattle.CurrentBattle.Confirm(1, "Energy", 0);
+                    iceBattle.CurrentBattle.Confirm(2, "Energy", 0);
+                    iceBattle.CurrentBattle.Advance();
+                }
+                iceBattle.Menu.OpenCategory(BattleCardCategory.Element);
+                iceBattle.Menu.Cards.Single(card => card.Key == "collection-AdvancedElement").Activate();
+                iceBattle.Menu.Cards.Single(card => card.Key == "Ice").Activate();
+                foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) canvas.enabled = false;
+                var camera = Camera.main;
+                camera.fieldOfView = 43f;
+                camera.transform.position = caster.TransformPoint(new Vector3(1.45f, 1.5f, 2.5f));
+                camera.transform.LookAt(caster.TransformPoint(new Vector3(0f, 1.15f, .2f)));
+                yield return Capture("ice-selected-fingertips");
+                iceBattle.CurrentBattle.Confirm(2, "Energy", 0);
+                if (!iceBattle.ConfirmAction("Ice", 2))
+                    throw new InvalidOperationException("Ice did not confirm against Energy.");
+                yield return new WaitForSecondsRealtime(.37f);
+                yield return Capture("ice-hands-gather");
+                camera.fieldOfView = 55f;
+                Vector3 middle = Vector3.Lerp(caster.position, target.transform.position, .5f) + Vector3.up * 1.2f;
+                Vector3 lateral = Vector3.Cross((target.transform.position - caster.position).normalized, Vector3.up).normalized;
+                camera.transform.position = middle + lateral * 7f + Vector3.up * 2.1f;
+                camera.transform.LookAt(middle);
+                yield return new WaitForSecondsRealtime(.48f);
+                yield return Capture("ice-blades-flight");
+                yield return new WaitForSecondsRealtime(.4f);
+                if (!target.HasFrozenFrost || !iceBattle.CurrentBattle.IsFrozen(2))
+                    throw new InvalidOperationException("Ice shards arrived without rule-backed target frost.");
+                yield return Capture("ice-target-frost");
+                float iceDeadline = Time.realtimeSinceStartup + 7f;
+                while (iceBattle.CurrentBattle.Round < 6 && Time.realtimeSinceStartup < iceDeadline) yield return null;
+                if (iceBattle.CurrentBattle.Round != 6 || !target.HasFrozenFrost)
+                    throw new InvalidOperationException("Ice frost did not persist through the frozen round.");
+                iceBattle.ConfirmAction("Energy", 0);
+                while (iceBattle.CurrentBattle.Round < 7 && Time.realtimeSinceStartup < iceDeadline) yield return null;
+                if (iceBattle.CurrentBattle.Round != 7 || target.HasFrozenFrost)
+                    throw new InvalidOperationException("Ice frost did not clear when the status ended.");
+                yield return Capture("ice-frost-cleared");
+
+                WorldBattleSession.StartNewGame();
+                yield return SceneManager.LoadSceneAsync("BattlePrototype");
+                yield return null;
+                iceBattle = FindFirstObjectByType<BattlePrototypeController>();
+                caster = GameObject.Find("PlayerCombatant").transform;
+                target = GameObject.Find("EnemyCombatant").GetComponent<CombatantPresentation>();
+                iceBattle.View.ReleaseMouseControl(); iceBattle.View.enabled = false;
+                for (int round = 1; round < 5; round++)
+                { iceBattle.CurrentBattle.Confirm(1, "Energy", 0); iceBattle.CurrentBattle.Confirm(2, "Energy", 0); iceBattle.CurrentBattle.Advance(); }
+                foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) canvas.enabled = false;
+                camera = Camera.main;
+                middle = Vector3.Lerp(caster.position, target.transform.position, .5f) + Vector3.up * 1.2f;
+                lateral = Vector3.Cross((target.transform.position - caster.position).normalized, Vector3.up).normalized;
+                camera.fieldOfView = 55f; camera.transform.position = middle + lateral * 7f + Vector3.up * 2.1f; camera.transform.LookAt(middle);
+                iceBattle.CurrentBattle.Confirm(2, "Dark", 1);
+                if (!iceBattle.ConfirmAction("Ice", 2)) throw new InvalidOperationException("Reflected Ice did not confirm.");
+                yield return new WaitForSecondsRealtime(1.36f);
+                yield return Capture("ice-reflected-blades");
+                yield return new WaitForSecondsRealtime(.25f);
+                if (!caster.GetComponent<CombatantPresentation>().HasFrozenFrost || target.HasFrozenFrost)
+                    throw new InvalidOperationException("Reflected Ice frost appeared on the wrong person.");
+                yield return Capture("ice-reflected-to-caster");
+
+                WorldBattleSession.StartNewGame();
+                yield return SceneManager.LoadSceneAsync("BattlePrototype");
+                yield return null;
+                iceBattle = FindFirstObjectByType<BattlePrototypeController>();
+                caster = GameObject.Find("PlayerCombatant").transform;
+                target = GameObject.Find("EnemyCombatant").GetComponent<CombatantPresentation>();
+                iceBattle.View.ReleaseMouseControl(); iceBattle.View.enabled = false;
+                for (int round = 1; round < 5; round++)
+                { iceBattle.CurrentBattle.Confirm(1, "Energy", 0); iceBattle.CurrentBattle.Confirm(2, "Energy", 0); iceBattle.CurrentBattle.Advance(); }
+                foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) canvas.enabled = false;
+                camera = Camera.main;
+                middle = Vector3.Lerp(caster.position, target.transform.position, .5f) + Vector3.up * 1.2f;
+                lateral = Vector3.Cross((target.transform.position - caster.position).normalized, Vector3.up).normalized;
+                camera.fieldOfView = 55f; camera.transform.position = middle + lateral * 7f + Vector3.up * 2.1f; camera.transform.LookAt(middle);
+                iceBattle.CurrentBattle.Confirm(2, "Lightning", 1);
+                if (!iceBattle.ConfirmAction("Ice", 2)) throw new InvalidOperationException("Blocked Ice did not confirm.");
+                yield return new WaitForSecondsRealtime(1.25f);
+                if (caster.GetComponent<CombatantPresentation>().HasFrozenFrost || target.HasFrozenFrost)
+                    throw new InvalidOperationException("Blocked Ice left a frozen status visual.");
+                yield return Capture("ice-blocked-no-frost");
+
+                WorldBattleSession.StartNewGame();
+                yield return SceneManager.LoadSceneAsync("BattlePrototype");
+                yield return null;
+                iceBattle = FindFirstObjectByType<BattlePrototypeController>();
+                caster = GameObject.Find("PlayerCombatant").transform;
+                iceBattle.View.ReleaseMouseControl(); iceBattle.View.enabled = false;
+                for (int round = 1; round < 5; round++)
+                { iceBattle.CurrentBattle.Confirm(1, "Energy", 0); iceBattle.CurrentBattle.Confirm(2, "Energy", 0); iceBattle.CurrentBattle.Advance(); }
+                foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) canvas.enabled = false;
+                camera = Camera.main;
+                camera.fieldOfView = 43f; camera.transform.position = caster.TransformPoint(new Vector3(2f, 1.6f, 3.6f));
+                camera.transform.LookAt(caster.TransformPoint(new Vector3(0f, 1.2f, 1f)));
+                iceBattle.CurrentBattle.Confirm(2, "Energy", 0);
+                if (!iceBattle.ConfirmAction("Ice", 0)) throw new InvalidOperationException("Empty-target Ice did not confirm.");
+                yield return new WaitForSecondsRealtime(.88f);
+                yield return Capture("ice-empty-scatter");
+                File.WriteAllText(Path.Combine(directory, "result.txt"),
+                    "ICE_VFX_PASS: preview, gather, blade flight, status frost, thaw, reflection, block, and empty cast rendered.");
+                Debug.Log("YHRS_ICE_VFX_PASS");
+                Application.Quit(0);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-lightningReview") >= 0)
             {
                 WorldBattleSession.StartNewGame();
