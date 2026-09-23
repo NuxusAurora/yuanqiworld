@@ -23,6 +23,14 @@ namespace YuanQi3D.Tests
             playback.AudioPlayed += (name, _) => { if (name == "charge") charges++; };
 
             Assert.That(controller.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.True);
+            var player = GameObject.Find("PlayerCombatant").transform;
+            var enemy = GameObject.Find("EnemyCombatant").transform;
+            var playerVfx = player.Find("Energy charge VFX");
+            var enemyVfx = enemy.Find("Energy charge VFX");
+            Assert.That(playerVfx, Is.Not.Null, "Player energy must create a visible effect on the caster.");
+            Assert.That(enemyVfx, Is.Not.Null, "Opponent energy must create its own effect.");
+            Assert.That(playerVfx.GetComponentsInChildren<ParticleSystem>().Length, Is.GreaterThanOrEqualTo(2));
+            Assert.That(playerVfx.GetComponentInChildren<LineRenderer>(), Is.Not.Null);
             float deadline = Time.realtimeSinceStartup + 5f;
             while (controller.CurrentBattle.Round < 2 && Time.realtimeSinceStartup < deadline)
                 yield return null;
@@ -37,6 +45,11 @@ namespace YuanQi3D.Tests
                         controller.CurrentBattle.LastResults[1].Skill == SliceSkill.Other, Is.True);
             Assert.That(controller.IsPresenting, Is.True, "Round two must retain the player's charge presentation.");
             Assert.That(charges, Is.GreaterThan(before), "Round two must play the player's energy cue.");
+            Assert.That(player.Find("Energy charge VFX"), Is.Not.Null,
+                "The player effect must still appear when the opponent uses an unanimated skill.");
+            playback.Cancel();
+            yield return null;
+            Assert.That(player.Find("Energy charge VFX"), Is.Null, "Cancelling playback must remove the effect.");
         }
 
         [UnityTest]

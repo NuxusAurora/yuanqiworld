@@ -35,6 +35,8 @@ rtk proxy python Tools/Validation/validate.py all
 
 `-drawReview` 增加拔枪六个冻结相位、实际播放连续截图和枪口/命中特效近景。冻结图与连续播放分开命名；连续截图受截屏耗时影响，不是固定帧率录像。特效近景将实际粒子模拟到指定时间后暂停，实战仍由后续战斗流程验证。世界与战斗默认采用右肩越肩构图：距离 3 米、目标高度 1.5 米、向镜头右侧偏移 0.65 米、初始俯角 10°；返回世界保留玩家缩放距离。
 
+`-energyReview` 在第一局实际确认元气时临时使用近景、隐藏 UI，保存 `energy-early.png`、`energy-pulse.png`、`energy-release.png`，随后恢复镜头并继续完整战斗验收。
+
 使用有图形的 Windows Player，传入 `-acceptanceCapture -acceptanceOutput <绝对输出目录>`，可额外传 `-screen-width 1600 -screen-height 900 -screen-fullscreen 0`。独立诊断组件驱动启动页、物理事件触发、元气、单枪、完整受击/倒地和返回世界，保存 PNG、`result.txt` 与 `YHRS_ACCEPTANCE_PASS` 日志。45 秒未完成会退出失败；AI 必须查看截图和 Player 日志再判断画面是否通过。
 
 窗口必须可见且能正常渲染；隐藏窗口可能导致 `CaptureScreenshotAsTexture` 返回空纹理。每次使用新的输出目录并同时检查进程退出码，不能把以前留下的 `result.txt` 当作本轮成功。此驱动针对从 Bootstrap 启动的主 Player，预览构建不在此验收路径内。

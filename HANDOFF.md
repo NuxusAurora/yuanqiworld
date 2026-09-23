@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：元气招式可见特效
+
+`CombatantPresentation.PlayCharge()` 现在随原有元气动作与 `charge` 音效生成角色周身特效：青金色上升光点、胸腹部旋转能量线和短暂亮脉冲。`EnergyChargeVfx` 随施法者定位并在短时结束或取消演出时清理；未改元气收益、结算或 AI。PlayMode 回归用例覆盖双方元气、第二局玩家元气对电脑 `Duang`、取消清理。
+
+最终验证：EditMode `153/153`、PlayMode `71/71`，见 `Generated/Validation/20260923T074428331392Z/`；Windows Player 构建成功，见 `Generated/Validation/20260923T074728470637Z/`。可见 Player 以 `-energyReview` 捕获起手、脉冲、消散三张近景，完整战斗及返回 PASS，见 `Generated/Acceptance/energy-vfx-20260923-06/`；三张图已逐张查看，角色脸部未被能量线遮挡。前一次 `-05` 验收在进入战斗前因虚拟 W 输入未让世界角色移动而超时，Player 日志没有元气特效错误；单独重跑 `-06` 通过。Unity 自动改写的无关 Animator Controller 已恢复；原有地形、桥梁和 Build Settings 改动未纳入本任务。此特效的最终美术风格仍待用户在 Player 中体验确认。工作记录：`WorkLogs/2026-09-23-03-energy-vfx.md`。
+
 ## 最新：第二局元气音效与演出修复
 
 正式人机对战中，若电脑选择 `Duang` 等尚无动画的招式，原先的整轮演出条件会跳过玩家的元气演出及音效；第一局双方出元气时则正常。现在双人结算只要玩家本轮出元气，就继续运行已有的元气演出与音效，不改变伤害、资源或 AI 决策。新增 PlayMode 用例先复现第二局没有 `charge` 音效事件，修复后通过并确认演出启动。

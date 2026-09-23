@@ -263,7 +263,9 @@ namespace YuanQi3D.Battle
         {
             if (defeated)
                 return;
-            PlayTemporaryState("Charge", 0.72f);
+            PlayTemporaryState("Charge", EnergyChargeVfx.Duration);
+            effects.RemoveAll(item => item == null);
+            effects.Add(EnergyChargeVfx.Spawn(transform, muzzleMaterial).gameObject);
         }
 
         public void PlayFire(Vector3 target)

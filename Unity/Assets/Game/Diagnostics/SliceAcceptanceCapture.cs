@@ -226,7 +226,10 @@ namespace YuanQi3D.Diagnostics
                 yield return CaptureDrawReview();
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-gunSelectionReview") >= 0)
                 yield return CaptureGunSelectionReview(battle);
-            battle.ConfirmPlayerAction(SliceSkill.Energy, 0);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-energyReview") >= 0)
+                yield return CaptureEnergyReview(battle);
+            else
+                battle.ConfirmPlayerAction(SliceSkill.Energy, 0);
             yield return new WaitUntil(() => !battle.IsPresenting);
             battle.AdvanceResult();
             // Exercise actual selection UI so the inherited cocking cue is played too.
@@ -290,6 +293,34 @@ namespace YuanQi3D.Diagnostics
                 throw new InvalidOperationException($"Mouse wheel zoom failed: initial={initial}, near={near}, far={far}.");
             InputSystem.RemoveDevice(acceptanceMouse);
             acceptanceMouse = null;
+        }
+
+        private IEnumerator CaptureEnergyReview(BattlePrototypeController battle)
+        {
+            var camera = Camera.main;
+            var actor = GameObject.Find("PlayerCombatant").transform;
+            Vector3 cameraPosition = camera.transform.position;
+            Quaternion cameraRotation = camera.transform.rotation;
+            float fieldOfView = camera.fieldOfView;
+            var canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+            bool orbitEnabled = battle.View.enabled;
+            battle.View.enabled = false;
+            foreach (var canvas in canvases) canvas.gameObject.SetActive(false);
+            camera.fieldOfView = 38f;
+            camera.transform.position = actor.TransformPoint(new Vector3(-1.8f, 1.45f, 2.5f));
+            camera.transform.LookAt(actor.TransformPoint(new Vector3(0f, .95f, 0f)));
+            if (!battle.ConfirmPlayerAction(SliceSkill.Energy, 0))
+                throw new InvalidOperationException("Energy action could not start for visual review.");
+            yield return new WaitForSecondsRealtime(.16f);
+            yield return Capture("energy-early");
+            yield return new WaitForSecondsRealtime(.20f);
+            yield return Capture("energy-pulse");
+            yield return new WaitForSecondsRealtime(.20f);
+            yield return Capture("energy-release");
+            camera.transform.SetPositionAndRotation(cameraPosition, cameraRotation);
+            camera.fieldOfView = fieldOfView;
+            foreach (var canvas in canvases) if (canvas != null) canvas.gameObject.SetActive(true);
+            battle.View.enabled = orbitEnabled;
         }
 
         private IEnumerator CaptureHeadReview(MonoBehaviour controller, Transform actor, string prefix)
