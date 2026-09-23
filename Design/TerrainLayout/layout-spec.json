@@ -1,0 +1,65 @@
+{
+  "schema_version": 1,
+  "reference_size_px": [1672, 941],
+  "north_padding_px": 100,
+  "coordinate_note": "All points use terrain-concept.png pixel coordinates, x right and y down. Negative y is an inferred extension beyond the cropped northern edge.",
+  "north_coast_inferred": [[478, 14], [491, -8], [507, -27], [530, -38], [554, -36], [578, -23], [596, -5], [612, 20], [612, 38], [472, 38]],
+  "roads": [
+    {
+      "id": "main_route",
+      "status": "inferred",
+      "width_px": 12,
+      "points": [[182, 753], [195, 709], [211, 682], [221, 655], [283, 617], [350, 616], [410, 625], [444, 618], [506, 566], [574, 519], [636, 468], [691, 424], [721, 367], [727, 309], [695, 255], [665, 211], [677, 176], [728, 144], [791, 130], [854, 142], [927, 174], [998, 213], [1070, 246], [1130, 267], [1189, 302], [1232, 352], [1254, 411], [1264, 478]]
+    },
+    {
+      "id": "port_access",
+      "status": "inferred",
+      "surface": "terrain_with_port_mesh_bridge",
+      "width_px": 12,
+      "points": [[283, 617], [322, 567], [370, 537], [441, 520]]
+    }
+  ],
+  "ridge_lines": [
+    {"id": "west_coast", "radius_px": 43, "points": [[142, 345], [238, 302], [314, 276]]},
+    {"id": "northwest", "radius_px": 54, "points": [[389, 282], [466, 187], [557, 250]]},
+    {"id": "central", "radius_px": 62, "points": [[700, 452], [780, 382], [861, 341], [925, 285]]},
+    {"id": "southwest", "radius_px": 42, "points": [[616, 668], [695, 732], [782, 790]]},
+    {"id": "south_center", "radius_px": 47, "points": [[822, 697], [908, 641], [971, 712]]},
+    {"id": "city_west", "radius_px": 44, "points": [[1019, 596], [1079, 657], [1117, 750]]},
+    {"id": "northeast", "radius_px": 46, "points": [[931, 65], [1094, 96], [1228, 201]]},
+    {"id": "east_coast", "radius_px": 42, "points": [[1419, 311], [1513, 355], [1573, 447], [1570, 682]]}
+  ],
+  "forest_areas": [
+    [[494, 61], [678, 58], [773, 127], [651, 229], [540, 170]],
+    [[747, 52], [892, 47], [1033, 118], [1095, 229], [974, 191], [839, 162]],
+    [[594, 290], [703, 302], [764, 406], [685, 480], [582, 419]],
+    [[468, 504], [580, 494], [649, 557], [571, 610], [459, 589]],
+    [[1000, 370], [1137, 284], [1197, 354], [1116, 465], [1032, 471]],
+    [[705, 713], [903, 715], [938, 822], [806, 837], [693, 779]]
+  ],
+  "inland_water": [
+    {"id": "north_lake", "type": "ellipse", "center": [1000, 158], "radius": [37, 38], "status": "inferred"},
+    {"id": "central_lake", "type": "ellipse", "center": [809, 546], "radius": [45, 38], "status": "inferred"},
+    {"id": "upper_stream", "type": "line", "width_px": 9, "points": [[689, 262], [756, 253], [813, 215], [870, 228], [904, 260]], "status": "inferred"},
+    {"id": "east_stream", "type": "line", "width_px": 10, "points": [[1085, 273], [1085, 320], [1059, 368], [1017, 418], [1032, 472], [1105, 483], [1162, 478]], "status": "inferred"}
+  ],
+  "buildable_areas": [
+    {"id": "port_gate_pad", "type": "polygon", "points": [[414, 494], [500, 483], [510, 560], [430, 574]], "status": "inferred"},
+    {"id": "ring_city_pad", "type": "ellipse", "center": [1320, 644], "radius": [175, 171], "status": "inferred"}
+  ],
+  "nodes": [
+    {"id": "M01", "name": "southwest_landing", "at": [182, 753], "source_px": [185, 749], "source_color": "red", "kind": "start_candidate", "status": "unknown_gameplay"},
+    {"id": "M02", "name": "port_fork", "at": [283, 617], "source_px": [285, 609], "source_color": "white", "kind": "route", "status": "inferred"},
+    {"id": "M03", "name": "west_port_gate", "at": [441, 520], "source_px": [316, 466], "source_color": "white", "kind": "landmark", "status": "inferred"},
+    {"id": "M04", "name": "west_inland", "at": [506, 566], "source_px": [514, 563], "source_color": "white", "kind": "route", "status": "inferred"},
+    {"id": "M05", "name": "central_pass_foot", "at": [691, 424], "source_px": [671, 393], "source_color": "white", "kind": "route", "status": "inferred"},
+    {"id": "M06", "name": "north_forest_bend", "at": [665, 211], "source_px": [610, 237], "source_color": "white", "kind": "route", "status": "inferred"},
+    {"id": "M07", "name": "north_high_road", "at": [791, 130], "source_px": [691, 153], "source_color": "white", "kind": "route", "status": "inferred"},
+    {"id": "M08", "name": "northeast_road", "at": [1070, 246], "source_px": [899, 190], "source_color": "white", "kind": "route", "status": "inferred"},
+    {"id": "M09", "name": "east_approach", "at": [1189, 302], "source_px": [1049, 281], "source_color": "white", "kind": "route", "status": "inferred"},
+    {"id": "M10", "name": "ring_city_gate", "at": [1264, 478], "source_px": [1139, 454], "source_color": "white", "kind": "landmark", "status": "inferred"},
+    {"id": "L01", "name": "ring_city_center", "at": [1320, 644], "source_px": [1209, 563], "source_color": "white", "kind": "landmark", "status": "inferred"},
+    {"id": "B01", "name": "northwest_cove_candidate", "at": [287, 353], "source_px": [281, 352], "source_color": "red", "kind": "branch_candidate", "status": "unknown_gameplay"},
+    {"id": "B02", "name": "eastern_forest_candidate", "at": [991, 374], "source_px": [989, 373], "source_color": "red", "kind": "branch_candidate", "status": "unknown_gameplay"}
+  ]
+}

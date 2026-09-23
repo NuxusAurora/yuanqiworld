@@ -1,5 +1,9 @@
 # 当前交接（2026-09-22）
 
+## 最新：元初岛概念图转可编辑布局数据
+
+已将用户提供的原始带标记地图和清理后的地形图归档到 `Design/TerrainLayout/`，生成 `Derived/layout-review.png`、`layout-data.json` 和 11 张同尺寸二值蒙版，并保留原图 10 个白点、3 个红点的对应坐标。北侧被画幅裁切的海岸以独立蒙版标记为推断；港口栈桥与天然陆地分离，主路线与栈桥路段分层。`Tools/TerrainLayout/build_layout.py` 可重复生成，`validate_layout.py` 输出 `LAYOUT_PASS: 13 traced markers, 479 coast vertices, 11 binary masks`。已查看编号图与陆地蒙版；这仍是无米制尺度和真实海拔的布局草案，未创建 Unity Terrain、未做 Player 验收。下一步据此制作西南登陆点至西侧港口的 60–100 米地形切片，并修整港湾岸线。工作记录：`WorkLogs/2026-09-22-10-island-layout-data.md`。
+
 ## 最新：人机 AI 决策逻辑重设计（未实施）
 
 用户确认首版 1 对 1、只保留最高难度，并指出固定评分容易让玩家针对出牌。`Design/AI_STRATEGY.md` 记录新方案：回合开始前按公开状态生成双方合法行动，克隆战斗状态，逐对调用现有控制器真实结算并评价下一局面，再计算稳健混合策略，以每场不同种子做策略性随机出牌。首版不接旧版跨局学习表；若实战仍易被针对，再评估公开历史建模。旧 `AiDecisionEngine` 的固定分数、无条件探索和粗粒度学习键的局限已列入设计；`Design/AI_MODE.md` 已同步。仅完成静态设计，门和 AI 运行时尚未改动。下一步实现安全试算及一致性测试，再接入正式人机模式。工作记录：`WorkLogs/2026-09-22-09-ai-strategy-redesign.md`。
