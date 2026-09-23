@@ -88,6 +88,7 @@ namespace YuanQi3D.Battle
                 playerActor.StopLightPreview();
                 playerActor.StopDarkPreview();
                 playerActor.StopLightningPreview();
+                playerActor.StopThunderboltPreview();
                 playerActor.StopTrapPreview();
                 return;
             }
@@ -102,6 +103,7 @@ namespace YuanQi3D.Battle
             playerActor.StopLightPreview();
             playerActor.StopDarkPreview();
             playerActor.StopLightningPreview();
+            playerActor.StopThunderboltPreview();
             playerActor.StopTrapPreview();
             if (battle.GetSkill(card.id).IsGun && battle.Phase != SlicePhase.SecondaryChoice && !newMoonChoice)
                 presentation.PrepareGunSelection();
@@ -109,6 +111,7 @@ namespace YuanQi3D.Battle
             if (card.id == SkillId.Light.ToString()) playerActor.PreviewLight();
             if (card.id == SkillId.Dark.ToString()) playerActor.PreviewDark();
             if (card.id == SkillId.Lightning.ToString()) playerActor.PreviewLightning();
+            if (card.id == SkillId.Thunderbolt.ToString()) playerActor.PreviewThunderbolt();
             if (card.id == SkillId.Trap.ToString()) playerActor.PreviewTrap();
             Refresh($"玩家{activeSeat} 已选 {card.title} · " + (selectedTarget == 0 ? "目标：对空" : "转头瞄准对手，点击锁定目标"));
         }

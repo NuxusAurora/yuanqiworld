@@ -140,7 +140,8 @@ namespace YuanQi3D.Battle
             int remaining = results.Length;
             foreach (var result in results)
                 actionCoroutines.Add(StartCoroutine(PlayActionAndComplete(
-                    PlayInheritedAction(result, IsTrapCounter(result, results), defeatedActors[result.CasterId]),
+                    PlayInheritedAction(result, IsTrapCounter(result, results), defeatedActors[result.CasterId],
+                        result.TargetId != 0 && defeatedActors[result.TargetId]),
                     () => remaining--)));
             yield return new WaitUntil(() => remaining == 0);
             actionCoroutines.Clear();
@@ -155,7 +156,8 @@ namespace YuanQi3D.Battle
             skill == SkillId.Light || skill == SkillId.Dark;
 
         public static bool HasFeaturedElementPresentation(SkillId skill) =>
-            HasInheritedResolutionAudio(skill) || skill == SkillId.Lightning || skill == SkillId.Trap;
+            HasInheritedResolutionAudio(skill) || skill == SkillId.Lightning ||
+            skill == SkillId.Thunderbolt || skill == SkillId.Trap;
 
         private IEnumerator PlaySnapshot(SliceResolution[] results, bool[] defeated,
             bool[] defeatedActors, Action completed)
@@ -205,7 +207,8 @@ namespace YuanQi3D.Battle
             result.ResolutionType == ResolutionType.CounterKill && result.TargetId != 0 &&
             Array.Exists(results, other => other.CasterId == result.TargetId && other.SkillId == SkillId.Trap);
 
-        private IEnumerator PlayInheritedAction(SliceResolution result, bool trapCounter, bool counterVictimDefeated)
+        private IEnumerator PlayInheritedAction(SliceResolution result, bool trapCounter,
+            bool counterVictimDefeated, bool targetDefeated)
         {
             if (result.SkillId == SkillId.Light)
                 yield return PlayLight(result.CasterId);
@@ -215,6 +218,11 @@ namespace YuanQi3D.Battle
             {
                 PlayOptionalSkillAudio(result.SkillId, "release");
                 yield return PlayLightning(result, false);
+            }
+            else if (result.SkillId == SkillId.Thunderbolt)
+            {
+                PlayOptionalSkillAudio(result.SkillId, "release");
+                yield return PlayThunderbolt(result, targetDefeated);
             }
             else if (result.SkillId == SkillId.Trap)
                 yield return PlayTrap(result.CasterId);
@@ -246,6 +254,12 @@ namespace YuanQi3D.Battle
             {
                 PlayOptionalSkillAudio(result.SkillId, "release");
                 yield return PlayLightning(result, isDefeated);
+                yield break;
+            }
+            if (result.SkillId == SkillId.Thunderbolt)
+            {
+                PlayOptionalSkillAudio(result.SkillId, "release");
+                yield return PlayThunderbolt(result, isDefeated);
                 yield break;
             }
             if (result.SkillId == SkillId.DoubleBlade)
@@ -407,6 +421,23 @@ namespace YuanQi3D.Battle
             }
             yield return new WaitForSeconds(LightningSkillVfx.Duration -
                 LightningSkillVfx.ReleaseDelay - LightningSkillVfx.FlightDuration);
+        }
+
+        private IEnumerator PlayThunderbolt(SliceResolution result, bool isDefeated)
+        {
+            var origin = Actor(result.CasterId);
+            Vector3 target = result.TargetId == 0
+                ? origin.transform.TransformPoint(new Vector3(0f, 1.35f, 12f))
+                : Actor(result.TargetId).HeadAimPoint;
+            // Preserve the existing resolution audio event time for this skill.
+            if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
+                PlayOptionalSkillAudio(result.SkillId, "impact");
+            origin.PlayThunderboltCast(target, result.TargetId != 0, result.Outcome);
+            yield return new WaitForSeconds(ThunderboltSkillVfx.ReleaseDelay + ThunderboltSkillVfx.TravelDuration);
+            if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
+                Actor(result.TargetId).PlayHit(isDefeated);
+            yield return new WaitForSeconds(ThunderboltSkillVfx.Duration -
+                ThunderboltSkillVfx.ReleaseDelay - ThunderboltSkillVfx.TravelDuration);
         }
 
         private void PlayOptionalSkillAudio(SkillId skill, string eventName, string fallbackId = null)

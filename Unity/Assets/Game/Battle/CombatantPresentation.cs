@@ -34,6 +34,7 @@ namespace YuanQi3D.Battle
         private LightSkillVfx lightVfx;
         private DarkSkillVfx darkVfx;
         private LightningSkillVfx lightningVfx;
+        private ThunderboltSkillVfx thunderboltVfx;
         private TrapSkillVfx trapVfx;
         private float supportWeight;
         private float cockTime;
@@ -352,6 +353,30 @@ namespace YuanQi3D.Battle
             lightningVfx.BeginCast(target, throwSpear);
         }
 
+        public void PreviewThunderbolt()
+        {
+            if (defeated || thunderboltVfx != null) return;
+            thunderboltVfx = ThunderboltSkillVfx.Spawn(transform, muzzleMaterial);
+            effects.RemoveAll(item => item == null);
+            effects.Add(thunderboltVfx.gameObject);
+        }
+
+        public void StopThunderboltPreview()
+        {
+            if (thunderboltVfx == null || thunderboltVfx.IsCasting) return;
+            effects.Remove(thunderboltVfx.gameObject);
+            Destroy(thunderboltVfx.gameObject);
+            thunderboltVfx = null;
+        }
+
+        public void PlayThunderboltCast(Vector3 target, bool hasTarget, SliceOutcome outcome)
+        {
+            if (defeated) return;
+            PreviewThunderbolt();
+            PlayTemporaryState("Charge", ThunderboltSkillVfx.Duration);
+            thunderboltVfx.BeginCast(target, hasTarget, outcome);
+        }
+
         public TrapSkillVfx TrapVfx => trapVfx;
 
         public void PreviewTrap()
@@ -454,6 +479,7 @@ namespace YuanQi3D.Battle
             if (lightVfx != null) lightVfx.ApplyPose();
             if (darkVfx != null) darkVfx.ApplyPose();
             if (lightningVfx != null) lightningVfx.ApplyPose();
+            if (thunderboltVfx != null) thunderboltVfx.ApplyPose();
             if (trapVfx != null) trapVfx.ApplyPose();
         }
 
@@ -783,6 +809,7 @@ namespace YuanQi3D.Battle
             lightVfx = null;
             darkVfx = null;
             lightningVfx = null;
+            thunderboltVfx = null;
             trapVfx = null;
             if (!defeated && ownedMaterials != null)
             {

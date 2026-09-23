@@ -325,6 +325,100 @@ namespace YuanQi3D.Diagnostics
                 Application.Quit(0);
                 yield break;
             }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-thunderboltReview") >= 0)
+            {
+                deadline += 25f;
+                WorldBattleSession.StartNewGame();
+                yield return SceneManager.LoadSceneAsync("BattlePrototype");
+                yield return null;
+                var review = FindFirstObjectByType<BattlePrototypeController>();
+                var actor = GameObject.Find("PlayerCombatant").transform;
+                var enemy = GameObject.Find("EnemyCombatant").transform;
+                review.View.ReleaseMouseControl();
+                review.View.enabled = false;
+                for (int round = 0; round < 4; round++)
+                {
+                    review.CurrentBattle.Confirm(1, "Energy", 0);
+                    review.CurrentBattle.Confirm(2, "Energy", 0);
+                    review.CurrentBattle.Advance();
+                }
+                review.Menu.OpenCategory(BattleCardCategory.Element);
+                review.Menu.Cards.Single(card => card.Key == "collection-AdvancedElement").Activate();
+                review.Menu.Cards.Single(card => card.Key == "Thunderbolt").Activate();
+                foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) canvas.enabled = false;
+                var camera = Camera.main;
+                camera.fieldOfView = 44f;
+                camera.transform.position = actor.TransformPoint(new Vector3(1.55f, 1.60f, 2.35f));
+                camera.transform.LookAt(actor.TransformPoint(new Vector3(0f, 1.18f, 0f)));
+                yield return new WaitForSecondsRealtime(.17f);
+                var thunderbolt = actor.GetComponentInChildren<ThunderboltSkillVfx>();
+                if (thunderbolt == null || thunderbolt.IsCasting ||
+                    !thunderbolt.GetComponentsInChildren<LineRenderer>().Any(line =>
+                        line.name == "Thunderbolt protective arc front" && line.enabled))
+                    throw new InvalidOperationException("Thunderbolt selection arcs did not appear.");
+                yield return Capture("thunderbolt-selected-hands-and-guard");
+                review.CurrentBattle.Confirm(2, "Energy", 0);
+                if (!review.ConfirmAction("Thunderbolt", 2))
+                    throw new InvalidOperationException("Thunderbolt was not confirmed with a target.");
+                yield return new WaitForSecondsRealtime(.36f);
+                yield return Capture("thunderbolt-casting-guard");
+                camera.fieldOfView = 52f;
+                Vector3 midpoint = Vector3.Lerp(actor.position, enemy.position, .5f) + Vector3.up * 1.25f;
+                Vector3 lateral = Vector3.Cross((enemy.position - actor.position).normalized, Vector3.up).normalized;
+                camera.transform.position = midpoint + lateral * 9.2f + Vector3.up * 2.5f;
+                camera.transform.LookAt(midpoint);
+                float pulseDeadline = Time.realtimeSinceStartup + 4f;
+                while (thunderbolt != null && thunderbolt.PulseProgress < .35f && Time.realtimeSinceStartup < pulseDeadline)
+                    yield return null;
+                if (thunderbolt == null || !thunderbolt.HasEmitted || thunderbolt.PulseProgress >= 1f)
+                    throw new InvalidOperationException("Thunderbolt did not travel toward the target.");
+                yield return Capture("thunderbolt-zigzag-pulse");
+                while (thunderbolt != null && !thunderbolt.GetComponentsInChildren<LineRenderer>()
+                           .Any(line => line.name == "Thunderbolt target discharge ring" && line.enabled) &&
+                       Time.realtimeSinceStartup < pulseDeadline)
+                    yield return null;
+                if (thunderbolt == null || !thunderbolt.GetComponentsInChildren<LineRenderer>()
+                        .Any(line => line.name == "Thunderbolt target discharge ring" && line.enabled))
+                    throw new InvalidOperationException("Thunderbolt target discharge did not appear.");
+                yield return Capture("thunderbolt-target-discharge");
+                while (actor.GetComponentInChildren<ThunderboltSkillVfx>() != null && Time.realtimeSinceStartup < pulseDeadline)
+                    yield return null;
+                if (actor.GetComponentInChildren<ThunderboltSkillVfx>() != null)
+                    throw new InvalidOperationException("Thunderbolt effect did not disappear.");
+                yield return Capture("thunderbolt-faded");
+
+                WorldBattleSession.StartNewGame();
+                yield return SceneManager.LoadSceneAsync("BattlePrototype");
+                yield return null;
+                review = FindFirstObjectByType<BattlePrototypeController>();
+                actor = GameObject.Find("PlayerCombatant").transform;
+                review.View.ReleaseMouseControl();
+                review.View.enabled = false;
+                for (int round = 0; round < 4; round++)
+                {
+                    review.CurrentBattle.Confirm(1, "Energy", 0);
+                    review.CurrentBattle.Confirm(2, "Energy", 0);
+                    review.CurrentBattle.Advance();
+                }
+                review.CurrentBattle.Confirm(2, "Energy", 0);
+                foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) canvas.enabled = false;
+                camera = Camera.main;
+                camera.fieldOfView = 44f;
+                camera.transform.position = actor.TransformPoint(new Vector3(1.55f, 1.60f, 2.35f));
+                camera.transform.LookAt(actor.TransformPoint(new Vector3(0f, 1.18f, 0f)));
+                if (!review.ConfirmAction("Thunderbolt", 0))
+                    throw new InvalidOperationException("Thunderbolt was not confirmed against empty space.");
+                yield return new WaitForSecondsRealtime(.92f);
+                thunderbolt = actor.GetComponentInChildren<ThunderboltSkillVfx>();
+                if (thunderbolt == null || thunderbolt.HasEmitted || thunderbolt.HasTarget)
+                    throw new InvalidOperationException("Thunderbolt emitted a pulse at empty space.");
+                yield return Capture("thunderbolt-empty-charge");
+                File.WriteAllText(Path.Combine(directory, "result.txt"),
+                    "THUNDERBOLT_VFX_PASS: selected forks and guard, targeted zigzag pulse, discharge, fade, and empty charge rendered.");
+                Debug.Log("YHRS_THUNDERBOLT_VFX_PASS");
+                Application.Quit(0);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-lightningReview") >= 0)
             {
                 WorldBattleSession.StartNewGame();

@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：霹雳双手分叉电弧与定向锯齿电脉冲
+
+第五局可选“霹雳”时，双手之间显示低亮度蓝紫分叉短弧，施法者腰胸周围保留两条细薄护弧；结算时脉冲从双手中点出发，沿明确起终点的锯齿路径抵达指定人物，在命中或格挡时显示短暂环形放电。命中才触发既有受击/倒地动作，格挡不触发受击；对空只蓄电后消散。双人与多人统一结算、取消清理均已接入；旧规则、数值与音效事件时点未改。实现见 `Unity/Assets/Game/Battle/ThunderboltSkillVfx.cs`、`CombatantPresentation.cs`、`BattlePresentationPlayer.cs`，测试见 `Unity/Assets/Tests/PlayMode/ThunderboltSkillVfxTests.cs`。
+
+队列 `#93` 完整验证见 `Generated/Validation/20260923T150207584173Z/`：EditMode 157/157、PlayMode 106/106，霹雳 5/5 覆盖选中取消、定向命中、实际格挡、对空清理与三人目标。队列 `#97` Windows Player 构建成功，见 `Generated/Validation/20260923T151330585005Z/summary.json`；该构建源码摘要与当时的 Unity 源码一致。可见 Player `-thunderboltReview` 在 `Generated/Acceptance/thunderbolt-vfx-20260923-02/` 退出 0、结果 `THUNDERBOLT_VFX_PASS`；已检查选中、施放、蓝紫锯齿脉冲、目标环、消散及对空六张截图。未由真人在自由对战镜头中评估手感。工作记录：`WorkLogs/2026-09-23-24-thunderbolt-vfx.md`。同一工作树中寒冰、地形和动画控制器的改动不属于本次提交。
+
 ## 最新：无专属音效卡片使用旧版木质选中音
 
 战斗全息菜单选择目录卡、集合卡，以及没有专属选择音的招式卡时，播放旧项目 `BattleSoundPalette.CreateWoodClick` 同参数合成的 0.12 秒木质短音；若招式将来有 `Resources/YuanQi/Battle/Audio/Selection/<SkillId>`，优先播放专属音。枪械卡仍只在拔枪后播放现有上膛音，避免双响。旧项目保持只读；来源与许可状态见 `Unity/Assets/Game/Audio/PROVENANCE.md`，实现见 `HolographicBattleMenu.cs`。
