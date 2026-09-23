@@ -57,6 +57,8 @@ rtk proxy python Tools/Validation/validate.py all
 
 额外传入 `-lightningReview` 会直接进入战斗场景，积攒两点元气后捕获闪电双手汇聚、选中雷枪、投掷蓄势及直线飞行；重新进入场景后确认对空不生成飞行雷枪，写入 `LIGHTNING_VFX_PASS`。输出 `lightning-*.png` 与 `result.txt`；须与 `-acceptanceCapture -acceptanceOutput <目录>` 一同使用。
 
+额外传入 `-trapReview` 会直接进入第二局，捕获陷阱选中时的空间微裂、上下双掌撕开黑暗裂口、黑暗射线反弹，以及重新开局后的单枪子弹反弹，写入 `TRAP_VFX_PASS`。输出 `trap-*.png` 与 `result.txt`；须与 `-acceptanceCapture -acceptanceOutput <目录>` 一同使用。
+
 `YuanQi3D.Editor.YuanQi3DSliceScaffold.BuildBattlePreviewPlayer` 可单独构建 `Builds/Preview/SingleGunBattlePreview.exe`，第一场景直接为 BattlePrototype，方便体验卡片；完整流程验收仍使用主 Player。
 
 诊断未开启时不创建验收对象或输出文件。声音事件通过真实音效配置播放；可记录系统回环验证输出，不能用组件存在或无图形测试冒充试听。

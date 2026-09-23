@@ -25,9 +25,9 @@ namespace YuanQi3D.Battle
     public readonly struct SliceResolution
     {
         public SliceResolution(int casterId, SliceSkill skill, int targetId, SliceOutcome outcome, int damage, string code,
-            SkillId skillId = SkillId.Energy, int shotCount = 0)
+            SkillId skillId = SkillId.Energy, int shotCount = 0, ResolutionType resolutionType = ResolutionType.NoEffect)
         { CasterId = casterId; Skill = skill; TargetId = targetId; Outcome = outcome; Damage = damage; Code = code;
-            SkillId = skillId; ShotCount = shotCount; }
+            SkillId = skillId; ShotCount = shotCount; ResolutionType = resolutionType; }
         public int CasterId { get; }
         public SliceSkill Skill { get; }
         public int TargetId { get; }
@@ -36,6 +36,7 @@ namespace YuanQi3D.Battle
         public string Code { get; }
         public SkillId SkillId { get; }
         public int ShotCount { get; }
+        public ResolutionType ResolutionType { get; }
     }
 
     /// <summary>3D scene adapter for the classic battle engine and its serialized rule assets.</summary>
@@ -234,7 +235,8 @@ namespace YuanQi3D.Battle
                 result.Steps.LastOrDefault()?.Code ?? result.Type.ToString(),
                 result.SkillId,
                 skillDatabase.Get(result.SkillId).IsGun
-                    ? result.ShotCountOverride ?? skillDatabase.Get(result.SkillId).SalvoCount : 0)).ToArray();
+                    ? result.ShotCountOverride ?? skillDatabase.Get(result.SkillId).SalvoCount : 0,
+                result.Type)).ToArray();
         }
 
         private static SliceValidation Invalid(string reason) => new SliceValidation(false, reason);

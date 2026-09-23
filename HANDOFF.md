@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：陷阱双掌撕裂与黑暗、单枪反杀特效
+
+选中“陷阱”时人物胸前出现小型黑色空间裂纹及微弱波动，退出选择立即清理。结算时双掌保持水平、一上一下，手指末端弯曲并缓缓拉开，人物前方展开约人物等高的大型黑暗裂口及外围黑色波动。旧规则判定 `CounterKill` 且防守方使用陷阱时，黑暗射线先到裂口，再沿明显折返路径射向施法者；单枪子弹先到裂口，再生成返程弹丸飞向枪手。双人与三人练习均接入，旧战斗伤害、合法目标、元气及音效规则未改。源码见 `Unity/Assets/Game/Battle/TrapSkillVfx.cs`、`CombatantPresentation.cs`、`BattlePresentationPlayer.cs`；结算适配器 `SliceBattle.cs` 向表现层传递旧版结果类型。
+
+Unity 队列 `#71` 完整测试见 `Generated/Validation/20260923T135559756688Z/`：EditMode 155/155、PlayMode 94/94，其中陷阱 6/6 覆盖选中清理、掌势与裂口、双人及三人的射线/子弹反杀。队列 `#73` Windows Player 构建成功，见 `Generated/Validation/20260923T140331202112Z/`。可见 Player `-trapReview` 在 `Generated/Acceptance/trap-vfx-20260923-04/` 退出 0，记录 `TRAP_VFX_PASS`；已查看选中、裂口、暗射线折返和子弹返程截图。静态截图无法判断真人操作节奏，可在 `Builds/SingleGunSlice.exe` 第二局选陷阱复查。工作记录：`WorkLogs/2026-09-23-19-trap-vfx.md`。并发的地形、枪械手势及 Build Settings 工作树改动不属于本次提交。
+
 ## 最新：同步结算演出、死亡模板与头顶投雷
 
 双人结算现在同一节拍启动双方动作，分别等待各自演出完成后再结束结果展示；多发枪弹也各自持有飞行对象，取消结算时一并清理。死亡角色沿用 `CombatantPresentation` 已有的 `Hit → Defeat` 模板；对没有单独命中目标的范围或未制作动作的技能，在结算演出末尾补进该模板。闪电右臂按导入骨架的实际左右方向抬起锁骨和持雷手，在头顶短暂停顿后向前挥臂、于 `ReleaseDelay` 掷出。对空仍不投掷。源码见 `Unity/Assets/Game/Battle/BattlePresentationPlayer.cs` 与 `LightningSkillVfx.cs`。

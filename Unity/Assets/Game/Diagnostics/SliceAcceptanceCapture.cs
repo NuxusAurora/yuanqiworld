@@ -233,6 +233,89 @@ namespace YuanQi3D.Diagnostics
                 Application.Quit(0);
                 yield break;
             }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-trapReview") >= 0)
+            {
+                WorldBattleSession.StartNewGame();
+                yield return SceneManager.LoadSceneAsync("BattlePrototype");
+                yield return null;
+                var trapBattle = FindFirstObjectByType<BattlePrototypeController>();
+                var actor = GameObject.Find("PlayerCombatant").transform;
+                var enemy = GameObject.Find("EnemyCombatant").transform;
+                trapBattle.View.ReleaseMouseControl();
+                trapBattle.View.enabled = false;
+                trapBattle.CurrentBattle.Confirm(1, "Energy", 0);
+                trapBattle.CurrentBattle.Confirm(2, "Energy", 0);
+                trapBattle.CurrentBattle.Advance();
+                trapBattle.Menu.OpenCategory(BattleCardCategory.Element);
+                trapBattle.Menu.Cards.Single(card => card.Key == "collection-BasicElement").Activate();
+                trapBattle.Menu.Cards.Single(card => card.Key == "Trap").Activate();
+                foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) canvas.enabled = false;
+                var camera = Camera.main;
+                camera.fieldOfView = 42f;
+                camera.transform.position = actor.TransformPoint(new Vector3(1.4f, 1.5f, 2.7f));
+                camera.transform.LookAt(actor.TransformPoint(new Vector3(0f, 1.28f, .7f)));
+                yield return Capture("trap-selected-ripple");
+                camera.fieldOfView = 52f;
+                camera.transform.position = actor.TransformPoint(new Vector3(2.9f, 1.5f, 3.3f));
+                camera.transform.LookAt(actor.TransformPoint(new Vector3(0f, 1.28f, .45f)));
+                trapBattle.CurrentBattle.Confirm(2, "Dark", 1);
+                if (!trapBattle.ConfirmAction("Trap", 0))
+                    throw new InvalidOperationException("Trap did not confirm against Dark.");
+                yield return new WaitForSecondsRealtime(.38f);
+                yield return Capture("trap-palms-start-tear");
+                yield return new WaitForSecondsRealtime(.77f);
+                var trap = actor.GetComponentInChildren<TrapSkillVfx>();
+                if (trap == null || !trap.IsCasting)
+                    throw new InvalidOperationException("Trap did not open.");
+                yield return Capture("trap-open-rift");
+                Vector3 middle = Vector3.Lerp(actor.position, enemy.position, .5f) + Vector3.up * 1.3f;
+                Vector3 lateral = Vector3.Cross((enemy.position - actor.position).normalized, Vector3.up).normalized;
+                camera.fieldOfView = 55f;
+                camera.transform.position = middle + lateral * 7f + Vector3.up * 2.2f;
+                camera.transform.LookAt(middle);
+                float trapDeadline = Time.realtimeSinceStartup + 4f;
+                while (trap != null && trap.ReflectionProgress < .7f && Time.realtimeSinceStartup < trapDeadline)
+                    yield return null;
+                if (trap == null || !trap.IsReflecting || trap.ReflectionProgress < .7f)
+                    throw new InvalidOperationException("Trap did not reflect Dark's ray.");
+                yield return Capture("trap-dark-ray-return");
+
+                WorldBattleSession.StartNewGame();
+                yield return SceneManager.LoadSceneAsync("BattlePrototype");
+                yield return null;
+                trapBattle = FindFirstObjectByType<BattlePrototypeController>();
+                actor = GameObject.Find("PlayerCombatant").transform;
+                enemy = GameObject.Find("EnemyCombatant").transform;
+                trapBattle.View.ReleaseMouseControl();
+                trapBattle.View.enabled = false;
+                trapBattle.CurrentBattle.Confirm(1, "Energy", 0);
+                trapBattle.CurrentBattle.Confirm(2, "Energy", 0);
+                trapBattle.CurrentBattle.Advance();
+                foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) canvas.enabled = false;
+                camera = Camera.main;
+                middle = Vector3.Lerp(actor.position, enemy.position, .5f) + Vector3.up * 1.3f;
+                lateral = Vector3.Cross((enemy.position - actor.position).normalized, Vector3.up).normalized;
+                camera.fieldOfView = 55f;
+                camera.transform.position = middle + lateral * 7f + Vector3.up * 2.2f;
+                camera.transform.LookAt(middle);
+                trapBattle.CurrentBattle.Confirm(2, "SingleGun", 1);
+                if (!trapBattle.ConfirmAction("Trap", 0))
+                    throw new InvalidOperationException("Trap did not confirm against SingleGun.");
+                trapDeadline = Time.realtimeSinceStartup + 4f;
+                while (GameObject.Find("Trap reflected bullet") == null && Time.realtimeSinceStartup < trapDeadline)
+                    yield return null;
+                if (GameObject.Find("Trap reflected bullet") == null)
+                    throw new InvalidOperationException("Trap did not reflect the bullet.");
+                yield return new WaitForSecondsRealtime(.13f);
+                if (GameObject.Find("Trap reflected bullet") == null)
+                    throw new InvalidOperationException("The reflected bullet disappeared before it left the rift.");
+                yield return Capture("trap-bullet-return");
+                File.WriteAllText(Path.Combine(directory, "result.txt"),
+                    "TRAP_VFX_PASS: selected spatial ripple, palms tearing a black rift, dark ray and bullet returning.");
+                Debug.Log("YHRS_TRAP_VFX_PASS");
+                Application.Quit(0);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-lightningReview") >= 0)
             {
                 WorldBattleSession.StartNewGame();

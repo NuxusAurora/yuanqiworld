@@ -34,6 +34,7 @@ namespace YuanQi3D.Battle
         private LightSkillVfx lightVfx;
         private DarkSkillVfx darkVfx;
         private LightningSkillVfx lightningVfx;
+        private TrapSkillVfx trapVfx;
         private float supportWeight;
         private float cockTime;
         private float handlingAnimatorSpeed = 1f;
@@ -351,6 +352,32 @@ namespace YuanQi3D.Battle
             lightningVfx.BeginCast(target, throwSpear);
         }
 
+        public TrapSkillVfx TrapVfx => trapVfx;
+
+        public void PreviewTrap()
+        {
+            if (defeated || trapVfx != null) return;
+            trapVfx = TrapSkillVfx.Spawn(transform);
+            effects.RemoveAll(item => item == null);
+            effects.Add(trapVfx.gameObject);
+        }
+
+        public void StopTrapPreview()
+        {
+            if (trapVfx == null || trapVfx.IsCasting) return;
+            effects.Remove(trapVfx.gameObject);
+            Destroy(trapVfx.gameObject);
+            trapVfx = null;
+        }
+
+        public void PlayTrapCast()
+        {
+            if (defeated) return;
+            PreviewTrap();
+            PlayTemporaryState("Charge", TrapSkillVfx.Duration);
+            trapVfx.BeginCast();
+        }
+
         public void PlayFire(Vector3 target)
         {
             if (defeated)
@@ -425,6 +452,7 @@ namespace YuanQi3D.Battle
             if (lightVfx != null) lightVfx.ApplyPose();
             if (darkVfx != null) darkVfx.ApplyPose();
             if (lightningVfx != null) lightningVfx.ApplyPose();
+            if (trapVfx != null) trapVfx.ApplyPose();
         }
 
         private void PauseHandlingAnimation()
@@ -753,6 +781,7 @@ namespace YuanQi3D.Battle
             lightVfx = null;
             darkVfx = null;
             lightningVfx = null;
+            trapVfx = null;
             if (!defeated && ownedMaterials != null)
             {
                 RestoreBaseColors();

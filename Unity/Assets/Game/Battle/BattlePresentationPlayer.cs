@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using YuanQi.Battle.Skills;
+using YuanQi.Battle.Resolution;
 using YuanQi3D.Audio;
 
 namespace YuanQi3D.Battle
@@ -114,7 +115,7 @@ namespace YuanQi3D.Battle
             resolution = StartCoroutine(PlaySnapshot(results, defeated, defeatedActors, completed));
         }
 
-        public void PlayInheritedAudioOnly(IReadOnlyList<SliceResolution> results, Action completed)
+        public void PlayInheritedAudioOnly(SliceBattle battle, Action completed)
         {
             if (resolution != null) StopCoroutine(resolution);
             StopActions();
@@ -122,18 +123,25 @@ namespace YuanQi3D.Battle
             audioSource.Stop();
             resolutionAudioEndsAt = 0f;
             IsPlaying = true;
-            resolution = StartCoroutine(PlayInheritedAudioSnapshot(results, completed));
+            var results = new SliceResolution[battle.LastResults.Count];
+            var defeatedActors = new bool[battle.ParticipantCount + 1];
+            for (int id = 1; id <= battle.ParticipantCount; id++)
+                defeatedActors[id] = battle.Health(id) == 0;
+            for (int i = 0; i < results.Length; i++) results[i] = battle.LastResults[i];
+            resolution = StartCoroutine(PlayInheritedAudioSnapshot(results, defeatedActors, completed));
         }
 
-        private IEnumerator PlayInheritedAudioSnapshot(IReadOnlyList<SliceResolution> results, Action completed)
+        private IEnumerator PlayInheritedAudioSnapshot(SliceResolution[] results,
+            bool[] defeatedActors, Action completed)
         {
             foreach (var result in results)
                 if (HasInheritedResolutionAudio(result.SkillId))
                     PlayOptionalSkillAudio(result.SkillId, "release");
-            int remaining = results.Count;
+            int remaining = results.Length;
             foreach (var result in results)
                 actionCoroutines.Add(StartCoroutine(PlayActionAndComplete(
-                    PlayInheritedAction(result), () => remaining--)));
+                    PlayInheritedAction(result, IsTrapCounter(result, results), defeatedActors[result.CasterId]),
+                    () => remaining--)));
             yield return new WaitUntil(() => remaining == 0);
             actionCoroutines.Clear();
             while (Time.time < resolutionAudioEndsAt)
@@ -147,7 +155,7 @@ namespace YuanQi3D.Battle
             skill == SkillId.Light || skill == SkillId.Dark;
 
         public static bool HasFeaturedElementPresentation(SkillId skill) =>
-            HasInheritedResolutionAudio(skill) || skill == SkillId.Lightning;
+            HasInheritedResolutionAudio(skill) || skill == SkillId.Lightning || skill == SkillId.Trap;
 
         private IEnumerator PlaySnapshot(SliceResolution[] results, bool[] defeated,
             bool[] defeatedActors, Action completed)
@@ -165,8 +173,10 @@ namespace YuanQi3D.Battle
             for (int i = 0; i < results.Length; i++)
             {
                 int index = i;
+                bool trapCounter = IsTrapCounter(results[index], results);
                 actionCoroutines.Add(StartCoroutine(PlayActionAndComplete(
-                    PlayAction(results[index], defeated[index]), () => remaining--)));
+                    PlayAction(results[index], defeated[index], trapCounter,
+                        defeatedActors[results[index].CasterId]), () => remaining--)));
             }
             yield return new WaitUntil(() => remaining == 0);
             actionCoroutines.Clear();
@@ -191,20 +201,29 @@ namespace YuanQi3D.Battle
             completed();
         }
 
-        private IEnumerator PlayInheritedAction(SliceResolution result)
+        private static bool IsTrapCounter(SliceResolution result, SliceResolution[] results) =>
+            result.ResolutionType == ResolutionType.CounterKill && result.TargetId != 0 &&
+            Array.Exists(results, other => other.CasterId == result.TargetId && other.SkillId == SkillId.Trap);
+
+        private IEnumerator PlayInheritedAction(SliceResolution result, bool trapCounter, bool counterVictimDefeated)
         {
             if (result.SkillId == SkillId.Light)
                 yield return PlayLight(result.CasterId);
             else if (result.SkillId == SkillId.Dark)
-                yield return PlayDark(result, false);
+                yield return PlayDark(result, false, trapCounter, counterVictimDefeated);
             else if (result.SkillId == SkillId.Lightning)
             {
                 PlayOptionalSkillAudio(result.SkillId, "release");
                 yield return PlayLightning(result, false);
             }
+            else if (result.SkillId == SkillId.Trap)
+                yield return PlayTrap(result.CasterId);
+            else if (result.SkillId == SkillId.SingleGun && trapCounter)
+                yield return PlayAction(result, false, true, counterVictimDefeated);
         }
 
-        private IEnumerator PlayAction(SliceResolution result, bool isDefeated)
+        private IEnumerator PlayAction(SliceResolution result, bool isDefeated,
+            bool trapCounter, bool counterVictimDefeated)
         {
             if (result.Skill == SliceSkill.Energy) yield break;
             if (result.SkillId == SkillId.Light)
@@ -214,7 +233,13 @@ namespace YuanQi3D.Battle
             }
             if (result.SkillId == SkillId.Dark)
             {
-                yield return PlayDark(result, isDefeated);
+                yield return PlayDark(result, isDefeated, trapCounter, counterVictimDefeated);
+                yield break;
+            }
+            if (result.SkillId == SkillId.Trap)
+            {
+                PlayOptionalSkillAudio(result.SkillId, "release");
+                yield return PlayTrap(result.CasterId);
                 yield break;
             }
             if (result.SkillId == SkillId.Lightning)
@@ -255,7 +280,8 @@ namespace YuanQi3D.Battle
                 {
                     PlayResolutionAudio(generatedAudio.Resolve(result.SkillId.ToString(), "fire", "battle.shot") ?? clips.Shot, "fire");
                     Vector3 from = origin.MuzzleWorldPosition;
-                    Vector3 to = result.TargetId == 0 ? from + origin.transform.forward * 5f : Actor(result.TargetId).HeadAimPoint;
+                    Vector3 to = result.TargetId == 0 ? from + origin.transform.forward * 5f :
+                        trapCounter ? TrapPortalPoint(Actor(result.TargetId)) : Actor(result.TargetId).HeadAimPoint;
                     origin.PlayFire(to);
                     from = origin.MuzzleWorldPosition;
                     var projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -282,13 +308,43 @@ namespace YuanQi3D.Battle
                     }
                     Destroy(projectile);
                     projectiles.Remove(projectile);
+                    if (trapCounter)
+                    {
+                        Vector3 returnTarget = origin.HeadAimPoint;
+                        var reflected = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                        projectiles.Add(reflected);
+                        reflected.name = "Trap reflected bullet";
+                        reflected.transform.SetParent(transform, true);
+                        reflected.transform.localScale = new Vector3(.055f, .055f, .27f);
+                        reflected.transform.rotation = Quaternion.LookRotation((returnTarget - to).normalized);
+                        reflected.transform.position = to;
+                        reflected.GetComponent<Renderer>().sharedMaterial = projectileMaterial;
+                        Destroy(reflected.GetComponent<Collider>());
+                        var returnTrail = reflected.AddComponent<TrailRenderer>();
+                        returnTrail.sharedMaterial = projectileMaterial;
+                        returnTrail.time = .12f;
+                        returnTrail.startWidth = .075f;
+                        returnTrail.endWidth = 0f;
+                        returnTrail.startColor = new Color(.42f, .24f, .69f, .95f);
+                        returnTrail.endColor = new Color(.07f, .025f, .15f, 0f);
+                        for (float t = 0; t < .3f; t += Time.deltaTime)
+                        {
+                            reflected.transform.position = Vector3.Lerp(to, returnTarget, t / .3f);
+                            yield return null;
+                        }
+                        Destroy(reflected);
+                        projectiles.Remove(reflected);
+                        origin.PlayImpact(returnTarget, (to - returnTarget).normalized);
+                        origin.PlayHit(counterVictimDefeated);
+                        continue;
+                    }
                     if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
                     {
                         PlayOptionalSkillAudio(result.SkillId, "impact", "battle.impact");
                         Actor(result.TargetId).PlayImpact(to, (from-to).normalized);
                     }
                 }
-                if (result.Outcome == SliceOutcome.Hit)
+                if (result.Outcome == SliceOutcome.Hit && !trapCounter)
                 {
                     if (isDefeated) PlayResolutionAudio(generatedAudio.Resolve(result.SkillId.ToString(), "death", "battle.death") ?? clips.Death, "death");
                     Actor(result.TargetId).PlayHit(isDefeated);
@@ -304,14 +360,33 @@ namespace YuanQi3D.Battle
             yield return new WaitForSeconds(LightSkillVfx.Duration);
         }
 
-        private IEnumerator PlayDark(SliceResolution result, bool isDefeated)
+        private static Vector3 TrapPortalPoint(CombatantPresentation defender) =>
+            TrapSkillVfx.PortalPosition(defender.transform);
+
+        private IEnumerator PlayTrap(int casterId)
+        {
+            Actor(casterId).PlayTrapCast();
+            yield return new WaitForSeconds(TrapSkillVfx.Duration);
+        }
+
+        private IEnumerator PlayDark(SliceResolution result, bool isDefeated,
+            bool trapCounter = false, bool counterVictimDefeated = false)
         {
             var origin = Actor(result.CasterId);
             Vector3 target = result.TargetId == 0
                 ? origin.transform.TransformPoint(new Vector3(0f, 1.24f, 12f))
-                : Actor(result.TargetId).HeadAimPoint;
+                : trapCounter ? TrapPortalPoint(Actor(result.TargetId)) : Actor(result.TargetId).HeadAimPoint;
             origin.PlayDarkCast(target, result.TargetId != 0);
             yield return new WaitForSeconds(DarkSkillVfx.ReleaseDelay + .44f);
+            if (trapCounter)
+            {
+                Actor(result.TargetId).TrapVfx?.ReflectDarkRay(origin.HeadAimPoint);
+                yield return new WaitForSeconds(TrapSkillVfx.ReflectionDuration);
+                origin.PlayHit(counterVictimDefeated);
+                yield return new WaitForSeconds(Mathf.Max(0f, DarkSkillVfx.Duration -
+                    DarkSkillVfx.ReleaseDelay - .44f - TrapSkillVfx.ReflectionDuration));
+                yield break;
+            }
             if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
                 Actor(result.TargetId).PlayHit(isDefeated);
             yield return new WaitForSeconds(DarkSkillVfx.Duration - DarkSkillVfx.ReleaseDelay - .44f);
