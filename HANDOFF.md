@@ -1,5 +1,9 @@
 # 当前交接（2026-09-22）
 
+## 最新：GitHub 远端关联
+
+本地仓库的 `origin` 已设为 `git@github.com:NuxusAurora/yuanqiworld.git`，fetch 与 push 地址一致。`git ls-remote origin HEAD` 的非交互 SSH 检查在连接 `github.com:22` 时收到 `Permission denied`，因此远端可访问性尚未确认；本轮没有推送。工作记录：`WorkLogs/2026-09-22-06-github-remote.md`。当前未跟踪的 `Design/TerrainLayout/` 与 `Tools/TerrainLayout/` 保留原状。
+
 ## 最新：人机模式设计（未实施）
 
 用户确认人机模式只保留最高难度 AI。推荐首版从 `MainRoom` 人机门进入固定 1 对 1 普通对战，双方使用相同的 36 张普通对战招式与旧版同步结算；电脑使用 `AiDifficulty.Hard`，并接入旧版高手的本机学习表。现有双人教学遭遇固定选择元气，3–6 人练习写死 `Normal`，不能直接当作正式人机模式。完整方案、实现边界与验收条件见 `Design/AI_MODE.md`；本轮只设计，门与对局均未改动。下一步确认首版 1 对 1 范围后实现独立模式配置、门交互和对局闭环。工作记录：`WorkLogs/2026-09-22-05-ai-mode-design.md`。
@@ -395,5 +399,5 @@ Unity Player 的 `resizableWindow` 原为 0，导致 Windows 程序窗口无法�
 
 ## Git 与恢复资料
 
-- 仓库根目录：`YuanQi_3D/`；分支：`refactor/engineering-review-20260919`，无远端。旧项目 `D:\Code\codex\codex-work\元气` 只读。
+- 仓库根目录：`YuanQi_3D/`；分支：`refactor/engineering-review-20260919`；`origin`：`git@github.com:NuxusAurora/yuanqiworld.git`（SSH 连接验证受阻）。旧项目 `D:\Code\codex\codex-work\元气` 只读。
 - 本轮工作记录：`WorkLogs/2026-09-19-10-world-locomotion.md`。当前游戏事实：`Design/CURRENT_STATE.md`。历史交接：`WorkLogs/History/HANDOFF-through-2026-09-19-review.md`。
