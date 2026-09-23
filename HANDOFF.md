@@ -1,5 +1,9 @@
 # 当前交接（2026-09-22）
 
+## 最新：静态 Blender 资产阶段快照与四视角检查已接入
+
+`Tools/BlenderAutomation/review_static_asset.py` 现可在修改静态 `.blend` 前复制可恢复快照，从快照渲染右前、右侧、左后、俯视四张 Workbench 灰模图，并记录 SHA-256 和外包尺寸。流程与命令写入 `Tools/BlenderAutomation/README.md`；改动后再运行一次即可对照两轮视图，后续 FBX/Unity 验收仍按原管线执行。已在当前未提交的港口桥模型上实际运行，四图逐张查看，报告尺寸约 4.4 × 1.0 × 4.0 米；源文件与快照哈希相同。证据目录：`Generated/Validation/blender-static-review/20260923T051126463748Z-port-bridge-before-edit/`。本轮未修改或提交桥梁、地形与 Unity 资产。工作记录：`WorkLogs/2026-09-22-24-static-asset-review.md`。
+
 ## 最新：jithinolickal/blender 仓库适用性评估
 
 已阅读该公开仓库的 README、Blender skill、参考目录与视角辅助脚本，并对照本项目 `Tools/BlenderAutomation/README.md` 及当前自动化。结论：可借鉴四视角检查、阶段版本保存和静态参数化物件制作流程，适合后续港口桥、栏杆等环境模块试用；暂不整体安装或替换本项目的确定性 Blender→FBX→Unity 管线。该仓库依赖另行配置的 Blender MCP，核心示例偏产品/家具的程序化网格、Cycles 材质与展示渲染，没有本项目需要的角色蒙皮、动画重定向、Unity 贴图与 FBX 验证。现有地形工作树改动未纳入本次评估。工作记录：`WorkLogs/2026-09-22-23-blender-skill-assessment.md`。

@@ -1,5 +1,15 @@
 # Blender 自动化
 
+## 静态物件阶段快照与四视角检查
+
+编辑环境模块等静态 `.blend` 之前，先保存当前 Blender 文件，再运行 `review_static_asset.py`。命令把磁盘上的源文件复制到新的 `Generated/Validation/blender-static-review/<UTC时间>-<标签>/`，从这份可恢复的快照渲染右前、右侧、左后、俯视四张 PNG，并写出尺寸和 SHA-256 到 `review.json`。源文件不会被保存或改写。完成一轮修改后保存文件并再次运行，比较两轮图片；确认形体后再执行原有 FBX 导出和 Unity 验收。
+
+```powershell
+rtk proxy "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --background --factory-startup --python-exit-code 1 --python Tools/BlenderAutomation/review_static_asset.py -- --source Blender/Weapons/SingleGun.blend --label single-gun
+```
+
+将 `--source` 换成待修改的环境物件即可。此工具使用 Workbench 灰模检查保存的静态几何体，不评估最终材质；快照和图片是本地验证证据，不提交到 Git，也不取代 FBX、Unity 导入及可见 Player 检查。建模时继续分部件、用明确尺寸和可重复参数生成；四视角用于尽早发现高度、侧面轮廓或背面遗漏。
+
 ## 跑步手脚相位修正（2026-09-21）
 
 `Run/ArmedRun` 的上臂和前臂摆动整体提前 1.3 弧度（约 0.207 个循环），匹配现有 IK 腿部轨迹。此前手臂极值晚于反侧腿的前摆，产生局部同向运动。`test_zero_run.py` 现采样完整循环内腕相对肩、踝相对髋的实际前后位移，要求同侧相关系数低于 -0.65；修正后两侧约 -0.986，持枪右臂约 -0.988。保留腿部轨迹、跑速、屈肘与持枪摆幅；普通行走不变。

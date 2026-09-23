@@ -27,6 +27,6 @@ rtk proxy powershell -NoProfile -Command '$env:YUANQI_FFMPEG="C:/Users/jacky/min
 ## 找到下一步
 
 - 当前项目状态：`Design/CURRENT_STATE.md`；近期进展与待办：`HANDOFF.md`、最新 WorkLog。
-- 验证和构建细节：`Tools/Validation/README.md`；运行时工程：`Unity/Assets/`；资产制作：`Blender/`、`Tools/BlenderAutomation/`。
+- 验证和构建细节：`Tools/Validation/README.md`；运行时工程：`Unity/Assets/`；资产制作：`Blender/`、`Tools/BlenderAutomation/README.md`。修改静态 `.blend` 前后按后者的阶段快照与四视角命令检查。
 - 音效生成见 `Tools/AudioPipeline/README.md`。其 `Rules/Audio/` 和配方 Tag 是仍在使用的工具输入；其他开发任务不必运行 RuleResolver 或输出 Effective Rules。
 - 完成任务后按 `AGENTS.md` 更新交接、另建 WorkLog，并只提交本任务相关文件。其他未提交工作不属于本任务。
