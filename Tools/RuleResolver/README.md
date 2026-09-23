@@ -1,15 +1,14 @@
-# YHRS RuleResolver CLI
+# RuleResolver：音频管线依赖与手动查询工具
 
-Python 3 标准库实现。规则位于 `Rules/`：从 `Rules/RULES.md` 开始，沿目标目录逐级寻找 `RULES.md`，按父到子加载；`--tag` 手工加入横向 Markdown 规则。
+普通 Agent 任务不需要运行 RuleResolver 或输出 Effective Rules；开工与运行入口见项目 `AGENTS.md`、`RUNBOOK.md`。本工具仍由 `Tools/AudioPipeline/audio_pipeline.py` 调用：从 `Rules/RULES.md` 沿音频目标路径读取 `RULES.md`，加入配方指定的 Tag，并把结果、冲突及规则文件哈希写入音频任务来源。音频规则或 Tag 冲突会阻止生成，因此不能删除或绕过此依赖。
 
-规则文件只解析 `## Rules` 下的 `- key: value`。子路径同名键覆盖父路径并记入冲突报告；Tag 默认只补充。同名 Tag 键如需覆盖，在 Tag 文件中写 `Override: yes` 和 `Reason: <非空原因>`。CLI 输出加载顺序、冲突和最终规则；`--json` 便于工具消费。
+Python 3 标准库实现。只解析 `## Rules` 下的 `- key: value`；子路径同名键覆盖父路径并记录冲突。Tag 默认只补充；需要覆盖时，Tag 顶部必须写 `Override: yes` 和非空的 `Reason:`。解析器负责组合与溯源，不验证游戏行为或声音听感。
 
-在新项目根目录运行：
+手动调查音频规则时，从仓库根目录运行以下命令。Python 路径以 `RUNBOOK.md` 当前环境入口为准：
 
 ```powershell
-py -3 Tools/RuleResolver/rule_resolver.py --target Rules/Development
-py -3 Tools/RuleResolver/rule_resolver.py --target Rules/Battle --tag Rules/Tags/Elements/YuanQi.md --json
-py -3 -m unittest discover -s Tools/RuleResolver -p 'test_*.py' -v
+rtk proxy C:\Users\jacky\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe Tools/RuleResolver/rule_resolver.py --target Rules/Audio/SFX/Combat --tag Rules/Tags/Audio/Lightning.md --json
+rtk proxy C:\Users\jacky\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe -m unittest discover -s Tools/RuleResolver -p test_*.py -v
 ```
 
-`--output Design/EffectiveRules/example.md` 可同时保存结果。冲突报告是审查线索；需要人工判断的事实冲突不得仅依赖解析器的键优先级解决。
+`--output` 可按需保存一次解析结果。`Design/EffectiveRules/` 中已有文件是历史快照，普通任务不再持续生成；音频任务的实际来源记录由音频管线保存。

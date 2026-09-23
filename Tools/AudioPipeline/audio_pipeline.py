@@ -17,7 +17,7 @@ from datetime import datetime, timezone
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 from Tools.RuleResolver.rule_resolver import resolve_effective_rules
-from Tools.AudioPipeline.ffmpeg_audio import process_layer, mix_layers, inspect_wave
+from Tools.AudioPipeline.ffmpeg_audio import ffmpeg_executable, process_layer, mix_layers, inspect_wave
 
 MODELS = {
     "tangoflux": {"model": "declare-lab/TangoFlux", "max_duration": 30, "guidance": 4.5,
@@ -336,7 +336,7 @@ def main():
                 python = environment(name)
                 print(name, python, "revision", cached_revision(MODELS[name]["model"]), flush=True)
                 subprocess.run([str(python), "-X", "utf8", str(Path(__file__).with_name("local_worker.py")), "doctor"], check=True, timeout=120)
-            subprocess.run(["ffmpeg", "-version"], check=True, stdout=subprocess.DEVNULL)
+            subprocess.run([ffmpeg_executable(), "-version"], check=True, stdout=subprocess.DEVNULL)
         elif args.command in ("enable", "disable"):
             activate(args.cue, args.command == "enable")
         elif args.command == "build":

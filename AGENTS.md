@@ -6,9 +6,11 @@
 
 新 Agent 随后读 `RUNBOOK.md`，直接取得唯一 Unity 工程入口、当前环境的验证与构建命令、Windows Player 路径、结果位置和常见启动限制；更细的验收步骤再查 `Tools/Validation/README.md`。
 
-开始重要任务前，先读 `Rules/RULES.md`，再沿目标所在的 `Rules/` 路径逐级读取 `RULES.md`，最后加入相关 Tag，并输出 Effective Rules。路径规则子级覆盖父级；Tag 默认只补充，只有写明 `Override:` 和原因时才可覆盖。冲突必须在输出中可见，不得静默处理。参见 `Tools/RuleResolver/README.md`。
+普通任务直接从本文件、`RUNBOOK.md`、交接和相关设计/参考文档确认约束；不需要运行 RuleResolver、组合 Tag 或输出 Effective Rules。`Rules/` 中非音频条目保留为历史参考。音效制作例外：`Tools/AudioPipeline/audio_pipeline.py` 仍读取 `Rules/Audio/` 和配方引用的 Tag，经 RuleResolver 生成声音参数与来源记录；修改这些输入时按 `Tools/AudioPipeline/README.md` 验证。
 
 旧版出现过的技能、角色、事件、数值和剧情，先查 `Reference/OLD_PROJECT.md` 指向的旧源码及资源，再决定 PORT、ADAPT、REPLACE、REFERENCE、REMOVE 或 UNKNOWN。3D 化默认先改变表现，不擅自改动已确认的核心玩法和战斗规则。推断与未确认内容分别标记 `[INFERRED]`、`[UNKNOWN]`，不得冒充事实。
+
+领域边界：战斗继续遵守已确认的行动锁定与统一结算；UI 保留合法目标及确认步骤，世界事件进入独立战斗。动画的玩法事件与视觉片段分开，VFX 不重新定义玩法数值；模型从 Blender 接入 Unity，音频记录来源和许可并在运行时试听。既有角色/剧情先核对旧来源，新增剧情事实需用户确认。联机协议在明确规划前只作参考；适配旧存档先核对格式并拒绝无效进度。详见 `Design/TARGET_STATE.md`、`Reference/BATTLE_RULES_PORT.md` 和各领域现有资料。
 
 改动后按静态、逻辑、Unity 运行、玩法及视听层级验证。技术检查通过不等于审美通过。每次完成任务报告改了什么、原因、实际验证和遗留问题；在 `HANDOFF.md` 更新交接状态。
 

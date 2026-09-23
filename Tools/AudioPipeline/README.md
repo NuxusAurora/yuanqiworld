@@ -1,12 +1,14 @@
 # 元气本地分层音效管线
 
-技能/场景源文件 → YHRS → Codex 编写声音分层 → 每层英文 Prompt → TangoFlux 多候选 → FFmpeg → 最终 WAV → Unity 技能事件。
+技能/场景源文件 → 音频规则配置 → Codex 编写声音分层 → 每层英文 Prompt → TangoFlux 多候选 → FFmpeg → 最终 WAV → Unity 技能事件。规则配置仍由 RuleResolver 读取，这只是音频生产的技术依赖，不是普通 Agent 任务的强制流程。
 
 音乐/环境分支可用 Stable Audio Open 1.0。模型在已有 Conda 环境独立进程内运行，默认离线，只读原安装与缓存；旧音效保留为回退。
 
 ## 快速使用
 
 在 `YuanQi_3D/` 执行：
+
+当前 Codex 环境若 `python` 指向 WindowsApps 别名，使用项目 `RUNBOOK.md` 中已核对的 Python 路径替换下列命令中的 `python`。
 
 ```powershell
 rtk proxy python -X utf8 Tools/AudioPipeline/audio_pipeline.py doctor
@@ -32,7 +34,7 @@ rtk proxy python -X utf8 Tools/AudioPipeline/audio_pipeline.py enable --cue batt
 
 1. 阅读当前技能资产、场景描述、既有动作事件及旧项目来源。未确认设定标 `[UNKNOWN]`；`source` 指向已核对的源文件，计划记录其 SHA256。不要根据技能名捏造数值、角色声线或剧情。
 2. 拆解声音组成。准备、发射、命中是不同 cue/event；同一事件可分成瞬态、主体、尾音多个 layer。**命中不能提前混进发射音**，否则落空也有命中声。
-3. `target` 指向 `Rules/Audio/` 下的类别/战斗/具体技能规则路径；`tags` 叠加元素、强度、角色声音规则。保存完整加载顺序、来源哈希和 Effective Rules，冲突阻止生成。
+3. `target` 指向 `Rules/Audio/` 下的类别/战斗/具体技能规则路径；`tags` 叠加元素、强度、角色声音规则。音频任务内部保存加载顺序、来源哈希和解析结果，冲突阻止生成；不要求在普通任务报告中另存一份 Effective Rules。
 4. `audio.prompt.*` 的英文条目追加到每层 Prompt。声音 Tag 示例：`Rules/Tags/Audio/YuanQi.md`、`Lightning.md`、`LowIntensity.md`、`Zero.md`。玩法元素 Tag 可同时保留，但只标识元素的旧 Tag 不自动捏造音色。原 PowerTier 尚为占位，声音强度不冒充已确认玩法数值。
 5. Codex 在 `recipes.json` 写各层英文声学描述、时长、种子、候选数和处理参数。该清单是可审查的设计输入；脚本不另调云端 LLM，也不会自动理解未经阅读的技能文件。
 6. 试听后在 selection 选择候选、覆盖裁切起点、时序与音量，再混音与导入。selection.processing 会生成独立 selected WAV，原 WAV 和原候选保留。recipe 默认处理参数计入任务 ID，直接修改 recipe 会产生新任务；已有素材的剪辑应使用 selection.processing。
@@ -55,6 +57,8 @@ rtk proxy python -X utf8 Tools/AudioPipeline/audio_pipeline.py enable --cue batt
 ```
 
 ## FFmpeg 与来源记录
+
+音频处理优先使用环境变量 `YUANQI_FFMPEG` 指向的 `ffmpeg.exe`，未设置时才查 PATH；`doctor` 使用相同入口。当前 Codex 隔离终端无法执行 WinGet 链接，已验证 `C:\Users\jacky\miniconda3\envs\GPTSoVits\Library\bin\ffmpeg.exe` 可用。完整验证命令见项目 `RUNBOOK.md`；普通机器上仍可使用 PATH 中的 FFmpeg。
 
 - 原始 `raw.wav` 是浮点 WAV，保留模型未归一化输出。
 - 每层：裁切 → 时间归零 → 44.1 kHz → 高/低通与 EQ → 增益 → 淡入淡出 → 延迟补偿限幅 → PCM16。

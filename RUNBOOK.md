@@ -10,11 +10,11 @@
 
 ## 验证、构建、运行
 
-从本仓库根目录运行以下命令。当前 Windows 环境的 `python` 指向 WindowsApps 别名；下列 Codex 捆绑 Python 路径已验证能启动脚本。如果该路径在新环境中不存在，用 Codex 的 `load_workspace_dependencies` 查当前 Python 路径。
+从本仓库根目录运行以下命令。当前 Windows 环境的 `python` 指向 WindowsApps 别名；Codex 隔离终端也不能执行 WinGet 的 FFmpeg 链接。下列命令显式使用已验证的捆绑 Python 和 Conda FFmpeg。如果路径在新环境中不存在，用 Codex 的 `load_workspace_dependencies` 查 Python 路径，并按 `Tools/AudioPipeline/README.md` 核对 FFmpeg。
 
 ```powershell
-rtk proxy C:\Users\jacky\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe Tools/Validation/validate.py test
-rtk proxy C:\Users\jacky\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe Tools/Validation/validate.py all
+rtk proxy powershell -NoProfile -Command '$env:YUANQI_FFMPEG="C:/Users/jacky/miniconda3/envs/GPTSoVits/Library/bin/ffmpeg.exe"; & "C:\Users\jacky\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe" Tools/Validation/validate.py test'
+rtk proxy powershell -NoProfile -Command '$env:YUANQI_FFMPEG="C:/Users/jacky/miniconda3/envs/GPTSoVits/Library/bin/ffmpeg.exe"; & "C:\Users\jacky\.cache\codex-runtimes\codex-primary-runtime\dependencies\python\python.exe" Tools/Validation/validate.py all'
 ```
 
 - `test`：运行 Python 测试与 Unity EditMode、PlayMode 测试。
@@ -28,4 +28,5 @@ rtk proxy C:\Users\jacky\.cache\codex-runtimes\codex-primary-runtime\dependencie
 
 - 当前项目状态：`Design/CURRENT_STATE.md`；近期进展与待办：`HANDOFF.md`、最新 WorkLog。
 - 验证和构建细节：`Tools/Validation/README.md`；运行时工程：`Unity/Assets/`；资产制作：`Blender/`、`Tools/BlenderAutomation/`。
+- 音效生成见 `Tools/AudioPipeline/README.md`。其 `Rules/Audio/` 和配方 Tag 是仍在使用的工具输入；其他开发任务不必运行 RuleResolver 或输出 Effective Rules。
 - 完成任务后按 `AGENTS.md` 更新交接、另建 WorkLog，并只提交本任务相关文件。其他未提交工作不属于本任务。

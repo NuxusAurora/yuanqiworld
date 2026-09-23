@@ -1,5 +1,11 @@
 # 当前交接（2026-09-22）
 
+## 最新：YHRS 日常流程简化已实施
+
+普通 Agent 任务现在从 `AGENTS.md`、`RUNBOOK.md`、本交接、最新 WorkLog 和相关设计/参考资料开工，不再强制运行 RuleResolver、组合 Tag 或输出 Effective Rules。原非音频规则与 `Design/EffectiveRules/` 快照保留作历史参考；战斗、UI、世界、角色、模型、存档等关键边界已在 `AGENTS.md` 指向现行依据。`Design/YHRS_IMPROVEMENT_PLAN.md` 记录逐类审计和实施结果。
+
+音频管线仍实际依赖 RuleResolver、`Rules/RULES.md`、`Rules/Audio/` 和配方 Tag；这些输入及来源哈希继续保留。修改前后音频规划均为 10 个 cue、28 个层候选，Prompt、处理参数、声道和峰值逐项一致。RuleResolver 测试 6/6、验证工具测试 4/4、音频测试 13/13 通过。当前 Codex 隔离终端不能执行 WinGet FFmpeg 链接，音频工具增加 `YUANQI_FFMPEG` 路径覆盖，并在 `RUNBOOK.md` 提供已验证的环境命令；指南命令的 `validate.py --help` 已通过。本轮没有修改 Unity 运行时代码或资产，也未重跑 Unity EditMode、PlayMode、Player。下一项实际开发任务按新入口使用，若发现具体缺项，只补相应指南或权威资料。工作记录：`WorkLogs/2026-09-22-19-yhrs-simplification.md`。
+
 ## 最新：新 Agent 运行指南入口
 
 `AGENTS.md` 现要求新 Agent 阅读 `RUNBOOK.md`；指南集中列出唯一 Unity 工程、当前可用 Python、验证/构建命令、Player 路径、证据目录和常见启动限制，详细运行验收仍指向 `Tools/Validation/README.md`。已核对文件及工具路径，并用捆绑 Python 成功执行 `validate.py --help`；本轮只改文档，没有重新运行 Unity 测试或构建。`Design/YHRS_IMPROVEMENT_PLAN.md` 已补上“简化规则时保留实际运行指导”的要求，其他规则简化步骤尚未实施，现行 YHRS 约定仍生效。工作记录：`WorkLogs/2026-09-22-18-agent-runbook.md`。

@@ -1,47 +1,32 @@
-# YHRS 简化计划（取代原改进计划，待实施）
+# YHRS 简化实施记录（2026-09-22）
 
-## 决定与目标
+## 已采用的工作方式
 
-不再把 YHRS 扩建成更完整的规则系统。新 Agent 需要一份能直接指导开工和运行的稳定入口，避免每次重新搜索 Unity 工程、验证命令与 Player 位置。`AGENTS.md` 负责必读顺序和约束，`RUNBOOK.md` 负责实际操作，设计文档与源码提供事实依据。YHRS 的路径、Tag 和解析器可留作历史参考，但不应成为每项重要任务的必经流程。
+普通 Agent 任务从 `AGENTS.md`、`RUNBOOK.md`、`HANDOFF.md`、最新 WorkLog 和相关设计/参考资料开工；不再强制运行 RuleResolver、组合 Tag 或输出 Effective Rules。已确认玩法、旧项目只读、未知内容标记、分层验证与交接提交要求继续有效。运行指南继续提供可执行的 Unity、测试和 Player 入口。
 
-本计划只简化协作约定和文档入口，不改变已确认的玩法、剧情、数值、Unity 行为或旧项目只读边界。计划本身尚未生效；现行 `AGENTS.md` 和 `Rules/RULES.md` 在实施前仍需遵守。
+**音频例外：**`Tools/AudioPipeline/audio_pipeline.py` 仍调用 RuleResolver，读取 `Rules/RULES.md`、`Rules/Audio/` 及 `recipes.json` 引用的 Tag，以确定 Prompt、声道、淡化、峰值与来源记录。这个技术依赖和测试保留；普通任务无需调用它。
 
-已先行完成运行指引：`AGENTS.md` 现要求新 Agent 阅读 `RUNBOOK.md`。其余规则简化步骤仍待实施。
+## 约束去向审计
 
-## 当前依据
+| 原规则位置 | 处理及现行入口 |
+| --- | --- |
+| 根规则、Development | 旧项目只读、确认玩法、未知标记、纵向切片、验证和交接流程由 `AGENTS.md` 承载；根文件只保留解析器兼容值。 |
+| Battle、UI、World | 行动锁定/统一结算、合法目标和确认、第三人称世界与独立战斗由 `AGENTS.md`、`Design/TARGET_STATE.md`、`Reference/BATTLE_RULES_PORT.md` 承载。 |
+| Characters、Story | 旧来源核对、未确认内容与新增剧情事实的边界由 `AGENTS.md`、`Reference/OLD_PROJECT.md` 承载。 |
+| Models、Animation、VFX | Blender→Unity、运行验收、玩法事件与视觉片段分离、VFX 不改玩法数值由 `AGENTS.md` 和目标状态承载。 |
+| Network、Save | 联机协议暂作参考、旧存档先核对格式且拒绝无效进度由 `AGENTS.md` 和目标状态承载。 |
+| Audio 各级规则及配方引用的 Audio/Elements Tag | **仍为音频管线输入**，不改声学参数；见 `Tools/AudioPipeline/README.md`。 |
+| 其余 Tag 与 `Design/EffectiveRules/` | 分类/占位与历史快照保留供查询；不作为普通任务的自动生效规则。 |
 
-- `Rules/` 有 18 份 `RULES.md`，`Rules/Tags/` 有 19 份 Markdown（含 README），`Design/EffectiveRules/` 有 20 份已保存结果。
-- RuleResolver 只组合字符串键值并报告覆盖；它不能判断实现是否遵守规则。短标签与分类占位的实用性有限。
-- 开工、WorkLog、提交和验证流程已在 `AGENTS.md` 写明；详细玩法事实及验收依据位于 `Design/`、`Reference/`、旧源码和测试中。继续维护两套流程容易产生分歧。
+日期较早的设计和审查文档可能保留当时的 Effective Rules 章节，那是历史证据，不再规定当前流程。已导入音频的 provenance 保留当时规则哈希，不追溯改写。
 
-## 实施步骤
+## 验证
 
-### 1. 确认不能丢失的约束
+- 修改前后均可规划 10 个音频 cue、28 个层候选；逐项比较 Prompt、处理参数、声道和峰值相同。根文件哈希改变会使未来重新规划的 job ID 改变，旧来源记录保持原状。
+- RuleResolver 单元测试 6/6、验证工具单元测试 4/4 通过。
+- 音频测试 13/13 通过。当前隔离终端的 WinGet FFmpeg 链接虽在 PATH 中却不可执行；音频工具新增 `YUANQI_FFMPEG` 显式路径覆盖，回归测试先按预期失败、实现后通过，完整音频测试用本机 Conda FFmpeg 通过。`RUNBOOK.md` 提供可复制的环境命令。
+- 本轮没有修改 Unity 运行时代码或资产，未重新运行 Unity EditMode、PlayMode 或 Player；此前的运行结果不冒充本轮验证。
 
-检查现有根规则、领域规则、Tag，以及仓库对 RuleResolver 和 Effective Rules 输出的实际引用。逐条区分：已确认的项目底线、可追溯的玩法事实、重复流程、分类标签和未确认占位。把必须保留的条目及其来源列入实施 WorkLog；遇到来源不明的玩法内容，保持 `[UNKNOWN]`，不据短标签补造事实。
+## 后续维护
 
-**验收：**旧项目只读、保留已确认玩法、推断/未知标记、变更验证等底线都有明确的新入口；任何拟停止使用的规则都已核对调用方与事实来源。
-
-### 2. 建立单一的日常入口
-
-在 `AGENTS.md` 保留开工、交接、WorkLog、提交和分层验证要求，并让每个新 Agent 读取 `RUNBOOK.md`。运行指南集中列出唯一 Unity 工程、所需工具、验证/构建/启动命令、输出位置和常见失败入口；详细验收仍链接 `Tools/Validation/README.md`。领域事实留在已有权威文档及测试中，不把 18 份短规则逐条改写成另一套长文档。更新 `Design/TARGET_STATE.md`，把 YHRS 从目标工作流改为历史参考。
-
-**验收：**新 Agent 从 `AGENTS.md` 一跳可到运行指南，照其步骤找到工程、执行验证、构建和启动 Player，并知道去哪里看结果；同一流程要求只在一个权威位置维护，且没有改变玩法合同。`RUNBOOK.md` 的命令须与实际脚本、Unity 版本和当前环境核对。
-
-### 3. 退出强制解析与快照流程
-
-同步修改 `AGENTS.md` 和 `Rules/RULES.md`，取消“重要任务必须解析并输出 Effective Rules”的要求。`Tools/RuleResolver/README.md` 明确工具为可选的历史规则查询方式，不增加新功能。现有 `Rules/`、Tag 和 20 份 `Design/EffectiveRules/` 输出先保留；给历史输出加简短说明，避免被当作当前规则。日常任务直接说明相关约束及实际验证，不再新建完整规则快照。
-
-**验收：**活跃入口不再要求调用解析器或生成快照；历史资料仍可查阅，且不会与当前权威文档混淆。解析器的 CLI/JSON 接口保持原样。
-
-### 4. 用一次真实任务复核
-
-在下一项实际开发任务中，从 `AGENTS.md`、`RUNBOOK.md`、交接和相关设计文档直接开始，核对能否按指南运行项目、找到必要约束并给出测试或运行证据。若发现遗漏，只补具体的运行指南、权威文档或测试；只有出现真实的多路径冲突和维护需求时，才重新评估规则解析机制。
-
-**完成标准：**该任务不依赖 Effective Rules 也能定位约束、完成验证并说明依据；没有新增重复快照或遗失已确认玩法。是否归档或删除 RuleResolver 与旧规则文件，留待确认无调用方后单独决定。
-
-## 实施边界
-
-- 先查引用再改入口；不批量删除历史文件。
-- 本计划不授权修改旧项目，也不改变任何 Unity 运行逻辑。
-- 当前工作树有其他任务的未提交改动。实施时只暂存本任务相关文档和必要工具文件，按项目约定验证、更新交接并本地提交。
+新增跨任务约束优先写入 `AGENTS.md` 或已有事实文档，并附对应验证依据；运行命令变化时同步更新 `RUNBOOK.md`。修改 `Rules/Audio/`、配方 Tag 或 RuleResolver 时复核音频计划和音频测试。若将来确实出现大量跨领域覆盖冲突，再评估是否需要通用规则系统。

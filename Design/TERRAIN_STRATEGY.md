@@ -40,6 +40,8 @@
 
 ## Effective Rules
 
+[HISTORICAL] 本节记录方案撰写时的规则解析与设计边界；当前 Agent 开工流程以项目 `AGENTS.md`、`RUNBOOK.md` 为准，不需重新输出 Effective Rules。
+
 加载顺序：`AGENTS.md` → `HANDOFF.md` → 最新 WorkLog → `Rules/RULES.md` → Path Rules `Rules/World/RULES.md`、`Rules/Development/RULES.md`、`Rules/Models/RULES.md` → Tag `Rules/Tags/Regions/README.md`。无相互覆盖或冲突。
 
 - 第一阶段只做元初岛测试区纵向切片；维持第三人称跟随和世界事件进入独立战斗。

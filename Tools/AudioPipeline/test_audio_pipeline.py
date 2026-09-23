@@ -8,7 +8,7 @@ from unittest.mock import patch, MagicMock
 import wave
 
 from Tools.AudioPipeline import audio_pipeline as pipeline
-from Tools.AudioPipeline.ffmpeg_audio import process_layer, mix_layers, inspect_wave
+from Tools.AudioPipeline.ffmpeg_audio import ffmpeg, process_layer, mix_layers, inspect_wave
 from Tools.AudioPipeline.local_worker import tango_wave
 
 
@@ -27,6 +27,17 @@ class AudioPipelineTests(unittest.TestCase):
 
     def tearDown(self):
         self.temp.cleanup()
+
+    def test_explicit_ffmpeg_binary_works_without_path_lookup(self):
+        executable = self.root / "ffmpeg.exe"
+        executable.write_bytes(b"test binary")
+        with patch.dict("os.environ", {"YUANQI_FFMPEG": str(executable)}):
+            with patch("Tools.AudioPipeline.ffmpeg_audio.shutil.which", return_value=None):
+                with patch("Tools.AudioPipeline.ffmpeg_audio.subprocess.run",
+                           return_value=MagicMock(returncode=0, stderr="")) as run:
+                    ffmpeg(["-version"], self.root / "ffmpeg.log")
+        self.assertEqual(str(executable), run.call_args.args[0][0])
+        self.assertTrue((self.root / "ffmpeg.log").is_file())
 
     def test_tango_seed_reaches_the_sampler_instead_of_wrapper_default_zero(self):
         engine = MagicMock()

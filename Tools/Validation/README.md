@@ -2,6 +2,8 @@
 
 本工具固定使用仓库内 `Unity/` 工程，不受当前工作目录影响。根目录不是 Unity 项目入口。Python 仅使用标准库；Unity 版本从 `Unity/ProjectSettings/ProjectVersion.txt` 读取。
 
+当前 Codex 隔离终端的 Python/FFmpeg 路径见项目 `RUNBOOK.md`，可直接复制其中的验证命令；下列命令适用于 Python 与 FFmpeg 已正常配置在环境中的终端。
+
 ```powershell
 rtk proxy python Tools/Validation/validate.py test
 rtk proxy python Tools/Validation/validate.py configure
@@ -9,7 +11,7 @@ rtk proxy python Tools/Validation/validate.py build
 rtk proxy python Tools/Validation/validate.py all
 ```
 
-- `test`：RuleResolver、验证工具、历史音频生成工具及 Unity EditMode/PlayMode。
+- `test`：RuleResolver（仍被音频管线使用）、验证工具、历史音频生成工具及 Unity EditMode/PlayMode；普通任务无需单独输出解析结果。
 - `configure`：验证资源，保留已有场景内容，配置战斗角色、音效和 URP 特效引用。
 - `build`：生成 `Builds/SingleGunSlice.exe` 和 `Builds/build-receipt.json`。
 - `all`：依次 configure、test、build。

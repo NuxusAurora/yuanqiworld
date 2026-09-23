@@ -6,6 +6,7 @@ Unity 项目唯一入口是 **`Unity/`**，版本见 `Unity/ProjectSettings/Proj
 
 - 当前事实：[Design/CURRENT_STATE.md](Design/CURRENT_STATE.md)
 - 当前交接：[HANDOFF.md](HANDOFF.md)；历史记录：[WorkLogs/](WorkLogs/)
+- 新 Agent 运行指南：[RUNBOOK.md](RUNBOOK.md)
 - 验证和构建：[Tools/Validation/README.md](Tools/Validation/README.md)
 - 工程审查：[Design/PROJECT_REVIEW_2026-09-19.md](Design/PROJECT_REVIEW_2026-09-19.md)
 - 旧工程只读边界：[Reference/OLD_PROJECT.md](Reference/OLD_PROJECT.md)

@@ -1,6 +1,7 @@
 """Explicit, logged FFmpeg processing. Originals are never modified."""
 import array
 import math
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -15,10 +16,20 @@ def number(value, low, high, label):
     return value
 
 
-def ffmpeg(arguments, log):
+def ffmpeg_executable():
+    configured = os.environ.get("YUANQI_FFMPEG")
+    if configured:
+        if not Path(configured).is_file():
+            raise RuntimeError(f"YUANQI_FFMPEG does not point to a file: {configured}")
+        return configured
     executable = shutil.which("ffmpeg")
     if not executable:
         raise RuntimeError("ffmpeg is not on PATH")
+    return executable
+
+
+def ffmpeg(arguments, log):
+    executable = ffmpeg_executable()
     command = [executable, "-hide_banner", "-nostdin", "-y", *map(str, arguments)]
     result = subprocess.run(command, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=180)
     with Path(log).open("a", encoding="utf-8") as stream:
