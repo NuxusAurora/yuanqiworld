@@ -1,12 +1,16 @@
 # 当前交接（2026-09-22）
 
+## 最新：元初岛红点确认是支线剧情
+
+用户明确确认原始地图的三个红点均为支线剧情节点。`Design/TerrainLayout/layout-spec.json` 已改为白点 `M01`–`M10`、红点 `B01`–`B03`；西南红点 `B01` 不再充当主线起点。主线布局从西侧港口附近白点 `M01` 到东侧城市中心白点 `M10`，港口入口为 `M01`→`M02` 分支；西南支线接入段单独标记。红色虚线的关联已写入 `side_story_links`，可通行性仍未知，未给西北及东部支线生成道路。已重新生成布局 JSON、编号图和蒙版，验证输出 `LAYOUT_PASS: 13 traced markers, 479 coast vertices, 11 binary masks`，人工核对图上 10 白/3 红及编号位置。建议的首段地形切片改为 `M01`→`M03` 主路与 `M01`→`M02` 港口支路一带；具体支线剧情和世界尺度仍待设计。工作记录：`WorkLogs/2026-09-22-11-side-story-nodes.md`。
+
 ## 最新：本仓库 Git SSH 经代理连接 GitHub
 
 Clash Verge/Mihomo 在 `127.0.0.1:7897` 提供 HTTP CONNECT 代理；通过它连接 `github.com:22` 已收到 SSH 标识，并完成密钥交换。新增 `Tools/Git/ssh_http_connect.py` 和 GitHub 官方 Ed25519 主机公钥 `Tools/Git/github_known_hosts`；该公钥指纹 `SHA256:+DiY3wvvV6TuJJhbpZisF/zLDA0zPMSvHdkr4UvCOqU` 已与 GitHub 官方文档核对。本地仓库 `.git/config` 的 `core.sshCommand` 现通过该代理并启用严格主机密钥校验；此设置只作用于当前仓库，随本地 `.git/config` 保存。`git ls-remote origin HEAD` 已从 TCP 连接失败推进到 `Permission denied (publickey)`：当前 Codex 隔离用户目录无 SSH 私钥和 agent，因此仓库读取/推送仍未验证，也未推送。工作记录：`WorkLogs/2026-09-22-09-github-ssh-proxy.md`。
 
 ## 最新：元初岛概念图转可编辑布局数据
 
-已将用户提供的原始带标记地图和清理后的地形图归档到 `Design/TerrainLayout/`，生成 `Derived/layout-review.png`、`layout-data.json` 和 11 张同尺寸二值蒙版，并保留原图 10 个白点、3 个红点的对应坐标。北侧被画幅裁切的海岸以独立蒙版标记为推断；港口栈桥与天然陆地分离，主路线与栈桥路段分层。`Tools/TerrainLayout/build_layout.py` 可重复生成，`validate_layout.py` 输出 `LAYOUT_PASS: 13 traced markers, 479 coast vertices, 11 binary masks`。已查看编号图与陆地蒙版；这仍是无米制尺度和真实海拔的布局草案，未创建 Unity Terrain、未做 Player 验收。下一步据此制作西南登陆点至西侧港口的 60–100 米地形切片，并修整港湾岸线。工作记录：`WorkLogs/2026-09-22-10-island-layout-data.md`。
+已将用户提供的原始带标记地图和清理后的地形图归档到 `Design/TerrainLayout/`，生成 `Derived/layout-review.png`、`layout-data.json` 和 11 张同尺寸二值蒙版，并保留原图 10 个白点、3 个红点的对应坐标。北侧被画幅裁切的海岸以独立蒙版标记为推断；港口栈桥与天然陆地分离，主路线与栈桥路段分层。`Tools/TerrainLayout/build_layout.py` 可重复生成，`validate_layout.py` 输出 `LAYOUT_PASS: 13 traced markers, 479 coast vertices, 11 binary masks`。已查看编号图与陆地蒙版；这仍是无米制尺度和真实海拔的布局草案，未创建 Unity Terrain、未做 Player 验收。此处原建议的西南登陆点切片已由上方红点更正取代。工作记录：`WorkLogs/2026-09-22-10-island-layout-data.md`。
 
 ## 最新：人机 AI 决策逻辑重设计（未实施）
 
@@ -38,7 +42,7 @@ Unity 验证 `Generated/Validation/20260923T003636478173Z/`：EditMode 144/144�
 
 ## 最新：元初岛地形建造方案（未实施）
 
-已根据用户的 2D 岛屿概念图和当前工程，记录 `Design/TERRAIN_STRATEGY.md`。当前 `WorldPrototype` 仍是约 40×40 米平面测试区，尚无正式地形或环境模型。建议先制作西南登陆点至西侧港口入口的 60–100 米可玩切片；可行走地表用 Unity Terrain，陡崖、礁石、码头、建筑用 Blender→Unity 可复用网格，海岸/道路/山脊先转为正交布局数据。图中尺度和路线含义未确认，不能从画面亮度直接推高度图。下一步先确认首段路线和尺度，再做 Player 实走与视觉验收。工作记录：`WorkLogs/2026-09-22-04-terrain-strategy.md`。现有未提交 MainRoom 工作树改动未纳入本轮。
+已根据用户的 2D 岛屿概念图和当前工程，记录 `Design/TERRAIN_STRATEGY.md`。当前 `WorldPrototype` 仍是约 40×40 米平面测试区，尚无正式地形或环境模型。原先建议的西南登陆点切片已被红点支线更正取代；现建议西侧港口白点 `M01`→内陆 `M03` 主路及 `M01`→港口入口 `M02` 支路一带的 60–100 米可玩切片。可行走地表用 Unity Terrain，陡崖、礁石、码头、建筑用 Blender→Unity 可复用网格，海岸/道路/山脊先转为正交布局数据。图中尺度和路线的最终可通行性未确认，不能从画面亮度直接推高度图。下一步确定首段米制尺度，再做 Player 实走与视觉验收。工作记录：`WorkLogs/2026-09-22-04-terrain-strategy.md`。
 
 ## 最新：闪电结算音 v3 改为击穿物体
 

@@ -136,7 +136,7 @@ def make_review(masks: dict[str, np.ndarray], nodes: list[dict], pad: int) -> No
     legend = (18, 18, 385, 177)
     draw.rounded_rectangle(legend, radius=12, fill=(13, 45, 58), outline=(227, 221, 192), width=2)
     draw.text((34, 30), "YUANCHU ISLAND / LAYOUT DRAFT", font=small, fill="white")
-    draw.text((34, 65), "White/red: original marker colors", font=font(16), fill="white")
+    draw.text((34, 65), "White: main nodes  /  Red: side story", font=font(16), fill="white")
     draw.text((34, 90), "Orange north coast: inferred completion", font=font(16), fill="white")
     draw.text((34, 115), "No measured height or world scale yet", font=font(16), fill="white")
     draw.text((34, 140), "North up  /  x east  /  z north", font=font(16), fill="white")
@@ -253,6 +253,7 @@ def main() -> None:
         "masks": {name: f"Derived/masks/{name}.png" for name in masks},
         "nodes": nodes,
         "roads": spec["roads"],
+        "side_story_links": spec["side_story_links"],
         "ridge_lines": spec["ridge_lines"],
         "inland_water": spec["inland_water"],
         "buildable_areas": spec["buildable_areas"],

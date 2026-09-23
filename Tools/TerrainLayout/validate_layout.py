@@ -60,21 +60,35 @@ def main() -> None:
     assert len(node_ids) == len(set(node_ids)) == 13
     assert sum(node["source_color"] == "white" for node in data["nodes"]) == 10
     assert sum(node["source_color"] == "red" for node in data["nodes"]) == 3
+    assert {node["id"] for node in data["nodes"] if node["source_color"] == "white"} == {
+        f"M{index:02d}" for index in range(1, 11)
+    }
+    assert {node["id"] for node in data["nodes"] if node["source_color"] == "red"} == {
+        f"B{index:02d}" for index in range(1, 4)
+    }
     for node in data["nodes"]:
         x, y = node["canvas_px"]
         assert 0 <= x < width and 0 <= y < source_height + padding
         assert land[y, x], f"Node {node['id']} sits outside land"
         assert 0 <= node["source_px"][0] < 1536 and 0 <= node["source_px"][1] < 1024
         if node["source_color"] == "red":
-            assert node["status"] == "unknown_gameplay", "Red node meaning was silently invented"
+            assert node["kind"] == "side_story" and node["status"] == "confirmed_type"
+            assert node["content_status"] == "unknown", "Side story content was silently invented"
+
+    assert data["side_story_links"] == spec["side_story_links"]
+    assert {link["to"] for link in data["side_story_links"]} == {"B01", "B02", "B03"}
+    assert all(link["from"] in node_ids and link["traversability"] == "unknown" for link in data["side_story_links"])
+    assert spec["roads"][0]["id"] == "main_route"
+    assert spec["roads"][0]["points"][0] == next(node["at"] for node in spec["nodes"] if node["id"] == "M01")
+    assert spec["roads"][0]["points"][-1] == next(node["at"] for node in spec["nodes"] if node["id"] == "M10")
 
     for route in spec["roads"]:
         samples = list(route_samples(route["points"], padding))
         assert samples, f"Route {route['id']} has no length"
         assert all(0 <= x < width and 0 <= y < source_height + padding for x, y in samples)
         off_land = [(x, y) for x, y in samples if not land[y, x]]
-        if route["id"] == "main_route":
-            assert not off_land, f"Main route leaves land at {off_land[:5]}"
+        if route["id"] == "main_route" or route.get("surface") == "terrain":
+            assert not off_land, f"Terrain route {route['id']} leaves land at {off_land[:5]}"
         else:
             assert route["surface"] == "terrain_with_port_mesh_bridge"
             assert all(masks["port-structure"][y, x] for x, y in off_land), (
