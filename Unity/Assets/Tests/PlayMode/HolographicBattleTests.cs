@@ -17,6 +17,38 @@ namespace YuanQi3D.Tests
     public sealed class HolographicBattleTests
     {
         [UnityTest]
+        public IEnumerator CardsWithoutSelectionClipsPlayTheLegacyWoodClickButGunsKeepTheirCockSound()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            var menu = controller.Menu;
+            var selectionAudio = menu.GetComponent<AudioSource>();
+            Assert.That(selectionAudio.clip.name, Is.EqualTo("YuanQi_Select"));
+            Assert.That(selectionAudio.clip.length, Is.EqualTo(.12f).Within(.001f));
+            var samples = new float[selectionAudio.clip.samples];
+            Assert.That(selectionAudio.clip.GetData(samples, 0), Is.True);
+            Assert.That(samples.Any(sample => Mathf.Abs(sample) > .01f), Is.True);
+
+            menu.ChooseSlot(1); // Foundation category
+            Assert.That(selectionAudio.isPlaying, Is.True);
+            yield return new WaitForSeconds(.2f);
+            menu.Cards.Single(card => card.Key == "Duang").Activate();
+            Assert.That(selectionAudio.isPlaying, Is.True, "A skill without its own selection clip needs the wood click.");
+
+            yield return new WaitForSeconds(.2f);
+            controller.CurrentBattle.Classic.DebugAdjustEnergy(1, 1);
+            menu.ShowCategories();
+            menu.Cards.Single(card => card.Key == "category-1").Activate();
+            menu.Cards.Single(card => card.Key == "collection-Guns").Activate();
+            Assert.That(selectionAudio.isPlaying, Is.True, "Collection cards also need selection feedback.");
+            yield return new WaitForSeconds(.2f);
+            menu.Cards.Single(card => card.Key == "SingleGun").Activate();
+            Assert.That(selectionAudio.isPlaying, Is.False, "Gun cards keep the delayed cocking cue without a wood click.");
+            Assert.That(Object.FindFirstObjectByType<BattlePresentationPlayer>().IsPreparingGun, Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator BattleOpensOnlyAvailableWorldSpaceCategoriesInFrontOfPlayer()
         {
             WorldBattleSession.StartNewGame();

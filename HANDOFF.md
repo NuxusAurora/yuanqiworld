@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：无专属音效卡片使用旧版木质选中音
+
+战斗全息菜单选择目录卡、集合卡，以及没有专属选择音的招式卡时，播放旧项目 `BattleSoundPalette.CreateWoodClick` 同参数合成的 0.12 秒木质短音；若招式将来有 `Resources/YuanQi/Battle/Audio/Selection/<SkillId>`，优先播放专属音。枪械卡仍只在拔枪后播放现有上膛音，避免双响。旧项目保持只读；来源与许可状态见 `Unity/Assets/Game/Audio/PROVENANCE.md`，实现见 `HolographicBattleMenu.cs`。
+
+Unity 队列 `#89` 测试见 `Generated/Validation/20260923T144935323007Z/`：EditMode 157/157、PlayMode 97/97；新增用例验证木质片段非静音、目录与集合选择触发、普通招式回退及枪械例外。队列 `#94` Windows Player 构建成功，见 `Generated/Validation/20260923T150610223452Z/summary.json`。队列 `#91` 的 Unity 构建本身退出 0，但并行任务新增 Unity 源文件，构建前后摘要不同，因此未写成功回执；`#94` 重建时摘要稳定。真人听感与音量仍待在最新 Player 中试听。工作记录：`WorkLogs/2026-09-23-23-wooden-card-selection.md`。同一工作树中的地形、特效等其他任务改动不属于本次提交。
+
 ## 最新：复活音效与非战斗跳跃
 
 进入游戏或战斗返回主房间时，`RoomRespawnVfx` 同步播放 1.2 秒的青金色上升音；WAV 由仓库脚本确定性合成，来源、SHA256 与许可说明见 `Unity/Assets/Game/Audio/PROVENANCE.md`。主房间和 `WorldPrototype` 现在按空格（手柄南键）跳跃：仅落地后的新按键触发，空中再次按键不重置跃起，落地后可再跳；提示文字已更新。战斗阶段没有接入跳跃。源码见 `MainRoomModeController.cs`、`WorldPrototypeController.cs`、`RoomRespawnVfx.cs`，输入见 `YuanQiGameplay.inputactions`。

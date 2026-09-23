@@ -14,6 +14,8 @@ namespace YuanQi3D.UI
         private Action confirm;
         private Func<BattleSkillCard, bool> canUseSkill;
         private HolographicCard hover;
+        private AudioSource selectionAudio;
+        private AudioClip woodenSelection;
         private readonly struct MenuEntry
         {
             public MenuEntry(BattleSkillCard skill) { Skill = skill; Collection = null; Title = null; SkillCount = 0; }
@@ -36,6 +38,12 @@ namespace YuanQi3D.UI
             selected = onSelect;
             confirm = onConfirm;
             canUseSkill = canUse ?? throw new ArgumentNullException(nameof(canUse));
+            selectionAudio = gameObject.AddComponent<AudioSource>();
+            selectionAudio.playOnAwake = false;
+            selectionAudio.spatialBlend = 0f;
+            selectionAudio.volume = .72f;
+            woodenSelection = CreateWoodClick();
+            selectionAudio.clip = woodenSelection;
             transform.SetPositionAndRotation(player.position, player.rotation);
             ShowCategories();
         }
@@ -57,7 +65,7 @@ namespace YuanQi3D.UI
                 Add("category-" + categoryIndex, i + 1, i, categories.Length, category, BattleSkillCatalog.Label(category),
                     "招式目录", new[] { "元", "武", "术", "异" }[categoryIndex],
                     $"{categories[i].Count:00} 张当前可用招式卡",
-                    "瞄准点击 / 数字进入", () => OpenCategory(category));
+                    "瞄准点击 / 数字进入", () => { PlaySelectionSound(); OpenCategory(category); });
             }
         }
         public void OpenCategory(BattleCardCategory category)
@@ -118,7 +126,8 @@ namespace YuanQi3D.UI
             int count, BattleCardCategory category)
         {
             Add("collection-" + collection, slot, index, count, category, title, "招式集合", "集",
-                $"{number} 种招式\n\n点进去具体选择", "瞄准点击 / 数字进入", () => OpenCollection(collection));
+                $"{number} 种招式\n\n点进去具体选择", "瞄准点击 / 数字进入",
+                () => { PlaySelectionSound(); OpenCollection(collection); });
         }
         private void AddSkill(BattleSkillCard skill, int slot, int index, int count)
         {
@@ -129,6 +138,7 @@ namespace YuanQi3D.UI
         {
             if (!InputEnabled) return;
             if (!canUseSkill(card)) { ShowCategories(); return; }
+            PlaySelectionSound(card);
             Selection = card;
             ShowSelection();
             selected?.Invoke(card);
@@ -215,6 +225,48 @@ namespace YuanQi3D.UI
             hover = null;
             foreach (var card in cards) { card.gameObject.SetActive(false); Destroy(card.gameObject); }
             cards.Clear();
+        }
+
+        private void PlaySelectionSound(BattleSkillCard skill = null)
+        {
+            // Gun cards already play their own cocking sound after the draw animation.
+            if (skill != null && BattleSkillCatalog.InCollection(BattleCardCollection.Guns).Contains(skill)) return;
+            AudioClip clip = skill == null ? null :
+                Resources.Load<AudioClip>($"YuanQi/Battle/Audio/Selection/{skill.id}");
+            selectionAudio.PlayOneShot(clip != null ? clip : woodenSelection, .42f);
+        }
+
+        // Ported from the old project's BattleSoundPalette.CreateWoodClick.
+        private static AudioClip CreateWoodClick()
+        {
+            const int rate = 44100;
+            const float duration = .12f;
+            int count = Mathf.CeilToInt(rate * duration);
+            var samples = new float[count];
+            uint seed = 0xA53C9E17u;
+            for (int i = 0; i < count; i++)
+            {
+                float t = i / (float)rate;
+                float decay = Mathf.Exp(-t * 42f);
+                float attack = 1f - Mathf.Exp(-t * 900f);
+                float resonance = Mathf.Sin(2f * Mathf.PI * 178f * t) * .58f +
+                    Mathf.Sin(2f * Mathf.PI * 326f * t) * .28f +
+                    Mathf.Sin(2f * Mathf.PI * 612f * t) * .14f;
+                seed = seed * 1664525u + 1013904223u;
+                float knock = ((seed >> 9) / 8388607f) * 2f - 1f;
+                float transient = knock * Mathf.Exp(-t * 260f) * .32f;
+                float echo = t > .009f ? Mathf.Sin(2f * Mathf.PI * 244f * (t - .009f)) *
+                    Mathf.Exp(-(t - .009f) * 70f) * .18f : 0f;
+                samples[i] = Mathf.Clamp((resonance + echo + transient) * decay * attack * .72f, -1f, 1f);
+            }
+            var clip = AudioClip.Create("YuanQi_Select", count, 1, rate, false);
+            clip.SetData(samples, 0);
+            return clip;
+        }
+
+        private void OnDestroy()
+        {
+            if (woodenSelection != null) Destroy(woodenSelection);
         }
     }
 }

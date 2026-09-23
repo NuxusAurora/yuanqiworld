@@ -14,6 +14,10 @@
 
 本次迁移经用户在当前任务中明确授权。源项目 `D:\Code\codex\codex-work\元气` 保持只读；以下文件从其当前磁盘快照复制到本项目的 `Resources`，供 `BattlePrototypeController` 运行时直接加载。
 
+### 木质选卡短音（2026-09-23）
+
+用户要求无专属音效的卡片选中时沿用旧项目木质声。旧项目此声没有独立音频文件，而是由 `Assets/Game/UI/Battle/BattleSoundPalette.cs` 的 `CreateWoodClick` 在运行时确定性合成。本项目将相同采样公式、44.1 kHz 单声道、0.12 秒时长及播放增益移入 `HolographicBattleMenu.cs`；目录卡、集合卡和无专属选中音的招式卡使用它，枪械卡继续使用拔枪后的上膛音。旧项目源码未修改；合成声随项目使用，单独许可凭据为 `[UNKNOWN]`。
+
 | 旧项目源文件 | 本项目资源路径 | 用途 |
 | --- | --- | --- |
 | `Assets/Resources/YuanQi/Battle/Audio/Selection/YuanQi_GunCock.mp3` | `YuanQi/Battle/Audio/Selection/YuanQi_GunCock` | 选择任意 IsGun 枪械后，拔枪完成、开始拉套筒时播放 |
