@@ -1,5 +1,11 @@
 # 当前交接（2026-09-22）
 
+## 最新：人机门改为靠近按 E、开门后走入
+
+`MainRoomModeController` 现让角色用 WASD/Shift 在三门房间移动，镜头跟随；靠近人机门时显示 E 提示，按 E 后左右门扇滑开并露出黑暗入口，角色继续走入才加载 `BattlePrototype`。鼠标点门和按钮入口已移除，未触碰联网门、冒险门的模式逻辑。正式人机对战的 AI 与神秘独立变化阶段沿用既有实现。
+
+验证分开执行：聚焦 PlayMode 先因角色不能走而失败、实现后通过；最终原工程 PlayMode `68/68`，隔离工程 EditMode `153/153`。常规 Windows Player 构建通过，回执在 `Generated/Validation/20260923T035014766713Z/`；Player 门口验收 `Generated/Acceptance/door-main-final-20260922/` 返回 `DOOR_PASS`，已查看关门、开门截图并确认黑暗入口。首轮隔离工程 PlayMode 曾因同期角色动画测试失败为 `67/68`，之后原工程最新状态完整回归为 `68/68`。工作记录：`WorkLogs/2026-09-22-21-ai-door-walk-entry.md`。
+
 ## 最新：Quaternius 30 fps 主角动作
 
 主角游戏派生模型已接入 Quaternius Universal Animation Library 免费 Standard 动作。`Blender/ThirdParty/Quaternius/` 保存 CC0 原始 FBX、许可与来源；`Tools/BlenderAutomation/quaternius_retarget.py` 可重建稳定命名的 Blend/FBX。Idle、Walk、Run、ArmedIdle、ArmedWalk、ArmedRun、Fire、Hit、Defeat 共 9 段使用重定向动作，角色骨名、WeaponSocket 和现有玩法路径保持稳定。全资产统一 30 fps，原有 Charge/GunDraw 保持时长并重定时；用户要求只删角色的 DoubleBlade 动作，技能和卡牌保留，以 Charge 作为演出动作。最终 Blender 检查、Unity EditMode 153/153、PlayMode 68/68、Windows Player 构建及两轮可见验收通过；证据见 `WorkLogs/2026-09-22-20-quaternius-30fps-animation.md`。双刀近景使用通用手型，坡面脚 IK 和真实玩家手感仍待后续。

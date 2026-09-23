@@ -1,0 +1,86 @@
+using System.Collections;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using UnityEngine.TestTools;
+using YuanQi3D.Battle;
+using YuanQi3D.Bootstrap;
+
+namespace YuanQi3D.Tests
+{
+    public sealed class MainRoomDoorTests
+    {
+        [UnityTest]
+        public IEnumerator AiDoorOpensWithENearbyAndLoadsOnlyAfterWalkingThrough()
+        {
+            yield return SceneManager.LoadSceneAsync("MainRoom");
+            yield return null;
+            var avatar = GameObject.Find("MainRoomCharacter").transform;
+            var door = GameObject.Find("MainRoomDoor_AI").transform;
+            var leftLeaf = door.Find("Closed door leaf");
+            Assert.That(leftLeaf, Is.Not.Null);
+            float closedX = leftLeaf.localPosition.x;
+            var previousBackground = InputSystem.settings.backgroundBehavior;
+            var previousEditorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
+            float previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 60f;
+            InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            InputSystem.settings.editorInputBehaviorInPlayMode =
+                InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            try
+            {
+                yield return Hold(keyboard, Key.E);
+                Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainRoom"));
+                Assert.That(leftLeaf.localPosition.x, Is.EqualTo(closedX).Within(.01f),
+                    "E from across the room must not open the door.");
+                yield return Hold(keyboard, Key.W);
+                Assert.That(avatar.position.z, Is.GreaterThan(-1.5f), "W must move the room avatar.");
+                avatar.position = new Vector3(-4.45f, 0f, 2.8f);
+                yield return Hold(keyboard);
+                yield return Hold(keyboard, Key.E);
+                Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("MainRoom"),
+                    "Pressing E should open the door, not switch scenes.");
+                yield return Hold(keyboard);
+                Assert.That(leftLeaf.localPosition.x, Is.LessThan(closedX - .5f),
+                    "The left door leaf must slide outward.");
+                avatar.position = new Vector3(-4.45f, 0f, 3.7f);
+                for (int frame = 0; frame < 180 && SceneManager.GetActiveScene().name == "MainRoom"; frame++)
+                {
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+                    InputSystem.Update();
+                    yield return null;
+                }
+                Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("BattlePrototype"),
+                    "Crossing the open doorway must start the duel.");
+                Assert.That(DuelModeSession.Active, Is.True);
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.settings.backgroundBehavior = previousBackground;
+                InputSystem.settings.editorInputBehaviorInPlayMode = previousEditorInput;
+                Time.captureDeltaTime = previousDelta;
+            }
+        }
+
+        private static IEnumerator Hold(Keyboard keyboard, params Key[] keys)
+        {
+            for (int frame = 0; frame < 24; frame++)
+            {
+                InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+                InputSystem.Update();
+                yield return null;
+            }
+        }
+
+        [UnityTearDown]
+        public IEnumerator Cleanup()
+        {
+            DuelModeSession.End();
+            yield return SceneManager.LoadSceneAsync("Bootstrap");
+        }
+    }
+}

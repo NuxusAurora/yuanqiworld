@@ -8,7 +8,7 @@ using UnityEngine.SceneManagement;
 
 namespace YuanQi3D.Editor
 {
-    /// <summary>Creates the static, non-interactive three-door entry room.</summary>
+    /// <summary>Creates three-door room art; runtime interaction is added separately.</summary>
     public static class MainRoomSceneBuilder
     {
         private const string ScenePath = "Assets/Scenes/MainRoom.unity";
