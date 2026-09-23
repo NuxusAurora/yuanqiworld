@@ -5,7 +5,9 @@ import bpy
 from mathutils import Vector
 
 ROOT=Path(__file__).resolve().parents[2]
-bpy.ops.wm.open_mainfile(filepath=str(ROOT/'Blender/Characters/ZeroV04Game.blend'))
+blend=Path(sys.argv[sys.argv.index('--blend')+1]) if '--blend' in sys.argv else ROOT/'Blender/Characters/ZeroV04Game.blend'
+if not blend.is_absolute(): blend=ROOT/blend
+bpy.ops.wm.open_mainfile(filepath=str(blend))
 scene=bpy.context.scene
 scene.render.engine='CYCLES'; scene.cycles.samples=16
 scene.render.resolution_x=800; scene.render.resolution_y=1000; scene.render.resolution_percentage=100
@@ -37,10 +39,16 @@ if '--output' in sys.argv:
 if '--rear' in sys.argv:
     camera.location=(3,2.5,1.7)
     camera.rotation_euler=(Vector((0,0,.82))-camera.location).to_track_quat('-Z','Y').to_euler()
+if '--front' in sys.argv:
+    camera.location=(0,-4,1.5)
+    camera.rotation_euler=(Vector((0,0,.82))-camera.location).to_track_quat('-Z','Y').to_euler()
 if '--keyframes' in sys.argv:
     samples=[('ArmedWalk',frame) for frame in (1,7,13,19)]
 if '--run-review' in sys.argv:
     samples=[('ArmedRun',frame) for _,frame in samples]
+if '--gait-review' in sys.argv:
+    samples=[(state,frame) for state,frames in (
+        ('ArmedWalk',(1,11,21,31)), ('ArmedRun',(1,6,11,16))) for frame in frames]
 for state,frame in samples:
     rig.animation_data.action=bpy.data.actions[state]; scene.frame_set(frame)
     scene.render.filepath=str(out/f'{state}-{frame}.png'); bpy.ops.render.render(write_still=True)

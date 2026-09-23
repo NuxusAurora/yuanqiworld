@@ -116,6 +116,8 @@ def main():
         required = {'Chest', 'Pelvis', 'Neck', 'Forearm.R', 'Hand.R', 'Shin.L', 'Foot.L', 'Index.02.R'}
         assert required <= set(rig.pose.bones.keys()), 'Missing articulated elbows, wrists, fingers and knees'
         check_retargeted_motions(rig)
+        from test_retargeted_locomotion import check_locomotion
+        check_locomotion(rig)
         for name in ('ArmedIdle', 'ArmedWalk', 'ArmedRun', 'Fire'):
             rig.animation_data.action = bpy.data.actions[name]
             bpy.context.scene.frame_set(1)

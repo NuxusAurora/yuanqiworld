@@ -30,7 +30,8 @@ MOTIONS = {
 ARMED_LOCOMOTION = {"ArmedWalk", "ArmedRun"}
 LOCOMOTION_SCALE = {"Walk": .65, "ArmedWalk": .65,
                     "Run": .75, "ArmedRun": .75}
-NATIVE_RUN_UPPER = {"Run", "ArmedRun"}
+NATIVE_LOCOMOTION = {"Walk", "ArmedWalk", "Run", "ArmedRun"}
+NATIVE_FITTED_UPPER = NATIVE_LOCOMOTION | {"ArmedIdle"}
 GRIP_MOTIONS = {"ArmedIdle", "ArmedWalk", "ArmedRun", "Fire"}
 
 
@@ -137,7 +138,7 @@ def bake(target, source_path=SOURCE_FILE):
     for name, suffix in MOTIONS.items():
         source_action = _source_action(imported_actions, suffix)
         original = bpy.data.actions.get(name)
-        native_action = original if name in NATIVE_RUN_UPPER else None
+        native_action = original if name in NATIVE_FITTED_UPPER else None
         if native_action is not None:
             native_action.name = "__ZeroNative_" + name
         elif original is not None:
@@ -158,10 +159,12 @@ def bake(target, source_path=SOURCE_FILE):
                 pistol_frame = pistol_start + ((source_frame - source_start) % (pistol_end - pistol_start))
                 pistol_pose = _evaluate(source, pistol_action, pistol_frame)
             native_pose = None
+            native_pelvis_location = None
             if native_action is not None:
                 native_start, native_end = native_action.frame_range
                 native_frame = native_start + (frame - 1) * (native_end - native_start) / (frame_count - 1)
                 native_pose = _evaluate(target, native_action, native_frame)
+                native_pelvis_location = target.pose.bones["Pelvis"].location.copy()
                 target.animation_data.action = action
             desired_rotation = {"Root": target_idle["Root"].to_quaternion()}
             for bone in target.data.bones:
@@ -176,8 +179,16 @@ def bake(target, source_path=SOURCE_FILE):
                 amplitude = (1.0 if pistol_pose is not None and _upper_body(target_name)
                              else LOCOMOTION_SCALE.get(name, 1.0))
                 reflected = Quaternion((1, 0, 0, 0)).slerp(reflected, amplitude)
+                use_native_upper = (name in {"Run", "ArmedRun"} and _run_upper(target_name)
+                                    or name in {"Walk", "ArmedWalk", "ArmedIdle"} and _upper_body(target_name))
+                # Source joint rotations alone move Zero's ankles to different
+                # contact times on his shorter legs. Keep the fitted, symmetric
+                # pelvis/IK leg cycle and the arms that clear his jacket.
+                use_native_lower = (name in NATIVE_LOCOMOTION and native_pose is not None and
+                                    target_name in {"Pelvis", "Leg.L", "Leg.R", "Shin.L", "Shin.R",
+                                                    "Foot.L", "Foot.R", "Toe.L", "Toe.R"})
                 desired = (native_pose[target_name].to_quaternion()
-                           if native_pose is not None and _run_upper(target_name)
+                           if native_pose is not None and (use_native_upper or use_native_lower)
                            else reflected @ target_idle[target_name].to_quaternion())
                 parent = bone.parent
                 rest = bone.matrix_local.to_quaternion()
@@ -196,9 +207,12 @@ def bake(target, source_path=SOURCE_FILE):
                 previous_euler[target_name] = pose_bone.rotation_euler.copy()
                 desired_rotation[target_name] = desired
                 if target_name == "Pelvis":
-                    displacement = current.translation - source_idle[source_name].translation
-                    target_displacement = MIRROR_Y @ displacement * height_scale * amplitude
-                    pose_bone.location = target_basis[target_name][0] + rest.inverted() @ target_displacement
+                    if use_native_lower:
+                        pose_bone.location = native_pelvis_location
+                    else:
+                        displacement = current.translation - source_idle[source_name].translation
+                        target_displacement = MIRROR_Y @ displacement * height_scale * amplitude
+                        pose_bone.location = target_basis[target_name][0] + rest.inverted() @ target_displacement
                     pose_bone.keyframe_insert(data_path="location", frame=frame, group=target_name)
                 pose_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group=target_name)
             root = target.pose.bones["Root"]

@@ -1,5 +1,11 @@
 # 当前交接（2026-09-22）
 
+## 最新：修复走路穿模、左脚扭动及跑步步幅不均
+
+Quaternius 旋转直接套到 Zero 的腿部后，左右踝部落地相位偏移；持枪走路还把 `Pistol_Idle_Loop` 上半身整段套入，左手越过胸部中心。现在 `Walk/ArmedWalk/Run/ArmedRun` 的骨盆与腿使用适配该角色的对称 IK 烘焙步态，走路和持枪待机的上臂使用角色适配姿势；走路上臂外展约 9°，持枪手摆幅受控，其他 Quaternius 动作和 30 fps 片段长度保持。游戏派生 Blend/FBX 已重建，源雕塑未改。
+
+Blender `ZERO_LOCOMOTION_TEST_PASS`、`ZERO_V04_GAME_CHARACTER_TEST_PASS`，新增最终资产左右半周期、脚掌朝向和手臂间距检查 `RETARGETED_LOCOMOTION_PASS`。Unity 最终测试 EditMode 153/153、PlayMode 69/69，证据 `Generated/Validation/20260923T055131016181Z/`；Windows Player 最终构建在 `Generated/Validation/20260923T055520762561Z/`。可见 Player 走跑验收 `Generated/Acceptance/walk-run-fix-20260922-02/` 退出 0，`result.txt` 为 PASS、日志有 `YHRS_ACCEPTANCE_PASS`，121 张图已检查连续走跑与侧面相位。真人走跑手感和坡面脚 IK 仍待后续。其他地形与港口桥工作树改动未纳入本任务。工作记录：`WorkLogs/2026-09-22-25-locomotion-gait-fix.md`。
+
 ## 最新：静态 Blender 资产阶段快照与四视角检查已接入
 
 `Tools/BlenderAutomation/review_static_asset.py` 现可在修改静态 `.blend` 前复制可恢复快照，从快照渲染右前、右侧、左后、俯视四张 Workbench 灰模图，并记录 SHA-256 和外包尺寸。流程与命令写入 `Tools/BlenderAutomation/README.md`；改动后再运行一次即可对照两轮视图，后续 FBX/Unity 验收仍按原管线执行。已在当前未提交的港口桥模型上实际运行，四图逐张查看，报告尺寸约 4.4 × 1.0 × 4.0 米；源文件与快照哈希相同。证据目录：`Generated/Validation/blender-static-review/20260923T051126463748Z-port-bridge-before-edit/`。本轮未修改或提交桥梁、地形与 Unity 资产。工作记录：`WorkLogs/2026-09-22-24-static-asset-review.md`。

@@ -119,16 +119,22 @@ def check_run(rig):
 def check_arm_alignment(rig):
     for name in ('Idle', 'ArmedIdle', 'Walk', 'ArmedWalk', 'Run', 'ArmedRun'):
         rig.animation_data.action = bpy.data.actions[name]
-        maximum = 0
+        offsets = []
         for frame in range(1, 25):
             bpy.context.scene.frame_set(frame)
             chest_inverse = rig.pose.bones['Chest'].matrix.inverted()
             for side in ('L', 'R'):
                 shoulder, elbow, wrist = [chest_inverse @ rig.pose.bones[n+'.'+side].head
                                           for n in ('Arm', 'Forearm', 'Hand')]
-                maximum = max(maximum, abs(elbow.x-shoulder.x), abs(wrist.x-shoulder.x))
-        assert maximum < .015, (name, 'arms splay away from shoulder plane', maximum)
-        print(name+' arm lateral offset '+str(round(maximum, 5))+' m PASS', flush=True)
+                sign = -1 if side == 'L' else 1
+                offsets.append(sign*(elbow.x-shoulder.x))
+                if name not in ('Walk', 'ArmedWalk'):
+                    assert abs(wrist.x-shoulder.x) < .015, (name, 'arms splay away from shoulder plane')
+        if name in ('Walk', 'ArmedWalk'):
+            assert .025 < min(offsets) and max(offsets) < .07, (name, 'shoulder clearance', min(offsets), max(offsets))
+        else:
+            assert max(abs(value) for value in offsets) < .015, (name, 'arm lateral offset', offsets)
+        print(name+' arm lateral offset '+str(round(min(offsets), 5))+'-'+str(round(max(offsets), 5))+' m PASS', flush=True)
 
 
 if __name__ == '__main__':

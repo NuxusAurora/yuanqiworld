@@ -230,8 +230,8 @@ def actions(rig):
             for side,s in (('L',-1),('R',1)):
                 swing=s*stride
                 arm_swing=s*math.cos(phase-.18)
-                pose['Arm.'+side]=(-14*arm_swing-2 if walking else -2,0,0)
-                pose['Forearm.'+side]=(-7-4*math.sin(phase-.5)*s if walking else -5-4*max(0,swing),0,0)
+                pose['Arm.'+side]=(-(8 if armed else 14)*arm_swing-2 if walking else -2,0,0)
+                pose['Forearm.'+side]=(-7-(2 if armed else 4)*math.sin(phase-.5)*s if walking else -5-4*max(0,swing),0,0)
                 # Turn palm inward from the source's forward-facing open palm.
                 pose['Hand.'+side]=(0,0,-s*75)
                 for finger in (*FINGERS,'Thumb'):
@@ -243,8 +243,8 @@ def actions(rig):
                 pose['Chest']=(-1,-.5*math.sin(phase),-2*math.cos(phase-.25))
                 pose['Neck']=(1,0,math.cos(phase-.15))
             if armed:
-                pose['Arm.R']=(-4-12*math.cos(phase-.18) if walking else -10,0,0)
-                pose['Forearm.R']=(-9-4*math.sin(phase-.5) if walking else -19,0,0)
+                pose['Arm.R']=(-8-8*math.cos(phase-.18) if walking else -10,0,0)
+                pose['Forearm.R']=(-25-2*math.sin(phase-.5) if walking else -19,0,0)
                 pose['Hand.R']=(0,0,-85)
                 for finger in (*FINGERS,'Thumb'):
                     for j in range(1,4):
@@ -320,6 +320,11 @@ def actions(rig):
                     # the established palm/grip orientation remains unchanged.
                     side = bone.name[-1]
                     if bone.name.startswith('Arm.'):
+                        if walking:
+                            # The jacket's broad shoulder and wrist armor need
+                            # a small gap from the torso during the arm swing.
+                            s = -1 if side == 'L' else 1
+                            rotation = Euler((0, math.radians(-s*9), 0)).to_matrix() @ rotation
                         rotation = rotation @ arm_alignment[bone.name]
                     elif bone.name.startswith('Forearm.'):
                         rotation = arm_alignment['Arm.'+side].inverted() @ rotation @ arm_alignment[bone.name]
