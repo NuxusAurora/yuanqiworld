@@ -1,5 +1,9 @@
 # 当前交接（2026-09-21）
 
+## 最新：元初岛地形建造方案（未实施）
+
+已根据用户的 2D 岛屿概念图和当前工程，记录 `Design/TERRAIN_STRATEGY.md`。当前 `WorldPrototype` 仍是约 40×40 米平面测试区，尚无正式地形或环境模型。建议先制作西南登陆点至西侧港口入口的 60–100 米可玩切片；可行走地表用 Unity Terrain，陡崖、礁石、码头、建筑用 Blender→Unity 可复用网格，海岸/道路/山脊先转为正交布局数据。图中尺度和路线含义未确认，不能从画面亮度直接推高度图。下一步先确认首段路线和尺度，再做 Player 实走与视觉验收。工作记录：`WorkLogs/2026-09-22-04-terrain-strategy.md`。现有未提交 MainRoom 工作树改动未纳入本轮。
+
 ## 最新：闪电结算音 v3 改为击穿物体
 
 用户进一步明确结算声应表现“雷电击穿物体”，不只是放电。v3 将声音重拆为 lightning contact、solid-object penetration、exit arc/debris 三层，各生成 2 个 TangoFlux 候选。技术初选采用 strike v1 在 1.25 秒处的放电瞬态、penetration v1 的即时穿孔裂解、exit-tail v1 在 0.25 秒处的电弧碎屑区，最终约 0.88 秒、峰值 -3.00 dBFS、末端归零。推荐试听文件为 `Audio/Candidates/Lightning/lightning-resolution-v3.wav`。
