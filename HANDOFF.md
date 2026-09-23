@@ -1,5 +1,11 @@
 # 当前交接（2026-09-22）
 
+## 最新：大厅鼠标环绕与滚轮缩放已接入，待 Unity 运行验证
+
+`MainRoomModeController` 复用世界场景的 `Gameplay/Look`、`Gameplay/Zoom` 输入和镜头角度、缩放范围，进入大厅时锁定鼠标，Esc 释放、点击画面重新锁定；WASD 随镜头水平朝向移动。镜头跟随主角，拉远时用房间碰撞体限制位置，避免穿墙；进入人机对战时释放鼠标。大厅提示已更新，PlayMode 加入镜头旋转、缩放和侧墙保护用例。
+
+本轮 `dotnet build Unity/YuanQi3D.Slice.PlayModeTests.csproj --no-restore -v:q` 编译通过，0 error；`rtk git diff --check` 通过。Unity `validate.py test` 在运行测试前以退出码 198 结束，日志 `Generated/Validation/20260923T061917363788Z/EditMode.log` 明确为 `No valid Unity Editor license found`（许可服务返回无 entitlement）。因此尚未执行 Unity EditMode/PlayMode 测试、构建新 Windows Player 或做可见操控验收；当前 `Builds/SingleGunSlice.exe` 仍是旧构建。恢复编辑器许可后运行 `validate.py all`，再用新 Player 实走大厅旋转、缩放与人机门。工作记录：`WorkLogs/2026-09-22-26-main-room-camera.md`。
+
 ## 最新：修复走路穿模、左脚扭动及跑步步幅不均
 
 Quaternius 旋转直接套到 Zero 的腿部后，左右踝部落地相位偏移；持枪走路还把 `Pistol_Idle_Loop` 上半身整段套入，左手越过胸部中心。现在 `Walk/ArmedWalk/Run/ArmedRun` 的骨盆与腿使用适配该角色的对称 IK 烘焙步态，走路和持枪待机的上臂使用角色适配姿势；走路上臂外展约 9°，持枪手摆幅受控，其他 Quaternius 动作和 30 fps 片段长度保持。游戏派生 Blend/FBX 已重建，源雕塑未改。

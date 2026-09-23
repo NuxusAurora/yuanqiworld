@@ -13,6 +13,32 @@ namespace YuanQi3D.Tests
     public sealed class MainRoomDoorTests
     {
         [UnityTest]
+        public IEnumerator MouseOrbitAndWheelZoomMoveMainRoomCameraWithoutCrossingWalls()
+        {
+            yield return SceneManager.LoadSceneAsync("MainRoom");
+            yield return null;
+            var controller = Object.FindAnyObjectByType<MainRoomModeController>();
+            var roomCamera = Camera.main;
+            Assert.That(controller, Is.Not.Null);
+            Assert.That(roomCamera, Is.Not.Null);
+            Vector3 initialPosition = roomCamera.transform.position;
+            float initialDistance = controller.CameraDistance;
+
+            controller.ApplyCameraInput(new Vector2(300f, -100f), 5f);
+            for (int frame = 0; frame < 30; frame++) yield return null;
+
+            Assert.That(controller.CameraAngles.x, Is.GreaterThan(50f));
+            Assert.That(controller.CameraDistance, Is.EqualTo(initialDistance - 1.5f).Within(.001f));
+            Assert.That(Vector3.Distance(roomCamera.transform.position, initialPosition), Is.GreaterThan(1f));
+
+            controller.ApplyCameraInput(Vector2.zero, -100f);
+            for (int frame = 0; frame < 60; frame++) yield return null;
+            Assert.That(controller.CameraDistance, Is.EqualTo(12f).Within(.001f));
+            Assert.That(roomCamera.transform.position.x, Is.GreaterThan(-7.8f),
+                "Zooming out inside the hall must stop before the side wall.");
+        }
+
+        [UnityTest]
         public IEnumerator AiDoorOpensWithENearbyAndLoadsOnlyAfterWalkingThrough()
         {
             yield return SceneManager.LoadSceneAsync("MainRoom");

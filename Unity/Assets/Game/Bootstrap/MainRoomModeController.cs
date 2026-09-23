@@ -3,6 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using YuanQi3D.Battle;
+using YuanQi3D.World;
 
 namespace YuanQi3D.Bootstrap
 {
@@ -12,6 +13,8 @@ namespace YuanQi3D.Bootstrap
         private const float WalkSpeed = .8f;
         private const float RunSpeed = 3f;
         private const float DoorOpenSeconds = .8f;
+        private const float InitialCameraDistance = 4.15f;
+        private static readonly Vector2 InitialCameraAngles = new Vector2(16f, 15f);
         private static readonly int MoveSpeed = Animator.StringToHash("MoveSpeed");
         private static readonly int Running = Animator.StringToHash("Running");
 
@@ -21,7 +24,13 @@ namespace YuanQi3D.Bootstrap
         private Transform leftLeaf;
         private Transform rightLeaf;
         private Material darkOpeningMaterial;
-        private Vector3 cameraOffset;
+        private InputActionAsset ownedActions;
+        private InputAction lookAction;
+        private InputAction zoomAction;
+        private InputAction releaseMouseAction;
+        private InputAction captureMouseAction;
+        private Vector2 orbitAngles = InitialCameraAngles;
+        private float cameraDistance = InitialCameraDistance;
         private Vector3 leftClosedPosition;
         private Vector3 rightClosedPosition;
         private float doorX;
@@ -30,6 +39,78 @@ namespace YuanQi3D.Bootstrap
         private bool opening;
         private bool eHeld;
         private bool loading;
+        public bool MouseControlActive { get; private set; } = true;
+        public Vector2 CameraAngles => orbitAngles;
+        public float CameraDistance => cameraDistance;
+
+        public void ApplyCameraInput(Vector2 mouseDelta, float scrollY)
+        {
+            orbitAngles = WorldPrototypeController.OrbitAngles(orbitAngles, mouseDelta);
+            cameraDistance = WorldPrototypeController.ZoomDistance(cameraDistance, scrollY);
+        }
+
+        private void Awake()
+        {
+            var actions = Resources.Load<InputActionAsset>("YuanQiGameplay");
+            if (actions == null)
+            {
+                Debug.LogError("Main room gameplay input actions are missing.");
+                enabled = false;
+                return;
+            }
+            ownedActions = Instantiate(actions);
+            lookAction = ownedActions.FindAction("Gameplay/Look");
+            zoomAction = ownedActions.FindAction("Gameplay/Zoom");
+            releaseMouseAction = new InputAction("ReleaseMouse", InputActionType.Button, "<Keyboard>/escape");
+            releaseMouseAction.performed += _ => ReleaseMouseControl();
+            captureMouseAction = new InputAction("CaptureMouse", InputActionType.Button, "<Mouse>/leftButton");
+            captureMouseAction.performed += _ =>
+            {
+                if (!MouseControlActive && !loading) CaptureMouseControl();
+            };
+        }
+
+        private void OnEnable()
+        {
+            lookAction?.Enable();
+            zoomAction?.Enable();
+            releaseMouseAction?.Enable();
+            captureMouseAction?.Enable();
+            SetCursorLocked(MouseControlActive && Application.isFocused);
+        }
+
+        private void OnDisable()
+        {
+            lookAction?.Disable();
+            zoomAction?.Disable();
+            releaseMouseAction?.Disable();
+            captureMouseAction?.Disable();
+            SetCursorLocked(false);
+        }
+
+        private void OnApplicationFocus(bool focused)
+        {
+            if (isActiveAndEnabled)
+                SetCursorLocked(focused && MouseControlActive && !loading);
+        }
+
+        private static void SetCursorLocked(bool locked)
+        {
+            Cursor.lockState = locked ? CursorLockMode.Locked : CursorLockMode.None;
+            Cursor.visible = !locked;
+        }
+
+        public void ReleaseMouseControl()
+        {
+            MouseControlActive = false;
+            SetCursorLocked(false);
+        }
+
+        public void CaptureMouseControl()
+        {
+            MouseControlActive = true;
+            SetCursorLocked(Application.isFocused && !loading);
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
         private static void Register()
@@ -57,11 +138,11 @@ namespace YuanQi3D.Bootstrap
                 enabled = false;
                 return;
             }
-            cameraOffset = roomCamera.transform.position - avatar.position;
             animator = avatar.GetComponentInChildren<Animator>(true);
             doorX = door.position.x;
             doorZ = door.position.z;
             PrepareDoor(door);
+            UpdateCamera(1f);
         }
 
         private void PrepareDoor(Transform door)
@@ -105,6 +186,9 @@ namespace YuanQi3D.Bootstrap
         private void Update()
         {
             if (loading || avatar == null || leftLeaf == null) return;
+            if (MouseControlActive && Cursor.lockState == CursorLockMode.Locked && Application.isFocused)
+                ApplyCameraInput(lookAction != null ? lookAction.ReadValue<Vector2>() : Vector2.zero,
+                    zoomAction != null ? zoomAction.ReadValue<Vector2>().y : 0f);
             Keyboard keyboard = Keyboard.current;
             if (keyboard != null)
             {
@@ -121,11 +205,10 @@ namespace YuanQi3D.Bootstrap
 
         private void MoveAvatar(Keyboard keyboard)
         {
-            Vector3 direction = new Vector3(
+            Vector2 move = new Vector2(
                 (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f),
-                0f,
                 (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f));
-            direction = Vector3.ClampMagnitude(direction, 1f);
+            Vector3 direction = WorldPrototypeController.WorldDirection(move, orbitAngles.x);
             bool running = keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed;
             float speed = running ? RunSpeed : WalkSpeed;
             Vector3 next = avatar.position + direction * (speed * Time.deltaTime);
@@ -153,10 +236,26 @@ namespace YuanQi3D.Bootstrap
         private void LateUpdate()
         {
             if (roomCamera == null || avatar == null || loading) return;
-            Vector3 desired = avatar.position + cameraOffset;
-            roomCamera.transform.position = Vector3.Lerp(roomCamera.transform.position, desired,
-                1f - Mathf.Exp(-6f * Time.deltaTime));
-            roomCamera.transform.LookAt(avatar.position + new Vector3(.25f, 1.85f, 5.3f));
+            UpdateCamera(1f - Mathf.Exp(-6f * Time.deltaTime));
+        }
+
+        private void UpdateCamera(float blend)
+        {
+            Vector3 target = avatar.position + Vector3.up * 1.5f;
+            Vector3 offset = WorldPrototypeController.CameraOffset(orbitAngles, cameraDistance);
+            float distance = offset.magnitude;
+            if (distance > .001f)
+            {
+                foreach (RaycastHit hit in Physics.RaycastAll(target, offset / distance, distance,
+                    ~0, QueryTriggerInteraction.Ignore))
+                {
+                    if (hit.collider.transform.IsChildOf(avatar)) continue;
+                    distance = Mathf.Min(distance, Mathf.Max(.2f, hit.distance - .2f));
+                }
+            }
+            Vector3 desired = target + offset.normalized * distance;
+            roomCamera.transform.position = Vector3.Lerp(roomCamera.transform.position, desired, blend);
+            roomCamera.transform.LookAt(target);
         }
 
         private bool NearAiDoor => avatar != null &&
@@ -173,27 +272,33 @@ namespace YuanQi3D.Bootstrap
         private void OnGUI()
         {
             if (loading || avatar == null) return;
-            string prompt = !opening && NearAiDoor
+            string prompt = !MouseControlActive ? "鼠标已释放 · 点击画面恢复视角"
+                : !opening && NearAiDoor
                 ? "按 E 打开人机模式门，走入黑暗入口开始对战"
-                : opening ? "门已打开 · 走入入口开始对战" : "WASD 移动 · Shift 跑步 · 靠近人机门按 E";
-            GUI.Label(new Rect(24f, Screen.height - 48f, 650f, 32f), prompt);
+                : opening ? "门已打开 · 走入入口开始对战" : "WASD 移动 · Shift 跑步 · 鼠标看 · 滚轮缩放 · Esc 释放 · 靠近人机门按 E";
+            GUI.Label(new Rect(24f, Screen.height - 48f, Screen.width - 48f, 32f), prompt);
         }
 
         public void EnterDuel()
         {
             if (loading || !Application.CanStreamedLevelBeLoaded("BattlePrototype")) return;
             loading = true;
+            SetCursorLocked(false);
             DuelModeSession.BeginNew();
             if (SceneManager.LoadSceneAsync("BattlePrototype") == null)
             {
                 DuelModeSession.End();
                 loading = false;
+                SetCursorLocked(MouseControlActive && Application.isFocused);
             }
         }
 
         private void OnDestroy()
         {
             if (darkOpeningMaterial != null) Destroy(darkOpeningMaterial);
+            releaseMouseAction?.Dispose();
+            captureMouseAction?.Dispose();
+            if (ownedActions != null) Destroy(ownedActions);
         }
     }
 }
