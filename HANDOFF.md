@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：敌人临时复用主角模型与动画
+
+战斗场景的 `EnemyCombatant` 已改为与 `PlayerCombatant` 共用 `ZeroV04Visual.prefab` 和 `ZeroV04Game.controller`，视觉节点朝向统一。现有场景已迁移，场景搭建器今后新建敌人也使用这套资产；旧 `SingleGunFighter` 资产暂留仓库，供以后制作不同外观时参考。战斗规则与特效逻辑未改。源码、场景与回归测试见 `Unity/Assets/Editor/YuanQi3DSliceScaffold.cs`、`Unity/Assets/Scenes/BattlePrototype.unity`、`Unity/Assets/Tests/`。
+
+Unity 队列 `#81`：`Generated/Validation/20260923T142049727741Z/` 中 EditMode 156/156、PlayMode 94/94。该轮 Player 构建成功，但其他任务同期修改源码，回执摘要未写入；队列 `#83` 单独构建与源码摘要校验通过，见 `Generated/Validation/20260923T142925264149Z/` 和 `Builds/build-receipt.json`。可见 Player `-trapReview` 在 `Generated/Acceptance/shared-enemy-model-20260923-01/` 退出 0，结果 `TRAP_VFX_PASS`；已查看共用外观、裂口、暗射线折返画面。真人操作时的视觉辨识度尚未评审；之后制作不同敌人模型时，应保持或适配本套骨骼和特效挂点。工作记录：`WorkLogs/2026-09-23-21-shared-enemy-model.md`。地形、主房间输入和动画控制器等其他工作树改动不属于本次提交。
+
 ## 最新：多枪首次选目标的开火错觉与拔枪过渡修复
 
 双枪首次左键分配目标不会锁定行动，也不会生成弹丸或枪口闪光；看似提前开火的原因是选枪后的上膛流程主动切到 `Fire` 动画。现让上膛保持持枪待机状态，从真实拔枪末帧平滑抬手进入上膛，并在上膛末段保持枪口抬起，消除中途落回腰侧再突然瞄准的跳变。单枪至六枪共用此准备流程，战斗判定及开火时机未改。源码见 `Unity/Assets/Game/Battle/CombatantPresentation.cs`、`GunCockPose.cs`，回归测试见 `Unity/Assets/Tests/PlayMode/GunSelectionTests.cs`。

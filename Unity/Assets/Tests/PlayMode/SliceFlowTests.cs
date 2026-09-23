@@ -200,8 +200,7 @@ namespace YuanQi3D.Tests
                 Assert.That(combatant, Is.Not.Null);
                 Assert.That(combatant.GetComponentsInChildren<SkinnedMeshRenderer>(true), Is.Not.Empty, name);
                 Assert.That(combatant.GetComponentInChildren<Animator>(true), Is.Not.Null, name);
-                Assert.That(FindChild(combatant.transform,
-                    name == "PlayerCombatant" ? "Z03_Head_Facial_Loops" : "Body"), Is.Not.Null, name);
+                Assert.That(FindChild(combatant.transform, "Z03_Head_Facial_Loops"), Is.Not.Null, name);
             }
         }
 
@@ -440,11 +439,10 @@ namespace YuanQi3D.Tests
             GameObject enemy = GameObject.Find("EnemyCombatant");
             foreach (var pair in new[] { (actor: player, target: enemy), (actor: enemy, target: player) })
             {
-                bool isPlayer = pair.actor.name == "PlayerCombatant";
                 Renderer head = System.Array.Find(pair.actor.GetComponentsInChildren<Renderer>(true), r =>
-                    r.name == (isPlayer ? "Z03_Head_Facial_Loops" : "Head"));
+                    r.name == "Z03_Head_Facial_Loops");
                 Renderer visor = System.Array.Find(pair.actor.GetComponentsInChildren<Renderer>(true), r =>
-                    r.name == (isPlayer ? "Z03_Nose" : "Visor"));
+                    r.name == "Z03_Nose");
                 Assert.That(head, Is.Not.Null);
                 Assert.That(visor, Is.Not.Null);
                 Vector3 face = visor.bounds.center - head.bounds.center;

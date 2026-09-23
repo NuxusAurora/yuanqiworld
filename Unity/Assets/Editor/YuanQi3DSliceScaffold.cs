@@ -111,8 +111,8 @@ namespace YuanQi3D.Editor
                 try
                 {
                     var roots = scene.GetRootGameObjects();
-                    foreach (var root in roots.Where(r => r.name == "WorldPlayer" || r.name == "PlayerCombatant"))
-                        ReplacePlayerVisual(root, zeroVisual, scene);
+                    foreach (var root in roots.Where(r => r.name == "WorldPlayer" || r.name == "PlayerCombatant" || r.name == "EnemyCombatant"))
+                        ReplaceCombatantVisual(root, zeroVisual, scene);
                     foreach (var world in roots.SelectMany(r => r.GetComponentsInChildren<WorldPrototypeController>(true)))
                     {
                         var body = world.GetComponent<CharacterController>();
@@ -148,8 +148,7 @@ namespace YuanQi3D.Editor
                         var visual = actor.GetComponentInChildren<Animator>(true);
                         if (visual != null)
                         {
-                            visual.transform.localRotation = actor.name == "PlayerCombatant" || actor.name == "WorldPlayer"
-                                ? Quaternion.identity : Quaternion.Euler(0f, 90f, 0f);
+                            visual.transform.localRotation = Quaternion.identity;
                             EditorUtility.SetDirty(visual.transform);
                         }
                         EditorUtility.SetDirty(actor);
@@ -265,7 +264,7 @@ namespace YuanQi3D.Editor
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             Ground("YuanChuIslandTestGround", 4f, Mat("Island sand", new Color(0.48f, 0.47f, 0.33f)));
-            var player = Fighter("WorldPlayer", Vector3.zero, Quaternion.identity, false);
+            var player = Fighter("WorldPlayer", Vector3.zero, Quaternion.identity);
             var body = player.AddComponent<CharacterController>();
             body.center = Vector3.up * (body.height * .5f);
             player.AddComponent<WorldPrototypeController>();
@@ -290,8 +289,8 @@ namespace YuanQi3D.Editor
             var controller = new GameObject("BattleController").AddComponent<BattlePrototypeController>();
             Ground("BattleArenaGround", 3f, Mat("Dark slate", new Color(0.08f, 0.15f, 0.20f)));
             Primitive("Arena disc", PrimitiveType.Cylinder, new Vector3(0f, 0.12f, 0f), new Vector3(5f, 0.12f, 5f), Mat("Arena stone", new Color(0.22f, 0.34f, 0.37f)));
-            var player = Fighter("PlayerCombatant", new Vector3(-2f, 0f, 0f), Quaternion.Euler(0f, 90f, 0f), false);
-            var enemy = Fighter("EnemyCombatant", new Vector3(2f, 0f, 0f), Quaternion.Euler(0f, -90f, 0f), true);
+            var player = Fighter("PlayerCombatant", new Vector3(-2f, 0f, 0f), Quaternion.Euler(0f, 90f, 0f));
+            var enemy = Fighter("EnemyCombatant", new Vector3(2f, 0f, 0f), Quaternion.Euler(0f, -90f, 0f));
             controller.Configure(player.GetComponent<CombatantPresentation>(), enemy.GetComponent<CombatantPresentation>(),
                 EnsureAudioLibrary(), Mat("SingleGun projectile", new Color(1f, .72f, .22f)));
             for (int i = -1; i <= 1; i += 2)
@@ -311,35 +310,31 @@ namespace YuanQi3D.Editor
             return instance;
         }
 
-        private static GameObject Fighter(string name, Vector3 position, Quaternion rotation, bool enemy)
+        private static GameObject Fighter(string name, Vector3 position, Quaternion rotation)
         {
-            GameObject asset = enemy
-                ? AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/SingleGunFighter.fbx")
-                : EnsureZeroV04Visual();
-            RuntimeAnimatorController controller = enemy
-                ? AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Art/Characters/SingleGunFighter.controller")
-                : AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>("Assets/Art/Characters/ZeroV04Game.controller");
+            GameObject asset = EnsureZeroV04Visual();
+            RuntimeAnimatorController controller = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(
+                "Assets/Art/Characters/ZeroV04Game.controller");
             if (asset == null || controller == null)
                 throw new System.InvalidOperationException("Character FBX and Animator Controller must be generated before scene scaffolding.");
 
             var root = new GameObject(name);
             root.transform.SetPositionAndRotation(position, rotation);
             var visual = (GameObject)PrefabUtility.InstantiatePrefab(asset);
-            visual.name = enemy ? "SingleGunFighterVisual" : "ZeroV04Visual";
+            visual.name = "ZeroV04Visual";
             visual.transform.SetParent(root.transform, false);
-            visual.transform.localRotation = enemy ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
-            Animator animator = visual.GetComponent<Animator>();
+            visual.transform.localRotation = Quaternion.identity;
+            Animator animator = visual.GetComponentInChildren<Animator>(true);
             if (animator == null)
                 animator = visual.AddComponent<Animator>();
             animator.runtimeAnimatorController = controller;
-            if (enemy) TintFighter(visual, true);
             var presentation = root.AddComponent<CombatantPresentation>();
             presentation.ConfigureEffects(MuzzleMaterial());
             presentation.ConfigureWeapon(EnsureWeaponPrefab());
             return root;
         }
 
-        private static void ReplacePlayerVisual(GameObject actor, GameObject prefab, Scene scene)
+        private static void ReplaceCombatantVisual(GameObject actor, GameObject prefab, Scene scene)
         {
             Transform existing = actor.transform.Cast<Transform>()
                 .FirstOrDefault(child => child.GetComponentInChildren<Animator>(true) != null);

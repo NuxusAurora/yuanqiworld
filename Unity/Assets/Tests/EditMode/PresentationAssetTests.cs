@@ -2,12 +2,38 @@ using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.Animations;
+using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace YuanQi3D.Tests
 {
     public sealed class PresentationAssetTests
     {
+        [Test]
+        public void BattleOpponentsShareTheAcceptedCharacterPrefabAndAnimator()
+        {
+            const string path = "Assets/Scenes/BattlePrototype.unity";
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/ZeroV04Visual.prefab");
+            var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>("Assets/Art/Characters/ZeroV04Game.controller");
+            Scene scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Additive);
+            try
+            {
+                foreach (string name in new[] { "PlayerCombatant", "EnemyCombatant" })
+                {
+                    GameObject actor = scene.GetRootGameObjects().Single(root => root.name == name);
+                    Transform visual = actor.transform.Find("ZeroV04Visual");
+                    Assert.That(visual, Is.Not.Null, name);
+                    Assert.That(PrefabUtility.GetCorrespondingObjectFromSource(visual.gameObject), Is.SameAs(prefab), name);
+                    Assert.That(visual.localRotation, Is.EqualTo(Quaternion.identity), name);
+                    Assert.That(visual.GetComponentInChildren<Animator>(true).runtimeAnimatorController, Is.SameAs(controller), name);
+                    foreach (string bone in new[] { "Hand.L", "Hand.R", "WeaponSocket" })
+                        Assert.That(visual.GetComponentsInChildren<Transform>(true).Any(child => child.name == bone), Is.True, $"{name}: {bone}");
+                }
+            }
+            finally { EditorSceneManager.CloseScene(scene, true); }
+        }
+
         [Test]
         public void FighterFbxImportsSkinnedModelAndRequiredAnimationClips()
         {
