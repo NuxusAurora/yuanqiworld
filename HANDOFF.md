@@ -1,5 +1,9 @@
 # 当前交接（2026-09-23）
 
+## 最新：本机混元 3D 白模工具入口
+
+已核实实际运行目录 `D:\tool\hunyuan3d\Hunyuan3D2_WinPortable`，与 `D:\tool\Hunyuan3D-2-WinPortable` 的整合包源码目录不同。当前白模服务在 `http://127.0.0.1:8080/` 返回 HTTP 200，Gradio `/config` 暴露 `/shape_generation`；本机已有有效的图生白模示例 GLB。当前预设为 2.0 mini、Turbo、显存优化等级 4、关闭纹理与文生 3D。后续特效实体形状或地形模块可先生成 GLB 初稿，再在 Blender 中整理并按 Unity 流程验收。入口和步骤见 `Tools/BlenderAutomation/HUNYUAN3D_LOCAL.md`；本轮未生成《元气》新资产，也未运行 Unity。工作记录：`WorkLogs/2026-09-23-07-hunyuan3d-local.md`。
+
 ## 最新：Unity 批处理验证默认领号排队
 
 `AGENTS.md` 现要求对 `Unity/` 运行 Editor 批处理测试、配置或构建时，先经个人 skill `unity-test-queue` 领号；`RUNBOOK.md` 的 `test`、`all` 命令已改为排队入口，`configure`、`build` 同样替换模式参数使用。即使工程暂时无锁也要入队；手动打开的 Editor 由 `Unity/Temp/UnityLockfile` 阻塞队首。运行者异常退出后的号码恢复须先核实验证子进程和 Unity Editor 都已结束。

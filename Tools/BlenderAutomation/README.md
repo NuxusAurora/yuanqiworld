@@ -1,5 +1,7 @@
 # Blender 自动化
 
+本机混元 3D 白模初稿的实际安装位置、启动方法与 Blender 接入流程见 [HUNYUAN3D_LOCAL.md](HUNYUAN3D_LOCAL.md)。
+
 ## 静态物件阶段快照与四视角检查
 
 编辑环境模块等静态 `.blend` 之前，先保存当前 Blender 文件，再运行 `review_static_asset.py`。命令把磁盘上的源文件复制到新的 `Generated/Validation/blender-static-review/<UTC时间>-<标签>/`，从这份可恢复的快照渲染右前、右侧、左后、俯视四张 PNG，并写出尺寸和 SHA-256 到 `review.json`。源文件不会被保存或改写。完成一轮修改后保存文件并再次运行，比较两轮图片；确认形体后再执行原有 FBX 导出和 Unity 验收。
