@@ -122,6 +122,65 @@ namespace YuanQi3D.Diagnostics
                 Application.Quit(0);
                 yield break;
             }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-darkReview") >= 0)
+            {
+                WorldBattleSession.StartNewGame();
+                yield return SceneManager.LoadSceneAsync("BattlePrototype");
+                yield return null;
+                var darkBattle = FindFirstObjectByType<BattlePrototypeController>();
+                var actor = GameObject.Find("PlayerCombatant").transform;
+                var enemy = GameObject.Find("EnemyCombatant").transform;
+                darkBattle.View.ReleaseMouseControl();
+                darkBattle.View.enabled = false;
+                darkBattle.Menu.OpenCategory(BattleCardCategory.Element);
+                if (darkBattle.Menu.Cards.Count > 0 && darkBattle.Menu.Cards[0].Key == "collection-BasicElement")
+                    darkBattle.Menu.ChooseSlot(1);
+                darkBattle.Menu.ChooseSlot(2);
+                if (actor.GetComponentInChildren<DarkSkillVfx>() == null)
+                    throw new InvalidOperationException("Selecting Dark did not illuminate both hands.");
+                foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                    canvas.enabled = false;
+                var camera = Camera.main;
+                camera.fieldOfView = 42f;
+                camera.transform.position = actor.TransformPoint(new Vector3(1.3f, 1.45f, 2.35f));
+                camera.transform.LookAt(actor.TransformPoint(new Vector3(0f, 1.22f, 0f)));
+                yield return Capture("dark-selected-hands");
+                darkBattle.CurrentBattle.Confirm(1, "Energy", 0);
+                darkBattle.CurrentBattle.Confirm(2, "Energy", 0);
+                darkBattle.CurrentBattle.Advance();
+                darkBattle.CurrentBattle.Confirm(2, "Energy", 0);
+                if (!darkBattle.ConfirmAction("Dark", 2))
+                    throw new InvalidOperationException("Dark was not confirmed with a target.");
+                yield return new WaitForSecondsRealtime(.38f);
+                yield return Capture("dark-draw-circle");
+                yield return new WaitForSecondsRealtime(.44f);
+                yield return Capture("dark-palms-and-sphere");
+                camera.fieldOfView = 55f;
+                camera.transform.position = actor.TransformPoint(new Vector3(4.5f, 2.8f, -2f));
+                camera.transform.LookAt(Vector3.Lerp(actor.position, enemy.position, .5f) + Vector3.up * 1.2f);
+                var ray = actor.GetComponentInChildren<DarkSkillVfx>();
+                float rayDeadline = Time.realtimeSinceStartup + 5f;
+                while (ray != null && ray.BeamProgress < .55f && Time.realtimeSinceStartup < rayDeadline)
+                    yield return null;
+                if (ray == null || ray.BeamProgress < .55f)
+                    throw new InvalidOperationException("The dark ray did not travel toward the target.");
+                yield return Capture("dark-ray-travel");
+                while (ray != null && ray.BeamProgress < 1f && Time.realtimeSinceStartup < rayDeadline)
+                    yield return null;
+                if (ray == null || ray.BeamProgress < 1f)
+                    throw new InvalidOperationException("The dark ray did not reach the target.");
+                yield return Capture("dark-ray-impact");
+                while (actor.GetComponentInChildren<DarkSkillVfx>() != null && Time.realtimeSinceStartup < rayDeadline)
+                    yield return null;
+                if (actor.GetComponentInChildren<DarkSkillVfx>() != null)
+                    throw new InvalidOperationException("The Dark effect did not disappear.");
+                yield return Capture("dark-faded");
+                File.WriteAllText(Path.Combine(directory, "result.txt"),
+                    "DARK_VFX_PASS: hand preview, circular cast, sphere, targeted ray, and cleanup rendered.");
+                Debug.Log("YHRS_DARK_VFX_PASS");
+                Application.Quit(0);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-respawnReview") >= 0)
             {
                 if (SceneManager.GetActiveScene().name != "Bootstrap")

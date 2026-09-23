@@ -97,14 +97,15 @@ namespace YuanQi3D.Battle
             resolutionAudioEndsAt = 0;
             var results = new SliceResolution[battle.LastResults.Count];
             var defeated = new bool[results.Length];
-            bool playerCastsLight = false;
+            bool playerCastsElement = false;
             for (int i = 0; i < results.Length; i++)
             {
                 results[i] = battle.LastResults[i];
                 defeated[i] = results[i].TargetId != 0 && battle.Health(results[i].TargetId) == 0;
-                playerCastsLight |= results[i].CasterId == 1 && results[i].SkillId == SkillId.Light;
+                playerCastsElement |= results[i].CasterId == 1 &&
+                    (results[i].SkillId == SkillId.Light || results[i].SkillId == SkillId.Dark);
             }
-            if (!IsPreparingGun && !IsGunReady && !playerCastsLight) player.CancelEffects();
+            if (!IsPreparingGun && !IsGunReady && !playerCastsElement) player.CancelEffects();
             enemy.CancelEffects();
             IsPlaying = true;
             resolution = StartCoroutine(PlaySnapshot(results, defeated, completed));
@@ -128,6 +129,8 @@ namespace YuanQi3D.Battle
             foreach (var result in results)
                 if (result.SkillId == SkillId.Light)
                     yield return PlayLight(result.CasterId);
+                else if (result.SkillId == SkillId.Dark)
+                    yield return PlayDark(result, false);
             while (Time.time < resolutionAudioEndsAt)
                 yield return null;
             IsPlaying = false;
@@ -155,6 +158,11 @@ namespace YuanQi3D.Battle
                 if (result.SkillId == SkillId.Light)
                 {
                     yield return PlayLight(result.CasterId);
+                    continue;
+                }
+                if (result.SkillId == SkillId.Dark)
+                {
+                    yield return PlayDark(result, defeated[i]);
                     continue;
                 }
                 if (result.SkillId == SkillId.DoubleBlade)
@@ -248,6 +256,19 @@ namespace YuanQi3D.Battle
         {
             Actor(casterId).PlayLightCast();
             yield return new WaitForSeconds(LightSkillVfx.Duration);
+        }
+
+        private IEnumerator PlayDark(SliceResolution result, bool isDefeated)
+        {
+            var origin = Actor(result.CasterId);
+            Vector3 target = result.TargetId == 0
+                ? origin.transform.TransformPoint(new Vector3(0f, 1.24f, 12f))
+                : Actor(result.TargetId).HeadAimPoint;
+            origin.PlayDarkCast(target, result.TargetId != 0);
+            yield return new WaitForSeconds(DarkSkillVfx.ReleaseDelay + .44f);
+            if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
+                Actor(result.TargetId).PlayHit(isDefeated);
+            yield return new WaitForSeconds(DarkSkillVfx.Duration - DarkSkillVfx.ReleaseDelay - .44f);
         }
 
         private void PlayOptionalSkillAudio(SkillId skill, string eventName, string fallbackId = null)

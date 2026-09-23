@@ -32,6 +32,7 @@ namespace YuanQi3D.Battle
         private GunCockPose cockPose;
         private TwoHandGunPose twoHandPose;
         private LightSkillVfx lightVfx;
+        private DarkSkillVfx darkVfx;
         private float supportWeight;
         private float cockTime;
         private float handlingAnimatorSpeed = 1f;
@@ -301,6 +302,30 @@ namespace YuanQi3D.Battle
             lightVfx.BeginCast();
         }
 
+        public void PreviewDark()
+        {
+            if (defeated || darkVfx != null) return;
+            darkVfx = DarkSkillVfx.Spawn(transform, muzzleMaterial);
+            effects.RemoveAll(item => item == null);
+            effects.Add(darkVfx.gameObject);
+        }
+
+        public void StopDarkPreview()
+        {
+            if (darkVfx == null || darkVfx.IsCasting) return;
+            effects.Remove(darkVfx.gameObject);
+            Destroy(darkVfx.gameObject);
+            darkVfx = null;
+        }
+
+        public void PlayDarkCast(Vector3 target, bool fireRay)
+        {
+            if (defeated) return;
+            PreviewDark();
+            PlayTemporaryState("Charge", DarkSkillVfx.Duration);
+            darkVfx.BeginCast(target, fireRay);
+        }
+
         public void PlayFire(Vector3 target)
         {
             if (defeated)
@@ -373,6 +398,7 @@ namespace YuanQi3D.Battle
             }
             else supportWeight = 0f;
             if (lightVfx != null) lightVfx.ApplyPose();
+            if (darkVfx != null) darkVfx.ApplyPose();
         }
 
         private void PauseHandlingAnimation()
@@ -699,6 +725,7 @@ namespace YuanQi3D.Battle
                 if (effect != null) Destroy(effect);
             effects.Clear();
             lightVfx = null;
+            darkVfx = null;
             if (!defeated && ownedMaterials != null)
             {
                 RestoreBaseColors();
