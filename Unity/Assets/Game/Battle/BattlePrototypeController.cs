@@ -59,6 +59,7 @@ namespace YuanQi3D.Battle
             presentation.Initialize(playerActor, enemyActor, audioLibrary, projectileMaterial);
             orbit = gameObject.AddComponent<BattleOrbitView>();
             orbit.Initialize(playerActor.transform, enemyActor.transform);
+            presentation.SetActors(orbit.Actors);
             menu = new GameObject("Holographic battle menu").AddComponent<HolographicBattleMenu>();
             menu.Initialize(playerActor.transform, SelectCard, RequestRightClickConfirmation);
             orbit.Shortcut += menu.ChooseSlot;
@@ -84,6 +85,7 @@ namespace YuanQi3D.Battle
                 orbit.SetTargetLocked(false);
                 playerActor.SetGunAimPoint(null);
                 presentation.CancelGunSelection();
+                playerActor.StopLightPreview();
                 return;
             }
             if (!CanSelect) return;
@@ -94,9 +96,11 @@ namespace YuanQi3D.Battle
             selectedTarget = !card.others && card.empty ? 0 : -1;
             orbit.SetTargetLocked(false);
             playerActor.SetGunAimPoint(null);
+            playerActor.StopLightPreview();
             if (battle.GetSkill(card.id).IsGun && battle.Phase != SlicePhase.SecondaryChoice && !newMoonChoice)
                 presentation.PrepareGunSelection();
             else presentation.CancelGunSelection();
+            if (card.id == SkillId.Light.ToString()) playerActor.PreviewLight();
             Refresh($"玩家{activeSeat} 已选 {card.title} · " + (selectedTarget == 0 ? "目标：对空" : "转头瞄准对手，点击锁定目标"));
         }
         public void SelectTarget(int target)
