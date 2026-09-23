@@ -61,7 +61,7 @@ namespace YuanQi3D.Battle
             orbit.Initialize(playerActor.transform, enemyActor.transform);
             presentation.SetActors(orbit.Actors);
             menu = new GameObject("Holographic battle menu").AddComponent<HolographicBattleMenu>();
-            menu.Initialize(playerActor.transform, SelectCard, RequestRightClickConfirmation);
+            menu.Initialize(playerActor.transform, SelectCard, RequestRightClickConfirmation, CanShowSkill);
             orbit.Shortcut += menu.ChooseSlot;
             orbit.Back += BackMenu;
             orbit.ConfirmTarget += ConfirmPointedTarget;
@@ -105,6 +105,23 @@ namespace YuanQi3D.Battle
             if (card.id == SkillId.Light.ToString()) playerActor.PreviewLight();
             if (card.id == SkillId.Dark.ToString()) playerActor.PreviewDark();
             Refresh($"玩家{activeSeat} 已选 {card.title} · " + (selectedTarget == 0 ? "目标：对空" : "转头瞄准对手，点击锁定目标"));
+        }
+        private bool CanShowSkill(BattleSkillCard card)
+        {
+            if (!CanSelect || !Enum.TryParse(card.id, out SkillId skillId)) return false;
+            if (battle.Phase == SlicePhase.SecondaryChoice || newMoonChoice)
+            {
+                if (!SecondaryElementRules.IsAllowed(skillId) ||
+                    !battle.Classic.State.GetPlayer(activeSeat).AllowsSkill(skillId)) return false;
+                if (battle.Phase == SlicePhase.SecondaryChoice) return true;
+                var spec = battle.GetSkill(card.id);
+                return Enumerable.Range(0, battle.ParticipantCount + 1).Any(target =>
+                    battle.Classic.ValidateTarget(activeSeat, skillId,
+                        !spec.RequiresTargetSelection || target == 0
+                            ? TargetSelection.Empty : TargetSelection.ForPlayer(target)).IsValid);
+            }
+            return Enumerable.Range(0, battle.ParticipantCount + 1)
+                .Any(target => battle.CanConfirm(activeSeat, card.id, target).IsValid);
         }
         public void SelectTarget(int target)
         {
@@ -197,6 +214,7 @@ namespace YuanQi3D.Battle
             selectedTarget = -1;
             orbit.SetTargetLocked(false);
             playerActor.SetGunAimPoint(null);
+            menu.ShowCategories();
             Refresh($"单人练习：玩家对 {orbit.ParticipantCount - 1} 名电脑，行动统一结算。");
         }
         private string TargetName(int target) => target == 0 ? "对空" : target == activeSeat ? "自己" : "玩家" + target;

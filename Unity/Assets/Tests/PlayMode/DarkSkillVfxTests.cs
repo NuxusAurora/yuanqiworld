@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -18,6 +19,9 @@ namespace YuanQi3D.Tests
             yield return null;
             var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
             var player = GameObject.Find("PlayerCombatant").transform;
+            battle.CurrentBattle.Confirm(1, "Energy", 0);
+            battle.CurrentBattle.Confirm(2, "Energy", 0);
+            battle.CurrentBattle.Advance();
             SelectDark(battle);
             var effect = player.GetComponentInChildren<DarkSkillVfx>();
             Assert.That(effect, Is.Not.Null);
@@ -113,9 +117,8 @@ namespace YuanQi3D.Tests
         private static void SelectDark(BattlePrototypeController battle)
         {
             battle.Menu.OpenCategory(BattleCardCategory.Element);
-            if (battle.Menu.Cards.Count > 0 && battle.Menu.Cards[0].Key == "collection-BasicElement")
-                battle.Menu.ChooseSlot(1);
-            battle.Menu.ChooseSlot(2);
+            battle.Menu.Cards.Single(card => card.Key == "collection-BasicElement").Activate();
+            battle.Menu.Cards.Single(card => card.Key == "Dark").Activate();
         }
 
         [UnityTearDown]

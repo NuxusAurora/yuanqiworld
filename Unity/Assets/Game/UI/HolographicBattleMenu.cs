@@ -12,78 +12,111 @@ namespace YuanQi3D.UI
         private readonly List<HolographicCard> cards = new List<HolographicCard>();
         private Action<BattleSkillCard> selected;
         private Action confirm;
+        private Func<BattleSkillCard, bool> canUseSkill;
         private HolographicCard hover;
+        private readonly struct MenuEntry
+        {
+            public MenuEntry(BattleSkillCard skill) { Skill = skill; Collection = null; Title = null; SkillCount = 0; }
+            public MenuEntry(BattleCardCollection collection, string title, int skillCount)
+            { Skill = null; Collection = collection; Title = title; SkillCount = skillCount; }
+            public BattleSkillCard Skill { get; }
+            public BattleCardCollection? Collection { get; }
+            public string Title { get; }
+            public int SkillCount { get; }
+        }
         public BattleMenuLevel Level { get; private set; }
         public BattleCardCategory Category { get; private set; }
         public BattleCardCollection? Collection { get; private set; }
         public BattleSkillCard Selection { get; private set; }
         public IReadOnlyList<HolographicCard> Cards => cards;
         public bool InputEnabled { get; set; } = true;
-        public void Initialize(Transform player, Action<BattleSkillCard> onSelect, Action onConfirm)
+        public void Initialize(Transform player, Action<BattleSkillCard> onSelect, Action onConfirm,
+            Func<BattleSkillCard, bool> canUse)
         {
             selected = onSelect;
             confirm = onConfirm;
+            canUseSkill = canUse ?? throw new ArgumentNullException(nameof(canUse));
             transform.SetPositionAndRotation(player.position, player.rotation);
             ShowCategories();
         }
+        private BattleSkillCard[] AvailableIn(BattleCardCategory category) =>
+            BattleSkillCatalog.In(category).Where(canUseSkill).ToArray();
+        private BattleSkillCard[] AvailableIn(BattleCardCollection collection) =>
+            BattleSkillCatalog.InCollection(collection).Where(canUseSkill).ToArray();
         public void ShowCategories()
         {
             if (!InputEnabled) return;
             Clear(); ClearSelection(); Collection = null; Level = BattleMenuLevel.Categories;
-            for (int i = 0; i < 4; i++)
+            var categories = Enumerable.Range(0, 4).Select(i => (BattleCardCategory)i)
+                .Select(category => new { Category = category, Count = AvailableIn(category).Length })
+                .Where(entry => entry.Count > 0).ToArray();
+            for (int i = 0; i < categories.Length; i++)
             {
-                var category = (BattleCardCategory)i;
-                int count = BattleSkillCatalog.In(category).Length;
-                Add("category-" + i, i + 1, i, 4, category, BattleSkillCatalog.Label(category),
-                    "招式目录", new[] { "元", "武", "术", "异" }[i],
-                    $"{count:00} 张招式卡\n\n" + new[] { "元气 · 防御", "枪械 · 龙势 · 双刀", "初级 · 高级 · 闪电", "战术 · 血剑" }[i],
+                var category = categories[i].Category;
+                int categoryIndex = (int)category;
+                Add("category-" + categoryIndex, i + 1, i, categories.Length, category, BattleSkillCatalog.Label(category),
+                    "招式目录", new[] { "元", "武", "术", "异" }[categoryIndex],
+                    $"{categories[i].Count:00} 张当前可用招式卡",
                     "瞄准点击 / 数字进入", () => OpenCategory(category));
             }
         }
         public void OpenCategory(BattleCardCategory category)
         {
             if (!InputEnabled) return;
-            Clear(); Category = category; Collection = null; ClearSelection();
-            Level = category == BattleCardCategory.Personal ? BattleMenuLevel.Personal : BattleMenuLevel.Skills;
-            var skills = BattleSkillCatalog.In(category);
+            var skills = AvailableIn(category);
             if (skills.Length == 0)
             {
-                Add("personal-empty", 0, 0, 1, category, "个人技能", "预留", "—", "当前为空\n\n以后在这里展示个人技能。", "Q 返回", ShowCategories);
+                ShowCategories();
                 return;
             }
+            Clear(); Category = category; Collection = null; ClearSelection();
+            Level = BattleMenuLevel.Skills;
+            var entries = new List<MenuEntry>();
             if (category == BattleCardCategory.Physical)
             {
-                AddCollection(BattleCardCollection.Guns, "枪械", 1, 0, 6, category);
-                AddCollection(BattleCardCollection.DragonPower, "龙势", 2, 1, 6, category);
-                AddSkill(skills.Single(card => card.id == "DoubleBlade"), 3, 2, 6);
-                AddSkill(skills.Single(card => card.id == "KnightFistI"), 4, 3, 6);
-                AddSkill(skills.Single(card => card.id == "KnightFistII"), 5, 4, 6);
-                AddSkill(skills.Single(card => card.id == "KnightFistIII"), 6, 5, 6);
-                return;
+                AddCollectionEntry(entries, BattleCardCollection.Guns, "枪械");
+                AddCollectionEntry(entries, BattleCardCollection.DragonPower, "龙势");
+                foreach (string id in new[] { "DoubleBlade", "KnightFistI", "KnightFistII", "KnightFistIII" })
+                {
+                    var skill = skills.FirstOrDefault(card => card.id == id);
+                    if (skill != null) entries.Add(new MenuEntry(skill));
+                }
             }
-            if (category == BattleCardCategory.Element)
+            else if (category == BattleCardCategory.Element)
             {
-                AddCollection(BattleCardCollection.BasicElement, "初级元素", 1, 0, 3, category);
-                AddCollection(BattleCardCollection.AdvancedElement, "高级元素", 2, 1, 3, category);
-                AddSkill(skills.Single(card => card.id == "Lightning"), 3, 2, 3);
-                return;
+                AddCollectionEntry(entries, BattleCardCollection.BasicElement, "初级元素");
+                AddCollectionEntry(entries, BattleCardCollection.AdvancedElement, "高级元素");
+                var lightning = skills.FirstOrDefault(card => card.id == "Lightning");
+                if (lightning != null) entries.Add(new MenuEntry(lightning));
             }
-            for (int i = 0; i < skills.Length; i++) AddSkill(skills[i], i + 1, i, skills.Length);
+            else foreach (var skill in skills) entries.Add(new MenuEntry(skill));
+            for (int i = 0; i < entries.Count; i++)
+            {
+                var entry = entries[i];
+                if (entry.Collection.HasValue)
+                    AddCollection(entry.Collection.Value, entry.Title, entry.SkillCount, i + 1, i, entries.Count, category);
+                else AddSkill(entry.Skill, i + 1, i, entries.Count);
+            }
         }
         public void OpenCollection(BattleCardCollection collection)
         {
             if (!InputEnabled) return;
-            Clear(); ClearSelection(); Collection = collection;
-            Category = collection == BattleCardCollection.Guns || collection == BattleCardCollection.DragonPower
+            var category = collection == BattleCardCollection.Guns || collection == BattleCardCollection.DragonPower
                 ? BattleCardCategory.Physical : BattleCardCategory.Element;
+            var skills = AvailableIn(collection);
+            if (skills.Length == 0) { OpenCategory(category); return; }
+            Clear(); ClearSelection(); Collection = collection; Category = category;
             Level = BattleMenuLevel.Collection;
-            var skills = BattleSkillCatalog.InCollection(collection);
             for (int i = 0; i < skills.Length; i++) AddSkill(skills[i], i + 1, i, skills.Length);
         }
-        private void AddCollection(BattleCardCollection collection, string title, int slot, int index,
+        private void AddCollectionEntry(List<MenuEntry> entries, BattleCardCollection collection, string title)
+        {
+            int count = AvailableIn(collection).Length;
+            if (count > 0) entries.Add(new MenuEntry(collection, title, count));
+        }
+        private void AddCollection(BattleCardCollection collection, string title, int number, int slot, int index,
             int count, BattleCardCategory category)
         {
-            int number = BattleSkillCatalog.InCollection(collection).Length;
             Add("collection-" + collection, slot, index, count, category, title, "招式集合", "集",
                 $"{number} 种招式\n\n点进去具体选择", "瞄准点击 / 数字进入", () => OpenCollection(collection));
         }
@@ -95,6 +128,7 @@ namespace YuanQi3D.UI
         private void SelectCard(BattleSkillCard card)
         {
             if (!InputEnabled) return;
+            if (!canUseSkill(card)) { ShowCategories(); return; }
             Selection = card;
             ShowSelection();
             selected?.Invoke(card);
@@ -139,7 +173,6 @@ namespace YuanQi3D.UI
         public void ChooseSlot(int slot)
         {
             if (!InputEnabled) return;
-            if (Level == BattleMenuLevel.Categories && slot == 5) { OpenCategory(BattleCardCategory.Personal); return; }
             foreach (var card in cards)
                 if (card.Slot == slot && slot > 0) { card.Activate(); return; }
         }

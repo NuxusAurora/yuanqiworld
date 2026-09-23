@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：招式菜单仅显示当前可用项
+
+菜单现在调用战斗规则判断当前席位与回合的元气、库存、解锁、骑士之拳阶段及合法目标；不可使用的招式不生成卡牌，空集合与空大类隐藏，数字槽位连续。第一局只显示基础与特殊；获得元气或进入新局后重新计算。“神秘变化”和“新月槽”沿用各自的元素选择规则，只显示允许且已解锁的元素。空的个人技能入口也已隐藏。源码见 `Unity/Assets/Game/UI/HolographicBattleMenu.cs` 与 `Unity/Assets/Game/Battle/BattlePrototypeController.cs`；规则及交互见 `Design/HolographicBattle.md`。
+
+最终排队验证 `#47` 位于 `Generated/Validation/20260923T125015605284Z/`：EditMode 155/155、PlayMode 82/82。排队构建 `#48` 位于 `Generated/Validation/20260923T125400080281Z/`，Windows Player 成功。可见 Player `-cardCatalogReview` 在 `Generated/Acceptance/available-cards-20260923-01/` 退出 0，记录 `CARD_CATALOG_PASS`；已查看第一局仅有基础和特殊的画面，以及后续物理、元素、枪械、高级元素和特殊卡面。完整真人点击与回合手感仍可在 `Builds/SingleGunSlice.exe` 实战复查。工作记录：`WorkLogs/2026-09-23-16-available-skill-cards.md`。已有地形、桥梁、角色控制器和 Build Settings 工作树改动不属于本任务。
+
 ## 最新：全息卡牌集合与元素细分
 
 物理目录现在显示“枪械”（单枪至六枪）和“龙势”（五种龙爪）集合，双刀与骑士之拳保留独立卡；元素目录显示“初级元素”（光明、黑暗、陷阱）、“高级元素”（霹雳、寒冰、烈焰、镜像、神秘）集合及独立闪电。集合卡没有元气消耗数值，点入后才展示具体招式及消耗；Q 从具体卡、集合、分类逐级返回。血剑移至特殊，说明改为“击杀初级和高级元素。”。没有修改旧版战斗结算与技能消耗规则。入口布局、分类及说明见 `Unity/Assets/Game/UI/HolographicBattleMenu.cs`、`Unity/Assets/Resources/BattleSkillCards.json`、`Design/HolographicBattle.md`。

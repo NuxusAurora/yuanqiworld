@@ -17,16 +17,13 @@ namespace YuanQi3D.Tests
         private static void Select(BattlePrototypeController battle, string id)
         {
             var card = BattleSkillCatalog.All.First(c => c.id == id);
+            int missingEnergy = card.cost - battle.CurrentBattle.Energy(1);
+            if (missingEnergy > 0) battle.CurrentBattle.Classic.DebugAdjustEnergy(1, missingEnergy);
             var category = (BattleCardCategory)card.category;
             battle.Menu.OpenCategory(category);
-            var groupedGuns = BattleSkillCatalog.InCollection(BattleCardCollection.Guns);
-            int groupSlot = System.Array.FindIndex(groupedGuns, c => c.id == id);
-            if (groupSlot >= 0)
-            {
+            if (BattleSkillCatalog.InCollection(BattleCardCollection.Guns).Contains(card))
                 battle.Menu.OpenCollection(BattleCardCollection.Guns);
-                battle.Menu.ChooseSlot(groupSlot + 1);
-            }
-            else battle.Menu.ChooseSlot(System.Array.FindIndex(BattleSkillCatalog.In(category), c => c.id == id) + 1);
+            battle.Menu.Cards.Single(visible => visible.Key == id).Activate();
         }
 
         [UnityTest]

@@ -18,6 +18,9 @@ namespace YuanQi3D.Tests
             yield return null;
             var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
             var player = GameObject.Find("PlayerCombatant").transform;
+            battle.CurrentBattle.Confirm(1, "Energy", 0);
+            battle.CurrentBattle.Confirm(2, "Energy", 0);
+            battle.CurrentBattle.Advance();
             battle.Menu.OpenCategory(BattleCardCategory.Element);
             battle.Menu.ChooseSlot(1); // 初级元素
             battle.Menu.ChooseSlot(1);

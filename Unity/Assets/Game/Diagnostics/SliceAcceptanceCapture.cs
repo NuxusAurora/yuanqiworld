@@ -75,6 +75,17 @@ namespace YuanQi3D.Diagnostics
                 var catalog = FindFirstObjectByType<BattlePrototypeController>();
                 catalog.View.ReleaseMouseControl();
                 var menu = catalog.Menu;
+                yield return CaptureOpenedCardMenu("available-categories-round-one");
+                if (menu.Cards.Select(card => card.Key).SequenceEqual(new[] { "category-0", "category-3" }) == false)
+                    throw new InvalidOperationException("Round-one category filtering failed.");
+                for (int round = 1; round < 10; round++)
+                {
+                    catalog.CurrentBattle.Confirm(1, "Energy", 0);
+                    catalog.CurrentBattle.Confirm(2, "Energy", 0);
+                    catalog.CurrentBattle.Advance();
+                }
+                catalog.CurrentBattle.Classic.DebugAdjustEnergy(1, 50);
+                menu.ShowCategories();
                 menu.OpenCategory(BattleCardCategory.Physical);
                 yield return CaptureOpenedCardMenu("physical-groups");
                 menu.ChooseSlot(1);
@@ -112,6 +123,9 @@ namespace YuanQi3D.Diagnostics
                 var actor = GameObject.Find("PlayerCombatant").transform;
                 lightBattle.View.ReleaseMouseControl();
                 lightBattle.View.enabled = false;
+                lightBattle.CurrentBattle.Confirm(1, "Energy", 0);
+                lightBattle.CurrentBattle.Confirm(2, "Energy", 0);
+                lightBattle.CurrentBattle.Advance();
                 lightBattle.Menu.OpenCategory(BattleCardCategory.Element);
                 lightBattle.Menu.ChooseSlot(1);
                 if (lightBattle.Menu.Selection == null) lightBattle.Menu.ChooseSlot(1);
@@ -124,9 +138,6 @@ namespace YuanQi3D.Diagnostics
                 camera.transform.position = actor.TransformPoint(new Vector3(1.4f, 1.45f, 2.2f));
                 camera.transform.LookAt(actor.TransformPoint(new Vector3(0f, 1.20f, 0f)));
                 yield return Capture("light-selected-hands");
-                lightBattle.CurrentBattle.Confirm(1, "Energy", 0);
-                lightBattle.CurrentBattle.Confirm(2, "Energy", 0);
-                lightBattle.CurrentBattle.Advance();
                 lightBattle.CurrentBattle.Confirm(2, "Energy", 0);
                 if (!lightBattle.ConfirmAction("Light", 0))
                     throw new InvalidOperationException("Light was not confirmed after gaining energy.");
@@ -173,6 +184,9 @@ namespace YuanQi3D.Diagnostics
                 var enemy = GameObject.Find("EnemyCombatant").transform;
                 darkBattle.View.ReleaseMouseControl();
                 darkBattle.View.enabled = false;
+                darkBattle.CurrentBattle.Confirm(1, "Energy", 0);
+                darkBattle.CurrentBattle.Confirm(2, "Energy", 0);
+                darkBattle.CurrentBattle.Advance();
                 darkBattle.Menu.OpenCategory(BattleCardCategory.Element);
                 if (darkBattle.Menu.Cards.Count > 0 && darkBattle.Menu.Cards[0].Key == "collection-BasicElement")
                     darkBattle.Menu.ChooseSlot(1);
@@ -186,9 +200,6 @@ namespace YuanQi3D.Diagnostics
                 camera.transform.position = actor.TransformPoint(new Vector3(1.3f, 1.45f, 2.35f));
                 camera.transform.LookAt(actor.TransformPoint(new Vector3(0f, 1.22f, 0f)));
                 yield return Capture("dark-selected-hands");
-                darkBattle.CurrentBattle.Confirm(1, "Energy", 0);
-                darkBattle.CurrentBattle.Confirm(2, "Energy", 0);
-                darkBattle.CurrentBattle.Advance();
                 darkBattle.CurrentBattle.Confirm(2, "Energy", 0);
                 if (!darkBattle.ConfirmAction("Dark", 2))
                     throw new InvalidOperationException("Dark was not confirmed with a target.");
@@ -327,6 +338,7 @@ namespace YuanQi3D.Diagnostics
                 yield return null;
                 var review = FindFirstObjectByType<BattlePrototypeController>();
                 review.View.ReleaseMouseControl();
+                review.CurrentBattle.Classic.DebugAdjustEnergy(1, 1);
                 review.Menu.OpenCategory(BattleCardCategory.Physical);
                 review.Menu.ChooseSlot(1); // 枪械
                 review.Menu.ChooseSlot(1);
@@ -712,6 +724,8 @@ namespace YuanQi3D.Diagnostics
         private IEnumerator CaptureGunSelectionReview(BattlePrototypeController battle)
         {
             deadline += 35f;
+            if (battle.CurrentBattle.Energy(1) < 1)
+                battle.CurrentBattle.Classic.DebugAdjustEnergy(1, 1);
             var playback = FindFirstObjectByType<BattlePresentationPlayer>();
             var actor = GameObject.Find("PlayerCombatant");
             var handling = actor.GetComponent<CombatantPresentation>();
@@ -845,49 +859,31 @@ namespace YuanQi3D.Diagnostics
             deadline += 90f;
             acceptanceKeyboard = InputSystem.AddDevice<Keyboard>();
             acceptanceMouse = InputSystem.AddDevice<Mouse>();
-            for (int group = 0; group < 4; group++)
+            if (!battle.Menu.Cards.Select(card => card.Key).SequenceEqual(new[] { "category-0", "category-3" }))
+                throw new InvalidOperationException("Round-one categories should contain only usable skills.");
+            yield return Capture("categories-round-one");
+            foreach (int slot in new[] { 1, 2 })
             {
                 battle.Menu.ShowCategories();
-                yield return Press((Key)((int)Key.Digit1 + group));
-                if (battle.Menu.Level != BattleMenuLevel.Skills || battle.Menu.Category != (BattleCardCategory)group)
-                    throw new InvalidOperationException("Category keyboard selection failed: " + group);
-                yield return Capture("cards-" + group);
+                yield return Press((Key)((int)Key.Digit1 + slot - 1));
+                if (battle.Menu.Level != BattleMenuLevel.Skills ||
+                    battle.Menu.Category != (slot == 1 ? BattleCardCategory.Foundation : BattleCardCategory.Special))
+                    throw new InvalidOperationException("Category keyboard selection failed: " + slot);
+                yield return Capture("cards-round-one-" + slot);
             }
-            battle.Menu.OpenCategory(BattleCardCategory.Physical);
-            yield return Press(Key.Digit1);
-            if (battle.Menu.Level != BattleMenuLevel.Collection || battle.Menu.Cards.Count != 6)
-                throw new InvalidOperationException("Gun collection navigation failed.");
-            yield return Capture("collection-guns");
-            yield return Press(Key.Q);
-            yield return Press(Key.Digit2);
-            if (battle.Menu.Level != BattleMenuLevel.Collection || battle.Menu.Cards.Count != 5)
-                throw new InvalidOperationException("Dragon collection navigation failed.");
-            yield return Capture("collection-dragon-power");
-            battle.Menu.OpenCategory(BattleCardCategory.Element);
-            yield return Press(Key.Digit1);
-            yield return Capture("collection-basic-elements");
-            yield return Press(Key.Q);
-            yield return Press(Key.Digit2);
-            yield return Capture("collection-advanced-elements");
             battle.Menu.ShowCategories();
-            yield return Press(Key.Digit2);
-            yield return Press(Key.Digit6);
-            if (battle.Menu.Selection == null || battle.Menu.Selection.id != "KnightFistIII")
-                throw new InvalidOperationException("Physical slot 6 must select KnightFistIII.");
-            yield return Capture("card-detail");
-            yield return Press(Key.Tab);
-            if (battle.Menu.Level != BattleMenuLevel.Hidden)
-                throw new InvalidOperationException("Tab did not hide the selected skill.");
-            yield return Press(Key.Tab);
-            if (battle.Menu.Level != BattleMenuLevel.Selected || battle.Menu.Selection == null || battle.Menu.Selection.id != "KnightFistIII")
-                throw new InvalidOperationException("Tab did not restore the selected skill.");
-            yield return Press(Key.Q);
-            if (battle.Menu.Cards.Count != 6) throw new InvalidOperationException("Back navigation failed.");
+            for (int count = 3; count <= 6; count++)
+            {
+                yield return Press(Key.F6);
+                if (battle.View.ParticipantCount != count) throw new InvalidOperationException("Participant preview failed.");
+                yield return Capture("participants-" + count);
+            }
+            yield return Press(Key.F6);
+            battle.CurrentBattle.Classic.DebugAdjustEnergy(1, 1);
             battle.Menu.ShowCategories();
-            yield return Press(Key.Digit5);
-            yield return Capture("personal-empty");
-            battle.Menu.ShowCategories();
-            yield return new WaitForSecondsRealtime(.5f);
+            if (!battle.Menu.Cards.Select(card => card.Key).SequenceEqual(new[] { "category-0", "category-1", "category-3" }))
+                throw new InvalidOperationException("Physical category did not appear after gaining energy.");
+            yield return Capture("categories-with-energy");
             // Navigate the actual orbit with virtual mouse deltas; the cards must stay put.
             var targetCard = battle.Menu.Cards[1];
             Vector3 fixedPosition = targetCard.transform.position;
@@ -901,14 +897,23 @@ namespace YuanQi3D.Diagnostics
             if (battle.Menu.Level != BattleMenuLevel.Skills || battle.Menu.Category != BattleCardCategory.Physical)
                 throw new InvalidOperationException("Look-and-click card selection failed.");
             yield return Capture("mouse-selected-physical");
-            battle.Menu.ShowCategories();
-            for (int count = 3; count <= 6; count++)
-            {
-                yield return Press(Key.F6);
-                if (battle.View.ParticipantCount != count) throw new InvalidOperationException("Participant preview failed.");
-                yield return Capture("participants-" + count);
-            }
-            yield return Press(Key.F6);
+            yield return Press(Key.Digit1);
+            if (battle.Menu.Level != BattleMenuLevel.Collection || battle.Menu.Cards.Count != 1)
+                throw new InvalidOperationException("Only SingleGun should be available in the gun collection.");
+            yield return Capture("collection-guns");
+            yield return Press(Key.Digit1);
+            if (battle.Menu.Selection == null || battle.Menu.Selection.id != "SingleGun")
+                throw new InvalidOperationException("SingleGun keyboard selection failed.");
+            yield return Capture("card-detail");
+            yield return Press(Key.Tab);
+            if (battle.Menu.Level != BattleMenuLevel.Hidden)
+                throw new InvalidOperationException("Tab did not hide the selected skill.");
+            yield return Press(Key.Tab);
+            if (battle.Menu.Level != BattleMenuLevel.Selected || battle.Menu.Selection == null)
+                throw new InvalidOperationException("Tab did not restore the selected skill.");
+            yield return Press(Key.Q);
+            if (battle.Menu.Level != BattleMenuLevel.Collection || battle.Menu.Cards.Count != 1)
+                throw new InvalidOperationException("Back navigation failed.");
             // Verify visible target selection with mouse input as well.
             battle.Menu.OpenCategory(BattleCardCategory.Physical);
             yield return Press(Key.Digit1); // 枪械
