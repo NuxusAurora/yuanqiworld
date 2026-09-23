@@ -12,6 +12,34 @@ namespace YuanQi3D.Tests
     public sealed class GeneratedAudioPlaybackTests
     {
         [UnityTest]
+        public IEnumerator SecondRoundEnergyStillPlaysWhenOpponentUsesAnUnanimatedSkill()
+        {
+            WorldBattleSession.StartNewGame();
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            var playback = Object.FindFirstObjectByType<BattlePresentationPlayer>();
+            int charges = 0;
+            playback.AudioPlayed += (name, _) => { if (name == "charge") charges++; };
+
+            Assert.That(controller.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.True);
+            float deadline = Time.realtimeSinceStartup + 5f;
+            while (controller.CurrentBattle.Round < 2 && Time.realtimeSinceStartup < deadline)
+                yield return null;
+            Assert.That(controller.CurrentBattle.Round, Is.EqualTo(2));
+            Assert.That(charges, Is.GreaterThan(0), "Round one must play the energy cue.");
+
+            controller.CurrentBattle.Confirm(2, "Duang", 0);
+            int before = charges;
+            Assert.That(controller.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.True);
+            Assert.That(controller.CurrentBattle.LastResults.Count, Is.EqualTo(2));
+            Assert.That(controller.CurrentBattle.LastResults[0].Skill == SliceSkill.Other ||
+                        controller.CurrentBattle.LastResults[1].Skill == SliceSkill.Other, Is.True);
+            Assert.That(controller.IsPresenting, Is.True, "Round two must retain the player's charge presentation.");
+            Assert.That(charges, Is.GreaterThan(before), "Round two must play the player's energy cue.");
+        }
+
+        [UnityTest]
         public IEnumerator ShotEventUsesCatalogAtProjectileFrameAndCancelStopsFutureEvents()
         {
             WorldBattleSession.StartNewGame();

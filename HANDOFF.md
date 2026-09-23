@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：第二局元气音效与演出修复
+
+正式人机对战中，若电脑选择 `Duang` 等尚无动画的招式，原先的整轮演出条件会跳过玩家的元气演出及音效；第一局双方出元气时则正常。现在双人结算只要玩家本轮出元气，就继续运行已有的元气演出与音效，不改变伤害、资源或 AI 决策。新增 PlayMode 用例先复现第二局没有 `charge` 音效事件，修复后通过并确认演出启动。
+
+完整验证：EditMode `153/153`、PlayMode `71/71`，见 `Generated/Validation/20260923T071751989856Z/`；Windows Player 构建成功，见 `Generated/Validation/20260923T072102081995Z/`，程序为 `Builds/SingleGunSlice.exe`。本轮尚未用真人操作在可见 Player 中听第二局声音；可在正式人机对战第二局出元气、遇到电脑使用其他招式时试听。Unity 自动重写的无关 Animator Controller 已恢复；原有地形、桥梁与 Build Settings 工作树改动未纳入本任务。工作记录：`WorkLogs/2026-09-23-02-second-round-energy-audio.md`。
+
 ## 最新：大厅视角与缩放已在 Unity Player 验证
 
 大厅现可用鼠标转动视角、滚轮缩放，WASD 随视角水平朝向移动；Esc 释放鼠标，点击画面恢复控制。PlayMode 验证发现大厅墙体没有 Collider，原先的射线防穿墙逻辑无效；`MainRoomModeController` 现根据大厅地板、天花板和墙面 Renderer 的范围限制镜头，缩远时不会越过房间边界。
