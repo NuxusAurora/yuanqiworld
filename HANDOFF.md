@@ -1,5 +1,9 @@
 # 当前交接（2026-09-22）
 
+## 最新：GitHub SSH 连接诊断
+
+当前终端将 `github.com` 解析为 `198.18.0.182`，将 `ssh.github.com` 解析为 `198.18.0.199`；这两个地址均落在 Mihomo Fake-IP 常用的 `198.18.0.0/15` 保留网段。系统中运行着 Clash Verge/Mihomo，`route print -4` 显示 `Meta Tunnel` 默认路由的 metric 为 0，优先于 WLAN 的 metric 50；TUN 确实处于流量路径上。`Test-NetConnection` 显示 `github.com:22`、`github.com:443` 和 `ssh.github.com:443` 的 TCP 连接全部失败。SSH 尚未进入密钥认证阶段；TUN/Fake-IP 与故障高度相关，但需关闭 TUN 后复测，才能区分代理规则、网络出口和 Codex 执行环境限制。工作记录：`WorkLogs/2026-09-22-07-github-ssh-diagnosis.md`。
+
 ## 最新：GitHub 远端关联
 
 本地仓库的 `origin` 已设为 `git@github.com:NuxusAurora/yuanqiworld.git`，fetch 与 push 地址一致。`git ls-remote origin HEAD` 的非交互 SSH 检查在连接 `github.com:22` 时收到 `Permission denied`，因此远端可访问性尚未确认；本轮没有推送。工作记录：`WorkLogs/2026-09-22-06-github-remote.md`。当前未跟踪的 `Design/TerrainLayout/` 与 `Tools/TerrainLayout/` 保留原状。
