@@ -1,5 +1,9 @@
 # 当前交接（2026-09-22）
 
+## 最新：切换代理后的 GitHub SSH 复测
+
+用户关闭 TUN 并改用代理后，`github.com` 在当前终端解析为公网地址 `20.205.243.166`，`route print -4` 不再显示 `Meta Tunnel`；先前的 Fake-IP/TUN 路径已消失。但 `git ls-remote origin HEAD` 仍在直连 `github.com:22` 时返回 `Permission denied`，`Test-NetConnection` 对该端口及 `ssh.github.com:443` 均显示 TCP 失败。WinHTTP 为 direct，当前用户 `ProxyEnable` 为 0；现有 Git SSH 命令没有通过 Windows 系统代理。远端可访问性仍未验证，也未推送。下一步需先确定可用于 CLI 的本地代理端口并显式配置 SSH 代理，或由用户在普通终端对照检查网络策略。工作记录：`WorkLogs/2026-09-22-08-github-ssh-proxy-retest.md`。
+
 ## 最新：GitHub SSH 连接诊断
 
 当前终端将 `github.com` 解析为 `198.18.0.182`，将 `ssh.github.com` 解析为 `198.18.0.199`；这两个地址均落在 Mihomo Fake-IP 常用的 `198.18.0.0/15` 保留网段。系统中运行着 Clash Verge/Mihomo，`route print -4` 显示 `Meta Tunnel` 默认路由的 metric 为 0，优先于 WLAN 的 metric 50；TUN 确实处于流量路径上。`Test-NetConnection` 显示 `github.com:22`、`github.com:443` 和 `ssh.github.com:443` 的 TCP 连接全部失败。SSH 尚未进入密钥认证阶段；TUN/Fake-IP 与故障高度相关，但需关闭 TUN 后复测，才能区分代理规则、网络出口和 Codex 执行环境限制。工作记录：`WorkLogs/2026-09-22-07-github-ssh-diagnosis.md`。
