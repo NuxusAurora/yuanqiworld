@@ -1,5 +1,11 @@
 # 当前交接（2026-09-22）
 
+## 最新：确认枪击后被收枪的问题已修复
+
+正式人机对战中，电脑选择尚无演出的招式时，旧判定会跳过整轮演出并取消玩家的选枪状态，因此确认射击后只看到收枪。`BattlePrototypeController` 现在只要本轮含枪击就播放已有的射击演出；其他非枪招式仍沿用原推进路径。新增 PlayMode 回归用例，固定“玩家单枪、对手 Duang”的组合。
+
+回归测试先复现 `IsPresenting == false`，修复后通过；完整 EditMode `153/153`、PlayMode `69/69`，结果在 `Generated/Validation/20260923T045555555053Z/`。Windows Player 构建成功，回执在 `Generated/Validation/20260923T045912172245Z/`，可运行文件为 `Builds/SingleGunSlice.exe`。本轮未做真人可见操作验收；下一步在正式人机对战里确认射击画面和手感。Unity 批处理曾重写角色 Animator Controller 的内部文件 ID，已恢复这项与修复无关的序列化变化。其他工作区地形改动未纳入本任务。工作记录：`WorkLogs/2026-09-22-22-gun-confirm-presentation.md`。
+
 ## 最新：人机门改为靠近按 E、开门后走入
 
 `MainRoomModeController` 现让角色用 WASD/Shift 在三门房间移动，镜头跟随；靠近人机门时显示 E 提示，按 E 后左右门扇滑开并露出黑暗入口，角色继续走入才加载 `BattlePrototype`。鼠标点门和按钮入口已移除，未触碰联网门、冒险门的模式逻辑。正式人机对战的 AI 与神秘独立变化阶段沿用既有实现。

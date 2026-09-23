@@ -259,6 +259,26 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator GunStillFiresWhenOpponentUsesAnUnanimatedSkill()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            battle.CurrentBattle.Confirm(1, "Energy", 0);
+            battle.CurrentBattle.Confirm(2, "Energy", 0);
+            battle.CurrentBattle.Advance();
+            battle.CurrentBattle.Confirm(2, "Duang", 0);
+            Select(battle, "SingleGun");
+            yield return new WaitForSeconds(2.2f);
+            battle.SelectTarget(2);
+            battle.ConfirmSelection();
+
+            Assert.That(battle.CurrentBattle.LastResults.Any(result => result.Skill == SliceSkill.Other), Is.True);
+            Assert.That(battle.IsPresenting, Is.True, "An opponent skill without animation must not suppress the player's shot.");
+            Assert.That(GameObject.Find("SingleGun projectile"), Is.Not.Null);
+        }
+
+        [UnityTest]
         public IEnumerator FastConfirmationWaitsForTheSelectedGunToFinishCocking()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");
