@@ -51,7 +51,9 @@ rtk proxy python Tools/Validation/validate.py all
 
 另捕获 `idle-front-000/250/500/750.png` 和 `run-front-000/250/500/750.png` 正面正交相位图，用于检查上臂下垂和前臂是否侧向外张。
 
-额外传入 `-hologramReview` 会通过虚拟键鼠验证四分类数字键、第 15 张 Shift 选择、返回、个人技能空位、鼠标转头点击卡片与对手、F6 人数预览；保存 `cards-*.png`、详情和 3–6 人截图，再完成原有战斗返回。此模式把验收时限延长至 135 秒。虚拟输入验收与真人手感评审分别记录。
+额外传入 `-hologramReview` 会通过虚拟键鼠验证四分类数字键、枪械/龙势/初级元素/高级元素集合、Q 逐级返回、个人技能空位、鼠标转头点击卡片与对手、F6 人数预览；保存 `cards-*.png`、`collection-*.png`、详情和 3–6 人截图，再完成原有战斗返回。此模式把验收时限延长至 135 秒。虚拟输入验收与真人手感评审分别记录。
+
+额外传入 `-cardCatalogReview` 会直接进入战斗场景，依次截图物理集合、枪械、龙势、元素集合、初级/高级元素、特殊及血剑详情，并写入 `CARD_CATALOG_PASS`。它检查卡牌画面与菜单路径，无需经过世界场景的虚拟移动。
 
 `YuanQi3D.Editor.YuanQi3DSliceScaffold.BuildBattlePreviewPlayer` 可单独构建 `Builds/Preview/SingleGunBattlePreview.exe`，第一场景直接为 BattlePrototype，方便体验卡片；完整流程验收仍使用主 Player。
 

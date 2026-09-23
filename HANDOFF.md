@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：全息卡牌集合与元素细分
+
+物理目录现在显示“枪械”（单枪至六枪）和“龙势”（五种龙爪）集合，双刀与骑士之拳保留独立卡；元素目录显示“初级元素”（光明、黑暗、陷阱）、“高级元素”（霹雳、寒冰、烈焰、镜像、神秘）集合及独立闪电。集合卡没有元气消耗数值，点入后才展示具体招式及消耗；Q 从具体卡、集合、分类逐级返回。血剑移至特殊，说明改为“击杀初级和高级元素。”。没有修改旧版战斗结算与技能消耗规则。入口布局、分类及说明见 `Unity/Assets/Game/UI/HolographicBattleMenu.cs`、`Unity/Assets/Resources/BattleSkillCards.json`、`Design/HolographicBattle.md`。
+
+排队验证 `#33`：`Generated/Validation/20260923T113622805668Z/` 中 EditMode 155/155、PlayMode 80/80；最终排队构建 `#44` 通过，见 `Generated/Validation/20260923T120330405172Z/`，`Builds/build-receipt.json` 源码摘要与构建后 Unity 源文件一致。最终可见 Player `-cardCatalogReview` 在 `Generated/Acceptance/card-catalog-20260923-05/` 退出 0，`CARD_CATALOG_PASS`，8 张截图已查看，物理六张入口全在画面内，元素分类与血剑说明可见。原 `-hologramReview` 两次因世界场景虚拟 W 输入无位移而未进入战斗；新增直接进入战斗的卡牌验收入口避免此依赖。真人点击与视觉手感仍可在 `Builds/SingleGunSlice.exe` 正式对战复查。工作记录：`WorkLogs/2026-09-23-15-card-collections.md`。其他地形、桥梁和 Build Settings 工作树改动不属于本任务。
+
 ## 最新：黑暗双手蓄球与定向射线
 
 选中元素卡“黑暗”时双手出现暗紫色手光和游离光点；退出选择立即清理。结算时双手在胸前画圆，再掌心相对、略微弯曲，于两掌间形成黑色球体；指定人物目标时从球体发出深紫黑射线，射线头向目标移动并在到达时出现短暂命中环。用户明确指定“对空时不发射”：对空仍有画圆和蓄球，黑球随后消散，但不生成射线、飞行球头或命中环。音效、伤害和旧战斗规则未改。

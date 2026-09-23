@@ -92,7 +92,7 @@ namespace YuanQi3D.Battle
             if (!CanSelect) return;
             if ((battle.Phase == SlicePhase.SecondaryChoice || newMoonChoice) &&
                 (!Enum.TryParse(card.id, out SkillId choice) || !SecondaryElementRules.IsAllowed(choice)))
-            { menu.OpenCategory(BattleCardCategory.Element); Refresh("这里只能选择基础或高级元素招式。"); return; }
+            { menu.OpenCategory(BattleCardCategory.Element); Refresh("这里只能选择允许的初级或高级元素招式。"); return; }
             gunAllocations.Clear();
             selectedTarget = !card.others && card.empty ? 0 : -1;
             orbit.SetTargetLocked(false);
@@ -282,7 +282,7 @@ namespace YuanQi3D.Battle
                     return;
                 }
                 menu.OpenCategory(BattleCardCategory.Element);
-                Refresh($"玩家{activeSeat}：神秘变化，选择基础或高级元素。");
+                Refresh($"玩家{activeSeat}：神秘变化，选择初级或高级元素。");
             }
             else Refresh("等待电脑行动结算。");
         }
@@ -308,7 +308,7 @@ namespace YuanQi3D.Battle
             }
             menu.InputEnabled = CanSelect;
             menu.OpenCategory(BattleCardCategory.Element);
-            Refresh($"玩家{activeSeat}：神秘变化，选择基础或高级元素。");
+            Refresh($"玩家{activeSeat}：神秘变化，选择初级或高级元素。");
         }
 
         private IEnumerator AutoAdvanceResult(int resultRound)
@@ -328,7 +328,7 @@ namespace YuanQi3D.Battle
             orbit.SetTargetLocked(false);
             playerActor.SetGunAimPoint(null);
             menu.OpenCategory(BattleCardCategory.Element);
-            Refresh("新月槽：选择基础或高级元素招式。");
+            Refresh("新月槽：选择初级或高级元素招式。");
         }
 
         private void BackMenu()
@@ -350,7 +350,10 @@ namespace YuanQi3D.Battle
                 Refresh("已取消新月槽选择。");
             }
             else if (battle != null && battle.Phase == SlicePhase.SecondaryChoice)
-                menu.OpenCategory(BattleCardCategory.Element);
+            {
+                if (menu.Level == BattleMenuLevel.Skills) menu.OpenCategory(BattleCardCategory.Element);
+                else menu.Back();
+            }
             else menu.Back();
         }
 

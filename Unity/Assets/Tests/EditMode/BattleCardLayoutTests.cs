@@ -32,6 +32,17 @@ namespace YuanQi3D.Tests
             foreach (string id in new[] { "Light", "Dark", "Trap" })
                 Assert.That(BattleSkillCatalog.In(BattleCardCategory.Element).Any(c => c.id == id), Is.True);
             Assert.That(BattleSkillCatalog.In(BattleCardCategory.Physical).Count(c => c.legacyGroup == "Dragon"), Is.EqualTo(8));
+            Assert.That(BattleSkillCatalog.In(BattleCardCategory.Element).Select(c => c.id), Does.Not.Contain("BloodSword"));
+            var bloodSword = BattleSkillCatalog.In(BattleCardCategory.Special).Single(c => c.id == "BloodSword");
+            Assert.That(bloodSword.description, Does.Contain("击杀初级和高级元素"));
+            Assert.That(BattleSkillCatalog.InCollection(BattleCardCollection.Guns).Select(c => c.id),
+                Is.EqualTo(new[] { "SingleGun", "DoubleGun", "ThreeGun", "FourGun", "FiveGun", "SixGun" }));
+            Assert.That(BattleSkillCatalog.InCollection(BattleCardCollection.DragonPower).Select(c => c.id),
+                Is.EqualTo(new[] { "DragonClaw", "LightningDragonClaw", "SteelDragonClaw", "AbsoluteDragonClaw", "HolyDragonClaw" }));
+            Assert.That(BattleSkillCatalog.InCollection(BattleCardCollection.BasicElement).Select(c => c.id),
+                Is.EqualTo(new[] { "Light", "Dark", "Trap" }));
+            Assert.That(BattleSkillCatalog.InCollection(BattleCardCollection.AdvancedElement).Select(c => c.id),
+                Is.EqualTo(new[] { "Thunderbolt", "Ice", "Fire", "Mirror", "Mystery" }));
             Assert.That(BattleSkillCatalog.In(BattleCardCategory.Personal), Is.Empty);
         }
     }

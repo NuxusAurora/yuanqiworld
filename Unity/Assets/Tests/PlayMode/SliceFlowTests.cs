@@ -122,6 +122,7 @@ namespace YuanQi3D.Tests
                 controller.CurrentBattle.RevealedPrimarySkills[2].ToString()).DisplayName));
             yield return new WaitUntil(() => !controller.IsRevealingActions);
             Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.SecondaryChoice));
+            controller.Menu.ChooseSlot(1); // 初级元素
             controller.Menu.ChooseSlot(1);
             controller.ConfirmSelection();
             Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));

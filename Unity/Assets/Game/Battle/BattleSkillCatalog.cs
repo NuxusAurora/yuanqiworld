@@ -7,6 +7,7 @@ using YuanQi.Battle.Skills;
 namespace YuanQi3D.Battle
 {
     public enum BattleCardCategory { Foundation, Physical, Element, Special, Personal }
+    public enum BattleCardCollection { Guns, DragonPower, BasicElement, AdvancedElement }
 
     [Serializable]
     public sealed class BattleSkillCard
@@ -40,6 +41,23 @@ namespace YuanQi3D.Battle
         }
         public static BattleSkillCard[] In(BattleCardCategory category) => All
             .Where(c => c.category == (int)category && IsClassicBattleCard(c)).ToArray();
+        public static BattleSkillCard[] InCollection(BattleCardCollection collection)
+        {
+            string[] ids;
+            switch (collection)
+            {
+                case BattleCardCollection.Guns:
+                    ids = new[] { "SingleGun", "DoubleGun", "ThreeGun", "FourGun", "FiveGun", "SixGun" }; break;
+                case BattleCardCollection.DragonPower:
+                    ids = new[] { "DragonClaw", "LightningDragonClaw", "SteelDragonClaw", "AbsoluteDragonClaw", "HolyDragonClaw" }; break;
+                case BattleCardCollection.BasicElement:
+                    ids = new[] { "Light", "Dark", "Trap" }; break;
+                case BattleCardCollection.AdvancedElement:
+                    ids = new[] { "Thunderbolt", "Ice", "Fire", "Mirror", "Mystery" }; break;
+                default: throw new ArgumentOutOfRangeException(nameof(collection));
+            }
+            return ids.Select(id => All.Single(card => card.id == id)).ToArray();
+        }
         private static bool IsClassicBattleCard(BattleSkillCard card)
         {
             var id = (SkillId)card.legacyId;

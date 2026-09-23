@@ -19,7 +19,14 @@ namespace YuanQi3D.Tests
             var card = BattleSkillCatalog.All.First(c => c.id == id);
             var category = (BattleCardCategory)card.category;
             battle.Menu.OpenCategory(category);
-            battle.Menu.ChooseSlot(System.Array.FindIndex(BattleSkillCatalog.In(category), c => c.id == id)+1);
+            var groupedGuns = BattleSkillCatalog.InCollection(BattleCardCollection.Guns);
+            int groupSlot = System.Array.FindIndex(groupedGuns, c => c.id == id);
+            if (groupSlot >= 0)
+            {
+                battle.Menu.OpenCollection(BattleCardCollection.Guns);
+                battle.Menu.ChooseSlot(groupSlot + 1);
+            }
+            else battle.Menu.ChooseSlot(System.Array.FindIndex(BattleSkillCatalog.In(category), c => c.id == id) + 1);
         }
 
         [UnityTest]

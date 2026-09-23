@@ -68,7 +68,7 @@ namespace YuanQi3D.UI
             else if (battle.MysteryRevealPending)
                 hint.text = "双方主招式已公开 · 揭示完成后进入神秘变化阶段";
             else if (battle.Phase == SlicePhase.SecondaryChoice)
-                hint.text = "神秘变化阶段 · 选择基础或高级元素后确认";
+                hint.text = "神秘变化阶段 · 选择初级或高级元素后确认";
             else hint.text = "鼠标转头 · 左键锁定人物 · 对准已锁定人物右键确认   1–9 选卡 / Shift+1–9 选第10–18张   Q 返回/取消锁定   Tab 收展\n0 对空 / F 自己   多枪逐发点目标   G 新月槽   " +
                 (battle.IsDuelMode ? "" : "F6 电脑人数(首局)   ") +
                 "滚轮缩放   Esc 释放   F10 返回" + (battle.IsDuelMode ? "房间" : "世界");

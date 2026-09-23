@@ -19,6 +19,7 @@ namespace YuanQi3D.Tests
             var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
             var player = GameObject.Find("PlayerCombatant").transform;
             battle.Menu.OpenCategory(BattleCardCategory.Element);
+            battle.Menu.ChooseSlot(1); // 初级元素
             battle.Menu.ChooseSlot(1);
             if (battle.Menu.Selection == null) battle.Menu.ChooseSlot(1);
             var effect = player.GetComponentInChildren<LightSkillVfx>();
@@ -47,6 +48,7 @@ namespace YuanQi3D.Tests
             battle.CurrentBattle.Confirm(2, "Energy", 0);
             battle.CurrentBattle.Advance();
             battle.Menu.OpenCategory(BattleCardCategory.Element);
+            battle.Menu.ChooseSlot(1); // 初级元素
             battle.Menu.ChooseSlot(1);
             if (battle.Menu.Selection == null) battle.Menu.ChooseSlot(1);
             var preview = player.GetComponentInChildren<LightSkillVfx>();

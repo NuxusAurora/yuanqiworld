@@ -58,10 +58,51 @@ namespace YuanQi3D.Diagnostics
             File.WriteAllBytes(Path.Combine(directory, name + ".png"), image.EncodeToPNG());
             Destroy(image);
         }
+        private IEnumerator CaptureOpenedCardMenu(string name)
+        {
+            yield return new WaitForSecondsRealtime(.5f);
+            yield return Capture(name);
+        }
 
         private IEnumerator Run()
         {
             yield return new WaitForSecondsRealtime(.7f);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-cardCatalogReview") >= 0)
+            {
+                WorldBattleSession.StartNewGame();
+                yield return SceneManager.LoadSceneAsync("BattlePrototype");
+                yield return null;
+                var catalog = FindFirstObjectByType<BattlePrototypeController>();
+                catalog.View.ReleaseMouseControl();
+                var menu = catalog.Menu;
+                menu.OpenCategory(BattleCardCategory.Physical);
+                yield return CaptureOpenedCardMenu("physical-groups");
+                menu.ChooseSlot(1);
+                if (menu.Level != BattleMenuLevel.Collection || menu.Cards.Count != 6)
+                    throw new InvalidOperationException("Gun collection did not open.");
+                yield return CaptureOpenedCardMenu("guns");
+                menu.Back();
+                menu.ChooseSlot(2);
+                if (menu.Level != BattleMenuLevel.Collection || menu.Cards.Count != 5)
+                    throw new InvalidOperationException("Dragon collection did not open.");
+                yield return CaptureOpenedCardMenu("dragon-power");
+                menu.OpenCategory(BattleCardCategory.Element);
+                yield return CaptureOpenedCardMenu("element-groups");
+                menu.ChooseSlot(1);
+                yield return CaptureOpenedCardMenu("basic-elements");
+                menu.Back();
+                menu.ChooseSlot(2);
+                yield return CaptureOpenedCardMenu("advanced-elements");
+                menu.OpenCategory(BattleCardCategory.Special);
+                yield return CaptureOpenedCardMenu("special");
+                menu.Cards.Single(card => card.Key == "BloodSword").Activate();
+                yield return CaptureOpenedCardMenu("blood-sword-detail");
+                File.WriteAllText(Path.Combine(directory, "result.txt"),
+                    "CARD_CATALOG_PASS: gun, dragon, basic/advanced element collections, and Blood Sword rendered.");
+                Debug.Log("YHRS_CARD_CATALOG_PASS");
+                Application.Quit(0);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-lightReview") >= 0)
             {
                 WorldBattleSession.StartNewGame();
@@ -227,6 +268,7 @@ namespace YuanQi3D.Diagnostics
                 yield return new WaitUntil(() => !mystery.IsRevealingActions);
                 if (mystery.CurrentBattle.Phase != SlicePhase.SecondaryChoice)
                     throw new InvalidOperationException("Mystery did not enter its separate element choice stage.");
+                mystery.Menu.ChooseSlot(1); // 初级元素
                 mystery.Menu.ChooseSlot(1);
                 mystery.ConfirmSelection();
                 if (mystery.CurrentBattle.Phase != SlicePhase.ShowingResult)
@@ -286,6 +328,7 @@ namespace YuanQi3D.Diagnostics
                 var review = FindFirstObjectByType<BattlePrototypeController>();
                 review.View.ReleaseMouseControl();
                 review.Menu.OpenCategory(BattleCardCategory.Physical);
+                review.Menu.ChooseSlot(1); // 枪械
                 review.Menu.ChooseSlot(1);
                 yield return new WaitForSecondsRealtime(2.5f);
                 for (int i = 0; i < 40; i++)
@@ -387,6 +430,7 @@ namespace YuanQi3D.Diagnostics
             battle.AdvanceResult();
             // Exercise actual selection UI so the inherited cocking cue is played too.
             battle.Menu.OpenCategory(BattleCardCategory.Physical);
+            battle.Menu.ChooseSlot(1); // 枪械
             battle.Menu.ChooseSlot(1);
             yield return new WaitUntil(() => FindFirstObjectByType<BattlePresentationPlayer>().IsGunReady);
             battle.ConfirmPlayerAction(SliceSkill.SingleGun, 2);
@@ -682,6 +726,7 @@ namespace YuanQi3D.Diagnostics
             camera.transform.position = actor.transform.TransformPoint(new Vector3(-1.75f, 1.55f, 2.4f));
             camera.transform.LookAt(actor.transform.TransformPoint(new Vector3(0,.90f,0)));
             battle.Menu.OpenCategory(BattleCardCategory.Physical);
+            battle.Menu.ChooseSlot(1); // 枪械
             battle.Menu.ChooseSlot(1);
             foreach (var canvas in battle.Menu.GetComponentsInChildren<Canvas>()) canvas.gameObject.SetActive(false);
             var selectionAudio = playback.GetComponents<AudioSource>().Single(a => a.clip != null);
@@ -808,11 +853,27 @@ namespace YuanQi3D.Diagnostics
                     throw new InvalidOperationException("Category keyboard selection failed: " + group);
                 yield return Capture("cards-" + group);
             }
+            battle.Menu.OpenCategory(BattleCardCategory.Physical);
+            yield return Press(Key.Digit1);
+            if (battle.Menu.Level != BattleMenuLevel.Collection || battle.Menu.Cards.Count != 6)
+                throw new InvalidOperationException("Gun collection navigation failed.");
+            yield return Capture("collection-guns");
+            yield return Press(Key.Q);
+            yield return Press(Key.Digit2);
+            if (battle.Menu.Level != BattleMenuLevel.Collection || battle.Menu.Cards.Count != 5)
+                throw new InvalidOperationException("Dragon collection navigation failed.");
+            yield return Capture("collection-dragon-power");
+            battle.Menu.OpenCategory(BattleCardCategory.Element);
+            yield return Press(Key.Digit1);
+            yield return Capture("collection-basic-elements");
+            yield return Press(Key.Q);
+            yield return Press(Key.Digit2);
+            yield return Capture("collection-advanced-elements");
             battle.Menu.ShowCategories();
             yield return Press(Key.Digit2);
-            yield return Press(Key.Digit6, true);
+            yield return Press(Key.Digit6);
             if (battle.Menu.Selection == null || battle.Menu.Selection.id != "KnightFistIII")
-                throw new InvalidOperationException("Shift+6 must select card 15, KnightFistIII.");
+                throw new InvalidOperationException("Physical slot 6 must select KnightFistIII.");
             yield return Capture("card-detail");
             yield return Press(Key.Tab);
             if (battle.Menu.Level != BattleMenuLevel.Hidden)
@@ -821,7 +882,7 @@ namespace YuanQi3D.Diagnostics
             if (battle.Menu.Level != BattleMenuLevel.Selected || battle.Menu.Selection == null || battle.Menu.Selection.id != "KnightFistIII")
                 throw new InvalidOperationException("Tab did not restore the selected skill.");
             yield return Press(Key.Q);
-            if (battle.Menu.Cards.Count != 15) throw new InvalidOperationException("Back navigation failed.");
+            if (battle.Menu.Cards.Count != 6) throw new InvalidOperationException("Back navigation failed.");
             battle.Menu.ShowCategories();
             yield return Press(Key.Digit5);
             yield return Capture("personal-empty");
@@ -850,6 +911,7 @@ namespace YuanQi3D.Diagnostics
             yield return Press(Key.F6);
             // Verify visible target selection with mouse input as well.
             battle.Menu.OpenCategory(BattleCardCategory.Physical);
+            yield return Press(Key.Digit1); // 枪械
             yield return Press(Key.Digit1);
             yield return AimAt(battle.View, battle.View.Actors[1].position + Vector3.up * 1.15f);
             yield return new WaitForSecondsRealtime(2.4f);

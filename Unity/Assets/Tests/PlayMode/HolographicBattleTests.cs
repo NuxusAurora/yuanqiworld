@@ -16,6 +16,22 @@ namespace YuanQi3D.Tests
 {
     public sealed class HolographicBattleTests
     {
+        private static void SelectSkill(HolographicBattleMenu menu, BattleSkillCard skill)
+        {
+            var category = (BattleCardCategory)skill.category;
+            menu.OpenCategory(category);
+            BattleCardCollection? collection = null;
+            if (BattleSkillCatalog.InCollection(BattleCardCollection.Guns).Contains(skill)) collection = BattleCardCollection.Guns;
+            else if (BattleSkillCatalog.InCollection(BattleCardCollection.DragonPower).Contains(skill)) collection = BattleCardCollection.DragonPower;
+            else if (BattleSkillCatalog.InCollection(BattleCardCollection.BasicElement).Contains(skill)) collection = BattleCardCollection.BasicElement;
+            else if (BattleSkillCatalog.InCollection(BattleCardCollection.AdvancedElement).Contains(skill)) collection = BattleCardCollection.AdvancedElement;
+            if (collection.HasValue)
+            {
+                menu.OpenCollection(collection.Value);
+            }
+            var card = menu.Cards.Single(c => c.Key == skill.id);
+            card.Activate();
+        }
         [UnityTest]
         public IEnumerator BattleOpensFourWorldSpaceCardsInFrontOfPlayer()
         {
@@ -46,9 +62,7 @@ namespace YuanQi3D.Tests
                 var definitions = BattleSkillCatalog.In((BattleCardCategory)group);
                 for (int i = 0; i < definitions.Length; i++)
                 {
-                    controller.Menu.OpenCategory((BattleCardCategory)group);
-                    Assert.That(controller.Menu.Cards.Count, Is.EqualTo(definitions.Length));
-                    controller.Menu.ChooseSlot(i + 1);
+                    SelectSkill(controller.Menu, definitions[i]);
                     Assert.That(controller.Menu.Selection.id, Is.EqualTo(definitions[i].id));
                     Assert.That(definitions[i].IsPlayable, Is.True);
                     visited++;
@@ -83,6 +97,45 @@ namespace YuanQi3D.Tests
             Assert.That(detailText, Does.Contain("目标"));
             Assert.That(detailText, Does.Contain("攻"));
             Assert.That(detailText, Does.Contain("防"));
+        }
+
+        [UnityTest]
+        public IEnumerator CollectionsHideEnergyUntilSpecificSkillsAreOpened()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var menu = Object.FindFirstObjectByType<BattlePrototypeController>().Menu;
+            menu.OpenCategory(BattleCardCategory.Physical);
+            Assert.That(menu.Cards.Select(card => card.Key), Is.EqualTo(new[] {
+                "collection-Guns", "collection-DragonPower", "DoubleBlade", "KnightFistI", "KnightFistII", "KnightFistIII" }));
+            foreach (var card in menu.Cards.Where(c => c.Key.StartsWith("collection-")))
+                Assert.That(card.GetComponentsInChildren<Text>().Select(label => label.text).Any(label => label.Contains("元气")), Is.False);
+            menu.ChooseSlot(1);
+            Assert.That(menu.Level, Is.EqualTo(BattleMenuLevel.Collection));
+            Assert.That(menu.Cards.Select(card => card.Key), Is.EqualTo(new[] {
+                "SingleGun", "DoubleGun", "ThreeGun", "FourGun", "FiveGun", "SixGun" }));
+            menu.Back();
+            Assert.That(menu.Cards.Count, Is.EqualTo(6));
+            menu.ChooseSlot(2);
+            Assert.That(menu.Cards.Count, Is.EqualTo(5));
+            menu.Back();
+            menu.Back();
+            menu.OpenCategory(BattleCardCategory.Element);
+            Assert.That(menu.Cards.Select(card => card.Key), Is.EqualTo(new[] {
+                "collection-BasicElement", "collection-AdvancedElement", "Lightning" }));
+            menu.ChooseSlot(1);
+            Assert.That(menu.Cards.Select(card => card.Key), Is.EqualTo(new[] { "Light", "Dark", "Trap" }));
+            menu.ChooseSlot(1);
+            Assert.That(menu.Selection.id, Is.EqualTo("Light"));
+            menu.Back();
+            Assert.That(menu.Level, Is.EqualTo(BattleMenuLevel.Collection));
+            menu.Back();
+            Assert.That(menu.Level, Is.EqualTo(BattleMenuLevel.Skills));
+            menu.ChooseSlot(2);
+            Assert.That(menu.Cards.Select(card => card.Key), Is.EqualTo(new[] {
+                "Thunderbolt", "Ice", "Fire", "Mirror", "Mystery" }));
+            menu.OpenCategory(BattleCardCategory.Special);
+            Assert.That(menu.Cards.Any(card => card.Key == "BloodSword"), Is.True);
         }
 
         [UnityTest]
@@ -215,8 +268,8 @@ namespace YuanQi3D.Tests
                 controller.CurrentBattle.Advance();
             }
             controller.Menu.OpenCategory(BattleCardCategory.Physical);
-            int slot = System.Array.FindIndex(BattleSkillCatalog.In(BattleCardCategory.Physical), card => card.id == "DoubleGun") + 1;
-            controller.Menu.ChooseSlot(slot);
+            controller.Menu.OpenCollection(BattleCardCollection.Guns);
+            controller.Menu.ChooseSlot(2);
             controller.SelectTarget(2);
             controller.ConfirmSelection();
             Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.PlayerInput), "One of two shots is still unassigned.");
@@ -240,8 +293,8 @@ namespace YuanQi3D.Tests
                 controller.CurrentBattle.Advance();
             }
             controller.Menu.OpenCategory(BattleCardCategory.Element);
-            int slot = System.Array.FindIndex(BattleSkillCatalog.In(BattleCardCategory.Element), card => card.id == "Mystery") + 1;
-            controller.Menu.ChooseSlot(slot);
+            controller.Menu.OpenCollection(BattleCardCollection.AdvancedElement);
+            controller.Menu.ChooseSlot(5);
             controller.SelectTarget(2);
             controller.ConfirmSelection();
             Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.SecondaryChoice));
@@ -250,6 +303,7 @@ namespace YuanQi3D.Tests
             Assert.That(controller.CurrentBattle.RevealedPrimarySkills[2], Is.EqualTo(SkillId.Energy));
             yield return new WaitUntil(() => !controller.IsRevealingActions);
             Assert.That(controller.Menu.Category, Is.EqualTo(BattleCardCategory.Element));
+            controller.Menu.ChooseSlot(1); // 初级元素
             controller.Menu.ChooseSlot(1); // Light
             controller.ConfirmSelection();
             Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
@@ -273,6 +327,7 @@ namespace YuanQi3D.Tests
             Assert.That(controller.CurrentBattle.Classic.State.GetPlayer(1).NewMoonSlots, Is.EqualTo(1));
             controller.BeginNewMoonChoice();
             Assert.That(controller.Menu.Category, Is.EqualTo(BattleCardCategory.Element));
+            controller.Menu.ChooseSlot(1); // 初级元素
             controller.Menu.ChooseSlot(1); // Light
             controller.ConfirmSelection();
             Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
@@ -293,7 +348,7 @@ namespace YuanQi3D.Tests
             Assert.That(controller.Menu.Point(ray), Is.True);
             Assert.That(controller.Menu.Click(), Is.True);
             Assert.That(controller.Menu.Category, Is.EqualTo(BattleCardCategory.Physical));
-            Assert.That(controller.Menu.Cards.Count, Is.EqualTo(15));
+            Assert.That(controller.Menu.Cards.Count, Is.EqualTo(6));
             controller.Menu.Back();
             Assert.That(controller.Menu.Cards.Count, Is.EqualTo(4));
             controller.Menu.InputEnabled = false;
@@ -328,6 +383,7 @@ namespace YuanQi3D.Tests
             yield return null;
             var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
             controller.Menu.OpenCategory(BattleCardCategory.Physical);
+            controller.Menu.ChooseSlot(1); // 枪械
             controller.Menu.ChooseSlot(1); // SingleGun
             controller.View.ApplyLookInput(new Vector2(120f, 0f));
             float beforeLock = controller.View.Angles.x;
@@ -360,6 +416,7 @@ namespace YuanQi3D.Tests
                 controller.CurrentBattle.Advance();
             }
             controller.Menu.OpenCategory(BattleCardCategory.Physical);
+            controller.Menu.ChooseSlot(1); // 枪械
             controller.Menu.ChooseSlot(1); // SingleGun
             controller.SelectTarget(2);
 
@@ -390,6 +447,7 @@ namespace YuanQi3D.Tests
             foreach (var actor in controller.View.Actors)
                 Assert.That(Vector3.Dot(actor.forward, -actor.position.normalized), Is.GreaterThan(.99f));
             controller.Menu.OpenCategory(BattleCardCategory.Physical);
+            controller.Menu.ChooseSlot(1); // 枪械
             controller.Menu.ChooseSlot(1);
             controller.SelectTarget(1);
             Assert.That(controller.SelectedTarget, Is.EqualTo(-1));
