@@ -1,5 +1,9 @@
 # 当前交接（2026-09-22）
 
+## 最新：重试 Unity 验证，许可问题仍未解除
+
+本轮重新运行 `Tools/Validation/validate.py test`。首次因上次失败残留的 `Unity/Temp/UnityLockfile` 提前退出；确认没有打开的 Unity Editor 窗口或 Editor 进程后清除临时锁并重试。第二次 EditMode 启动后仍以 198 退出，`Generated/Validation/20260923T062630372975Z/EditMode.log` 显示许可服务返回 0 项 entitlement、`com.unity.editor.headless` 不存在及 `No valid Unity Editor license found`；测试尚未开始。已再次清理残留锁文件。大厅相机代码和旧 Player 状态与上一条交接一致；下一步需在 Unity Hub 恢复有效编辑器许可，再运行测试、构建和可见验收。工作记录：`WorkLogs/2026-09-22-27-unity-license-retry.md`。
+
 ## 最新：大厅鼠标环绕与滚轮缩放已接入，待 Unity 运行验证
 
 `MainRoomModeController` 复用世界场景的 `Gameplay/Look`、`Gameplay/Zoom` 输入和镜头角度、缩放范围，进入大厅时锁定鼠标，Esc 释放、点击画面重新锁定；WASD 随镜头水平朝向移动。镜头跟随主角，拉远时用房间碰撞体限制位置，避免穿墙；进入人机对战时释放鼠标。大厅提示已更新，PlayMode 加入镜头旋转、缩放和侧墙保护用例。
