@@ -23,19 +23,27 @@ namespace YuanQi3D.Tests
             Assert.That(roomCamera, Is.Not.Null);
             Vector3 initialPosition = roomCamera.transform.position;
             float initialDistance = controller.CameraDistance;
+            float previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 60f;
+            try
+            {
+                controller.ApplyCameraInput(new Vector2(300f, -100f), 5f);
+                for (int frame = 0; frame < 30; frame++) yield return null;
 
-            controller.ApplyCameraInput(new Vector2(300f, -100f), 5f);
-            for (int frame = 0; frame < 30; frame++) yield return null;
+                Assert.That(controller.CameraAngles.x, Is.GreaterThan(50f));
+                Assert.That(controller.CameraDistance, Is.EqualTo(initialDistance - 1.5f).Within(.001f));
+                Assert.That(Vector3.Distance(roomCamera.transform.position, initialPosition), Is.GreaterThan(1f));
 
-            Assert.That(controller.CameraAngles.x, Is.GreaterThan(50f));
-            Assert.That(controller.CameraDistance, Is.EqualTo(initialDistance - 1.5f).Within(.001f));
-            Assert.That(Vector3.Distance(roomCamera.transform.position, initialPosition), Is.GreaterThan(1f));
-
-            controller.ApplyCameraInput(Vector2.zero, -100f);
-            for (int frame = 0; frame < 60; frame++) yield return null;
-            Assert.That(controller.CameraDistance, Is.EqualTo(12f).Within(.001f));
-            Assert.That(roomCamera.transform.position.x, Is.GreaterThan(-7.8f),
-                "Zooming out inside the hall must stop before the side wall.");
+                controller.ApplyCameraInput(Vector2.zero, -100f);
+                for (int frame = 0; frame < 60; frame++) yield return null;
+                Assert.That(controller.CameraDistance, Is.EqualTo(12f).Within(.001f));
+                Assert.That(roomCamera.transform.position.x, Is.GreaterThan(-7.8f),
+                    "Zooming out inside the hall must stop before the side wall.");
+            }
+            finally
+            {
+                Time.captureDeltaTime = previousDelta;
+            }
         }
 
         [UnityTest]

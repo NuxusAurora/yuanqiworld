@@ -13,6 +13,7 @@ namespace YuanQi3D.Bootstrap
         private const float WalkSpeed = .8f;
         private const float RunSpeed = 3f;
         private const float DoorOpenSeconds = .8f;
+        private const float CameraWallClearance = .2f;
         private const float InitialCameraDistance = 4.15f;
         private static readonly Vector2 InitialCameraAngles = new Vector2(16f, 15f);
         private static readonly int MoveSpeed = Animator.StringToHash("MoveSpeed");
@@ -31,6 +32,8 @@ namespace YuanQi3D.Bootstrap
         private InputAction captureMouseAction;
         private Vector2 orbitAngles = InitialCameraAngles;
         private float cameraDistance = InitialCameraDistance;
+        private Vector3 cameraMin;
+        private Vector3 cameraMax;
         private Vector3 leftClosedPosition;
         private Vector3 rightClosedPosition;
         private float doorX;
@@ -141,8 +144,35 @@ namespace YuanQi3D.Bootstrap
             animator = avatar.GetComponentInChildren<Animator>(true);
             doorX = door.position.x;
             doorZ = door.position.z;
+            if (!ConfigureCameraBounds())
+            {
+                enabled = false;
+                return;
+            }
             PrepareDoor(door);
             UpdateCamera(1f);
+        }
+
+        private bool ConfigureCameraBounds()
+        {
+            Transform room = GameObject.Find("MainRoomArchitecture")?.transform;
+            Renderer floor = room?.Find("Floor")?.GetComponent<Renderer>();
+            Renderer ceiling = room?.Find("Ceiling")?.GetComponent<Renderer>();
+            Renderer left = room?.Find("Left wall")?.GetComponent<Renderer>();
+            Renderer right = room?.Find("Right wall")?.GetComponent<Renderer>();
+            Renderer front = room?.Find("Door wall")?.GetComponent<Renderer>();
+            if (floor == null || ceiling == null || left == null || right == null || front == null)
+            {
+                Debug.LogError("Main room camera boundaries are missing.");
+                return false;
+            }
+            cameraMin = new Vector3(left.bounds.max.x + CameraWallClearance,
+                floor.bounds.max.y + CameraWallClearance,
+                floor.bounds.min.z + CameraWallClearance);
+            cameraMax = new Vector3(right.bounds.min.x - CameraWallClearance,
+                ceiling.bounds.min.y - CameraWallClearance,
+                front.bounds.min.z - CameraWallClearance);
+            return true;
         }
 
         private void PrepareDoor(Transform door)
@@ -243,19 +273,19 @@ namespace YuanQi3D.Bootstrap
         {
             Vector3 target = avatar.position + Vector3.up * 1.5f;
             Vector3 offset = WorldPrototypeController.CameraOffset(orbitAngles, cameraDistance);
-            float distance = offset.magnitude;
-            if (distance > .001f)
-            {
-                foreach (RaycastHit hit in Physics.RaycastAll(target, offset / distance, distance,
-                    ~0, QueryTriggerInteraction.Ignore))
-                {
-                    if (hit.collider.transform.IsChildOf(avatar)) continue;
-                    distance = Mathf.Min(distance, Mathf.Max(.2f, hit.distance - .2f));
-                }
-            }
-            Vector3 desired = target + offset.normalized * distance;
+            float limit = Mathf.Min(AxisLimit(target.x, offset.x, cameraMin.x, cameraMax.x),
+                AxisLimit(target.y, offset.y, cameraMin.y, cameraMax.y));
+            limit = Mathf.Min(limit, AxisLimit(target.z, offset.z, cameraMin.z, cameraMax.z));
+            Vector3 desired = target + offset * limit;
             roomCamera.transform.position = Vector3.Lerp(roomCamera.transform.position, desired, blend);
             roomCamera.transform.LookAt(target);
+        }
+
+        private static float AxisLimit(float origin, float offset, float min, float max)
+        {
+            if (offset > 0f) return Mathf.Clamp01((max - origin) / offset);
+            if (offset < 0f) return Mathf.Clamp01((min - origin) / offset);
+            return 1f;
         }
 
         private bool NearAiDoor => avatar != null &&

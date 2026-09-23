@@ -1,4 +1,10 @@
-# 当前交接（2026-09-22）
+# 当前交接（2026-09-23）
+
+## 最新：大厅视角与缩放已在 Unity Player 验证
+
+大厅现可用鼠标转动视角、滚轮缩放，WASD 随视角水平朝向移动；Esc 释放鼠标，点击画面恢复控制。PlayMode 验证发现大厅墙体没有 Collider，原先的射线防穿墙逻辑无效；`MainRoomModeController` 现根据大厅地板、天花板和墙面 Renderer 的范围限制镜头，缩远时不会越过房间边界。
+
+用户提供的 Unity Hub 截图显示 Personal 许可证已激活。此前把退出码 198 解释为许可证失效是误判：Codex 隔离环境中的 Unity 子进程无法连接许可服务；在隔离环境外直接启动同一编辑器后，EditMode `153/153`、PlayMode `70/70` 全部通过，结果分别见 `Generated/Validation/main-room-license-20260923/EditMode-final.xml`、`PlayMode-bounds.xml`。Windows Player 重新构建成功，日志见同目录 `build-final.log`，程序是 `Builds/SingleGunSlice.exe`。可见 Player 中已实际进入大厅，检查了鼠标转动与滚轮向内、向外缩放。构建前后 Unity 源文件摘要一致；当前仍有其他任务的地形、港口桥及 Build Settings 工作树改动，未纳入本任务。工作记录：`WorkLogs/2026-09-23-01-main-room-camera-verified.md`。
 
 ## 最新：重试 Unity 验证，许可问题仍未解除
 

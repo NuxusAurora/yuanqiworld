@@ -20,6 +20,7 @@ rtk proxy powershell -NoProfile -Command '$env:YUANQI_FFMPEG="C:/Users/jacky/min
 - `test`：运行 Python 测试与 Unity EditMode、PlayMode 测试。
 - `all`：依次配置现有场景、测试、构建 Windows Player；配置步骤可能更新 Unity 资产，运行前留意工作树状态。只需单独配置或构建时，脚本还接受 `configure`、`build`。
 - 脚本固定定位 `Unity/`，默认寻找同版本 Unity Editor；安装位置不同时传 `--editor <Unity.exe绝对路径>`。若项目仍被 Editor 打开，脚本会因 `Unity/Temp/UnityLockfile` 拒绝运行。
+- Codex 隔离终端中的 Unity 子进程可能无法连接本机 Unity Licensing Client，即使 Hub 显示 Personal 许可证已激活，也会以 198 和 `No valid Unity Editor license found` 退出。遇到此情况先核对 Hub 许可与日志，再通过获准的非隔离命令运行 Unity BatchMode；不要直接判定许可证失效。确认没有 Editor 进程后，才清理失败进程遗留的 `Unity/Temp/UnityLockfile`。
 - 每次验证写入新的 `Generated/Validation/<UTC时间>/`，查看其中 `summary.json`、日志和测试 XML。构建成功后查看 `Builds/build-receipt.json`，可见程序是 `Builds/SingleGunSlice.exe`。源码改动后重新构建，不把旧 EXE 当成当前工作树的结果。
 
 运行 `Builds/SingleGunSlice.exe` 时使用可见窗口，检查实际玩法、画面和声音。自动可见验收的 `-acceptanceCapture -acceptanceOutput <绝对输出目录>` 参数、结果文件和截图检查方式见 `Tools/Validation/README.md` 的“AI 运行验收”；无图形测试通过不等于视听验收。
