@@ -10,6 +10,8 @@ namespace YuanQi3D.Tests
         [TestCase("YuanQi/Battle/Audio/Resolution/YuanQi_GunFire", "YuanQi_GunFire")]
         [TestCase("YuanQi/Battle/Audio/Resolution/Energy", "Energy")]
         [TestCase("YuanQi/Battle/Audio/Resolution/PlayerDeath", "PlayerDeath")]
+        [TestCase("YuanQi/Battle/Audio/Resolution/Light", "Light")]
+        [TestCase("YuanQi/Battle/Audio/Resolution/Dark", "Dark")]
         public void LegacyAudioResourceIsImportedWithOriginalClipName(string resourcePath, string expectedName)
         {
             AudioClip clip = Resources.Load<AudioClip>(resourcePath);

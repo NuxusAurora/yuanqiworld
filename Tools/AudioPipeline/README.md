@@ -58,7 +58,7 @@ rtk proxy python -X utf8 Tools/AudioPipeline/audio_pipeline.py enable --cue batt
 
 ## FFmpeg 与来源记录
 
-音频处理优先使用环境变量 `YUANQI_FFMPEG` 指向的 `ffmpeg.exe`，未设置时才查 PATH；`doctor` 使用相同入口。当前 Codex 隔离终端无法执行 WinGet 链接，已验证 `C:\Users\jacky\miniconda3\envs\GPTSoVits\Library\bin\ffmpeg.exe` 可用。完整验证命令见项目 `RUNBOOK.md`；普通机器上仍可使用 PATH 中的 FFmpeg。
+音频处理优先使用环境变量 `YUANQI_FFMPEG` 指向的 `ffmpeg.exe`，未设置时才查 PATH；`doctor` 使用相同入口。2026-09-23 核对时当前环境可使用 PATH 中的 FFmpeg；此前记录的 `C:\Users\jacky\miniconda3\envs\GPTSoVits\Library\bin\ffmpeg.exe` 已不存在，不能再设为 `YUANQI_FFMPEG`。完整验证命令见项目 `RUNBOOK.md`；其他机器可使用有效的显式路径或 PATH 中的 FFmpeg。
 
 - 原始 `raw.wav` 是浮点 WAV，保留模型未归一化输出。
 - 每层：裁切 → 时间归零 → 44.1 kHz → 高/低通与 EQ → 增益 → 淡入淡出 → 延迟补偿限幅 → PCM16。

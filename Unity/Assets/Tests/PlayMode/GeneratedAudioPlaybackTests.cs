@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
@@ -11,6 +12,62 @@ namespace YuanQi3D.Tests
 {
     public sealed class GeneratedAudioPlaybackTests
     {
+        [UnityTest]
+        public IEnumerator LightAndDarkUseInheritedClipsDuringTwoSeatResolution()
+        {
+            WorldBattleSession.StartNewGame();
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            var playback = Object.FindFirstObjectByType<BattlePresentationPlayer>();
+            var releases = new List<AudioClip>();
+            playback.AudioPlayed += (name, clip) => { if (name == "release") releases.Add(clip); };
+            controller.CurrentBattle.Confirm(1, "Energy", 0);
+            controller.CurrentBattle.Confirm(2, "Energy", 0);
+            controller.CurrentBattle.Advance();
+
+            controller.CurrentBattle.Confirm(2, "Dark", 1);
+            Assert.That(controller.ConfirmAction("Light", 0), Is.True);
+            Assert.That(controller.IsPresenting, Is.True);
+            Assert.That(releases, Does.Contain(Resources.Load<AudioClip>("YuanQi/Battle/Audio/Resolution/Light")));
+            Assert.That(releases, Does.Contain(Resources.Load<AudioClip>("YuanQi/Battle/Audio/Resolution/Dark")));
+            yield return new WaitForSeconds(1f);
+            Assert.That(controller.IsPresenting, Is.True, "The result must wait for the inherited sounds to finish.");
+            yield return new WaitUntil(() => !controller.IsPresenting);
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.BattleEnd));
+        }
+
+        [UnityTest]
+        public IEnumerator LightAudioPlaysInThreeSeatPracticeWithoutCharacterPresentation()
+        {
+            WorldBattleSession.StartNewGame();
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            var playback = Object.FindFirstObjectByType<BattlePresentationPlayer>();
+            controller.CycleParticipants();
+            controller.CurrentBattle.Confirm(1, "Energy", 0);
+            controller.CurrentBattle.Confirm(2, "Energy", 0);
+            controller.CurrentBattle.Confirm(3, "Energy", 0);
+            controller.CurrentBattle.Advance();
+            AudioClip release = null;
+            playback.AudioPlayed += (name, clip) => { if (name == "release") release = clip; };
+
+            controller.CurrentBattle.Confirm(2, "Light", 0);
+            controller.CurrentBattle.Confirm(3, "Energy", 0);
+            playback.PrepareGunSelection();
+            Assert.That(playback.IsPreparingGun, Is.True);
+            Assert.That(controller.ConfirmAction("SingleGun", 2), Is.True);
+            Assert.That(release, Is.SameAs(Resources.Load<AudioClip>("YuanQi/Battle/Audio/Resolution/Light")));
+            Assert.That(controller.IsPresenting, Is.True);
+            Assert.That(playback.IsPreparingGun || playback.IsGunReady, Is.False,
+                "Audio-only results must clear an in-flight gun selection.");
+            yield return new WaitForSeconds(1f);
+            Assert.That(controller.IsPresenting, Is.True);
+            yield return new WaitUntil(() => !controller.IsPresenting);
+            Assert.That(controller.CurrentBattle.Round, Is.EqualTo(3));
+        }
+
         [UnityTest]
         public IEnumerator SecondRoundEnergyStillPlaysWhenOpponentUsesAnUnanimatedSkill()
         {

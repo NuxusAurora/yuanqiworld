@@ -253,10 +253,14 @@ namespace YuanQi3D.Battle
                 bool slicePresentation = battle.ParticipantCount == 2 && battle.LastResults.Count == 2 &&
                     (battle.LastResults.All(result => result.Skill != SliceSkill.Other || result.SkillId == SkillId.DoubleBlade) ||
                      battle.LastResults.Any(result => result.Skill == SliceSkill.SingleGun ||
-                         (result.CasterId == activeSeat && result.Skill == SliceSkill.Energy)));
+                         (result.CasterId == activeSeat && result.Skill == SliceSkill.Energy) ||
+                         BattlePresentationPlayer.HasInheritedResolutionAudio(result.SkillId)));
+                bool inheritedAudio = battle.LastResults.Any(result =>
+                    BattlePresentationPlayer.HasInheritedResolutionAudio(result.SkillId));
                 if (slicePresentation) presentation.Play(battle, AdvanceResult);
+                else if (inheritedAudio) presentation.PlayInheritedAudioOnly(battle.LastResults, AdvanceResult);
                 Refresh(DescribeResult());
-                if (!slicePresentation)
+                if (!slicePresentation && !inheritedAudio)
                 {
                     presentation.CancelGunSelection();
                     StartCoroutine(AutoAdvanceResult(battle.Round));

@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using YuanQi.Battle.Skills;
 using YuanQi3D.Audio;
@@ -104,6 +105,31 @@ namespace YuanQi3D.Battle
             resolution = StartCoroutine(PlaySnapshot(results, defeated, completed));
         }
 
+        public void PlayInheritedAudioOnly(IReadOnlyList<SliceResolution> results, Action completed)
+        {
+            if (resolution != null) StopCoroutine(resolution);
+            CancelGunSelection();
+            audioSource.Stop();
+            resolutionAudioEndsAt = 0f;
+            IsPlaying = true;
+            resolution = StartCoroutine(PlayInheritedAudioSnapshot(results, completed));
+        }
+
+        private IEnumerator PlayInheritedAudioSnapshot(IReadOnlyList<SliceResolution> results, Action completed)
+        {
+            foreach (var result in results)
+                if (HasInheritedResolutionAudio(result.SkillId))
+                    PlayOptionalSkillAudio(result.SkillId, "release");
+            while (Time.time < resolutionAudioEndsAt)
+                yield return null;
+            IsPlaying = false;
+            resolution = null;
+            completed?.Invoke();
+        }
+
+        public static bool HasInheritedResolutionAudio(SkillId skill) =>
+            skill == SkillId.Light || skill == SkillId.Dark;
+
         private IEnumerator PlaySnapshot(SliceResolution[] results, bool[] defeated, Action completed)
         {
             foreach (var result in results)
@@ -203,6 +229,8 @@ namespace YuanQi3D.Battle
         private void PlayOptionalSkillAudio(SkillId skill, string eventName, string fallbackId = null)
         {
             var clip = generatedAudio.Resolve(skill.ToString(), eventName, fallbackId);
+            if (clip == null && eventName == "release" && HasInheritedResolutionAudio(skill))
+                clip = Resources.Load<AudioClip>($"YuanQi/Battle/Audio/Resolution/{skill}");
             if (clip != null) PlayResolutionAudio(clip, eventName);
         }
 

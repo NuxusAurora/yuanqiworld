@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：继承光明与黑暗结算音效
+
+旧项目当前磁盘快照的 `Light.wav`、`Dark.wav` 及 `.meta` 已原样复制到 `Unity/Assets/Resources/YuanQi/Battle/Audio/Resolution/`，源文件 SHA256 和权利状态见 `Unity/Assets/Game/Audio/PROVENANCE.md`；旧项目未修改。双人结算现会为光明/黑暗进入表现流程，在 `release` 事件播放对应旧音并等待 2.8 秒片段结束；三人以上练习走纯音效结算，清理未完成的选枪动作后同样等待播放结束。优先级仍是启用的生成候选高于旧音回退，其他招式规则不变。
+
+完整验证 `Generated/Validation/20260923T104348834556Z/`：Unity EditMode 155/155、PlayMode 75/75，含双人光明/黑暗同时出招及三人练习音频/选枪清理用例；Windows Player 构建成功，最新程序为 `Builds/SingleGunSlice.exe`。音频管线 Python 测试 13/13 通过。首次 `all` 在 Unity 配置后停于 Python 测试，原因是 `RUNBOOK.md` 旧 Conda FFmpeg 路径已不存在；已更新该指南和 `Tools/AudioPipeline/README.md`，后续排队命令使用当前可运行的 PATH 入口。尚未在可见 Player 中对这两段音效做人耳试听与混响、音量审美确认；可进入第二局选光明/黑暗试听，再决定是否调节电平。工作记录：`WorkLogs/2026-09-23-12-light-dark-audio.md`。仓库中原有地形、桥梁、Animator Controller、Build Settings 变更未纳入本任务。
+
 ## 最新：单枪握持与腰部转向修复
 
 原手枪已替换为 FireWarden 的 CC0 Lowpoly Pistol，源文件、网址与许可记录在 `Blender/ThirdParty/FireWardenPistol/SOURCE.md`。`build_single_gun_weapon.py` 保留分件与玩法挂点，调整握把宽度、尺寸及偏心握持点；主角持枪指节进一步弯曲，瞄准时更贴近枪柄。枪选中后仍使用 `WeaponEquipped` 的 `ArmedIdle` 分支：其来源映射 Quaternius `Pistol_Idle_Loop`，上半身和握指经本角色适配，运行时还会叠加双手瞄准。水平瞄准由腰椎、胸椎和角色根节点分担，腰部相对脚下偏航限制在 ±35°，收枪恢复原朝向。Blender 手枪/角色测试通过；Unity EditMode 153/153、PlayMode 73/73、Windows Player 构建通过。可见审查位于 `Generated/Acceptance/gun-waist-firewarden-20260923-08/`，含正面、侧面和四人侧方目标的握持画面；选枪后的真实输入验收位于 `Generated/Acceptance/gun-selection-firewarden-20260923/`，返回 `PASS`。工作记录：`WorkLogs/2026-09-23-11-pistol-grip-waist.md`。

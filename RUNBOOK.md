@@ -10,11 +10,11 @@
 
 ## 验证、构建、运行
 
-从本仓库根目录运行以下命令。Unity 批处理验证和构建默认先经个人 skill `unity-test-queue` 领号排队；即使锁文件暂时不存在，也不要直接启动 `validate.py`。所有并发任务使用同一个本机队列数据库，队列按工程路径和号码排序。当前 Windows 环境的 `python` 指向 WindowsApps 别名；Codex 隔离终端也不能执行 WinGet 的 FFmpeg 链接。下列命令显式使用已验证的捆绑 Python 和 Conda FFmpeg。如果路径在新环境中不存在，用 Codex 的 `load_workspace_dependencies` 查 Python 路径，并按 `Tools/AudioPipeline/README.md` 核对 FFmpeg；队列脚本位于个人 skill 目录 `~/.codex/skills/unity-test-queue/scripts/queue.py`。
+从本仓库根目录运行以下命令。Unity 批处理验证和构建默认先经个人 skill `unity-test-queue` 领号排队；即使锁文件暂时不存在，也不要直接启动 `validate.py`。所有并发任务使用同一个本机队列数据库，队列按工程路径和号码排序。当前 Windows 环境的 `python` 指向 WindowsApps 别名；下列命令显式使用已验证的捆绑 Python。2026-09-23 核对时 PATH 中的 FFmpeg 可运行；原 `C:/Users/jacky/miniconda3/envs/GPTSoVits/Library/bin/ffmpeg.exe` 已不存在，不要将其设置为 `YUANQI_FFMPEG`。在其他环境中先按 `Tools/AudioPipeline/README.md` 核对 FFmpeg；队列脚本位于个人 skill 目录 `~/.codex/skills/unity-test-queue/scripts/queue.py`。
 
 ```powershell
-rtk proxy powershell -NoProfile -Command '$env:YUANQI_FFMPEG="C:/Users/jacky/miniconda3/envs/GPTSoVits/Library/bin/ffmpeg.exe"; $py="C:/Users/jacky/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"; $queue="C:/Users/jacky/.codex/skills/unity-test-queue/scripts/queue.py"; & $py $queue run --project Unity -- $py Tools/Validation/validate.py test'
-rtk proxy powershell -NoProfile -Command '$env:YUANQI_FFMPEG="C:/Users/jacky/miniconda3/envs/GPTSoVits/Library/bin/ffmpeg.exe"; $py="C:/Users/jacky/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"; $queue="C:/Users/jacky/.codex/skills/unity-test-queue/scripts/queue.py"; & $py $queue run --project Unity -- $py Tools/Validation/validate.py all'
+rtk proxy powershell -NoProfile -Command '$py="C:/Users/jacky/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"; $queue="C:/Users/jacky/.codex/skills/unity-test-queue/scripts/queue.py"; & $py $queue run --project Unity -- $py Tools/Validation/validate.py test'
+rtk proxy powershell -NoProfile -Command '$py="C:/Users/jacky/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"; $queue="C:/Users/jacky/.codex/skills/unity-test-queue/scripts/queue.py"; & $py $queue run --project Unity -- $py Tools/Validation/validate.py all'
 ```
 
 - `test`：运行 Python 测试与 Unity EditMode、PlayMode 测试。
