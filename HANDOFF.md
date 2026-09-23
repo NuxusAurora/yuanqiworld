@@ -1,5 +1,9 @@
 # 当前交接（2026-09-22）
 
+## 最新：元初岛首段地形制作准备（未生成 Terrain）
+
+已读取当前布局、地形方案和世界场景代码，在 `Design/TerrainLayout/SLICE_PREPARATION.md` 记录 `M01`→`M03` 主路及 `M01`→`M02` 港口支路的首轮制作参数与验收顺序。暂以 `M01` 为局部原点、`0.35 米/像素`，两条折线约 85 米和 68 米；计划先做 `128×96 米` 的独立可编辑 Terrain 切片，港口离陆路段由网格承载。尺度、高程均是可调整的 `[INFERRED]` 假设，整岛世界尺寸和支线可通行性仍 `[UNKNOWN]`。布局校验输出 `LAYOUT_PASS: 13 traced markers, 479 coast vertices, 11 binary masks`；尚未制作 Terrain 或做 Unity Player 验收。下一步按准备稿生成独立切片场景，实走检查坡度、海岸、镜头和战斗返回。现有战斗与 AI 未提交改动属于另一项工作，不纳入地形提交。工作记录：`WorkLogs/2026-09-22-12-terrain-slice-preparation.md`。
+
 ## 最新：元初岛红点确认是支线剧情
 
 用户明确确认原始地图的三个红点均为支线剧情节点。`Design/TerrainLayout/layout-spec.json` 已改为白点 `M01`–`M10`、红点 `B01`–`B03`；西南红点 `B01` 不再充当主线起点。主线布局从西侧港口附近白点 `M01` 到东侧城市中心白点 `M10`，港口入口为 `M01`→`M02` 分支；西南支线接入段单独标记。红色虚线的关联已写入 `side_story_links`，可通行性仍未知，未给西北及东部支线生成道路。已重新生成布局 JSON、编号图和蒙版，验证输出 `LAYOUT_PASS: 13 traced markers, 479 coast vertices, 11 binary masks`，人工核对图上 10 白/3 红及编号位置。建议的首段地形切片改为 `M01`→`M03` 主路与 `M01`→`M02` 港口支路一带；具体支线剧情和世界尺度仍待设计。工作记录：`WorkLogs/2026-09-22-11-side-story-nodes.md`。
