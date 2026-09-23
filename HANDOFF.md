@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：复活音效与非战斗跳跃
+
+进入游戏或战斗返回主房间时，`RoomRespawnVfx` 同步播放 1.2 秒的青金色上升音；WAV 由仓库脚本确定性合成，来源、SHA256 与许可说明见 `Unity/Assets/Game/Audio/PROVENANCE.md`。主房间和 `WorldPrototype` 现在按空格（手柄南键）跳跃：仅落地后的新按键触发，空中再次按键不重置跃起，落地后可再跳；提示文字已更新。战斗阶段没有接入跳跃。源码见 `MainRoomModeController.cs`、`WorldPrototypeController.cs`、`RoomRespawnVfx.cs`，输入见 `YuanQiGameplay.inputactions`。
+
+队列 `#87` 完整验证见 `Generated/Validation/20260923T143313876268Z/`：EditMode 157/157、PlayMode 96/96；定点跳跃用例 2/2 见 `Generated/Validation/jump-focus-final-20260923.xml`。队列 `#88` Windows Player 构建成功，见 `Generated/Validation/20260923T143708510664Z/`。可见 Player `-respawnReview` 在 `Generated/Acceptance/respawn-jump-20260923-01/` 退出 0、结果 `RESPAWN_PASS`，检查了两次复活音源在播放及特效截图。程序化 WAV 非静音且峰值约 -10 dBFS；本轮尚未由真人试听音色与音量，也未真人评估跳跃动作观感。工作记录：`WorkLogs/2026-09-23-22-respawn-audio-world-jump.md`。同期已有地形、动画控制器和场景工作树改动不属于本次提交。
+
 ## 最新：敌人临时复用主角模型与动画
 
 战斗场景的 `EnemyCombatant` 已改为与 `PlayerCombatant` 共用 `ZeroV04Visual.prefab` 和 `ZeroV04Game.controller`，视觉节点朝向统一。现有场景已迁移，场景搭建器今后新建敌人也使用这套资产；旧 `SingleGunFighter` 资产暂留仓库，供以后制作不同外观时参考。战斗规则与特效逻辑未改。源码、场景与回归测试见 `Unity/Assets/Editor/YuanQi3DSliceScaffold.cs`、`Unity/Assets/Scenes/BattlePrototype.unity`、`Unity/Assets/Tests/`。

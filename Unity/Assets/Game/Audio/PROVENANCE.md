@@ -1,5 +1,9 @@
 # 战斗音频来源
 
+## 主房间复活音效（2026-09-23）
+
+`Resources/Audio/RoomRespawn.wav` 由本仓库 `Tools/AudioPipeline/build_room_respawn_audio.py` 确定性合成，没有使用第三方采样、旧项目音频或外部生成服务。44.1 kHz、单声道、16-bit PCM、1.2 秒；SHA256 为 `aba26a8a074371d868736c1f96e1ef2b3145922f46b93a62c6c93195a10b2706`。跟随 `RoomRespawnVfx` 在进入游戏和战斗返回主房间时播放，并随 1.25 秒特效销毁。随本项目采用相同许可证；在项目许可证确定前仅限本项目使用。
+
 ## 本地 AI 分层管线（2026-09-21）
 
 `Tools/AudioPipeline/` 现支持 YHRS、英文分层 Prompt、TangoFlux/Stable Audio、本地多候选、FFmpeg 裁切/EQ/混音和 Unity 事件映射。单枪生成候选已按用户要求从 Unity 资源和 catalog 移除，游戏使用原来的 YuanQi_GunFire.mp3。生成枪声仅保存在工程外层 Audio/Candidates/SingleGun 供试听，不导入游戏。

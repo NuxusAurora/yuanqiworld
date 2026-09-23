@@ -29,7 +29,24 @@ namespace YuanQi3D.Bootstrap
             root.transform.SetParent(actor, false);
             var effect = root.AddComponent<RoomRespawnVfx>();
             effect.Build(particleMaterial);
+            effect.PlayArrivalSound();
             return effect;
+        }
+
+        private void PlayArrivalSound()
+        {
+            var clip = Resources.Load<AudioClip>("Audio/RoomRespawn");
+            if (clip == null)
+            {
+                Debug.LogError("Room respawn audio is missing: Resources/Audio/RoomRespawn.");
+                return;
+            }
+            var audioSource = gameObject.AddComponent<AudioSource>();
+            audioSource.playOnAwake = false;
+            audioSource.spatialBlend = 0f;
+            audioSource.volume = .55f;
+            audioSource.clip = clip;
+            audioSource.Play();
         }
 
         private void Build(Material particleMaterial)

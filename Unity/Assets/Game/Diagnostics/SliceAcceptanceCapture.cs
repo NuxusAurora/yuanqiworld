@@ -58,6 +58,15 @@ namespace YuanQi3D.Diagnostics
             File.WriteAllBytes(Path.Combine(directory, name + ".png"), image.EncodeToPNG());
             Destroy(image);
         }
+
+        private static void AssertRespawnAudio()
+        {
+            var effect = FindFirstObjectByType<RoomRespawnVfx>();
+            var source = effect != null ? effect.GetComponent<AudioSource>() : null;
+            if (source == null || source.clip == null || !source.isPlaying)
+                throw new InvalidOperationException("Room arrival audio did not play with the respawn effect.");
+        }
+
         private IEnumerator CaptureOpenedCardMenu(string name)
         {
             yield return new WaitForSecondsRealtime(.5f);
@@ -407,6 +416,7 @@ namespace YuanQi3D.Diagnostics
                 FindFirstObjectByType<BootstrapController>().EnterGame();
                 yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "MainRoom");
                 yield return new WaitForSecondsRealtime(.25f);
+                AssertRespawnAudio();
                 yield return Capture("respawn-enter-rise");
                 yield return new WaitForSecondsRealtime(.3f);
                 yield return Capture("respawn-enter-pulse");
@@ -416,6 +426,7 @@ namespace YuanQi3D.Diagnostics
                 FindFirstObjectByType<BattlePrototypeController>().ReturnToWorld();
                 yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "MainRoom");
                 yield return new WaitForSecondsRealtime(.45f);
+                AssertRespawnAudio();
                 yield return Capture("respawn-return");
                 if (FindFirstObjectByType<RoomRespawnVfx>() == null)
                     throw new InvalidOperationException("Returning to the room did not play the arrival effect.");
@@ -423,7 +434,7 @@ namespace YuanQi3D.Diagnostics
                 if (FindFirstObjectByType<RoomRespawnVfx>() != null)
                     throw new InvalidOperationException("The room arrival effect did not clean itself up.");
                 File.WriteAllText(Path.Combine(directory, "result.txt"),
-                    "RESPAWN_PASS: entrance and duel return rendered; effect cleaned up.");
+                    "RESPAWN_PASS: entrance and duel return rendered with audio; effect cleaned up.");
                 Debug.Log("YHRS_RESPAWN_PASS");
                 Application.Quit(0);
                 yield break;

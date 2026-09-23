@@ -47,6 +47,9 @@ namespace YuanQi3D.Tests
             Assert.That(effect.transform.Find("Rising arrival ring"), Is.Not.Null);
             Assert.That(effect.transform.Find("Arrival motes")?.GetComponent<ParticleSystem>().isPlaying,
                 Is.True);
+            var source = effect.GetComponent<AudioSource>();
+            Assert.That(source, Is.Not.Null, "The arrival effect needs its own audio source.");
+            Assert.That(source.clip, Is.EqualTo(Resources.Load<AudioClip>("Audio/RoomRespawn")));
         }
 
         [UnityTest]

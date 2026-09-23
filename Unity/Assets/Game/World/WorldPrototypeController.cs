@@ -15,11 +15,14 @@ namespace YuanQi3D.World
         public const string EventId = "yuan-chu-first-fight";
         public const float WalkSpeed = .8f;
         public const float RunSpeed = 3f;
+        public const float JumpSpeed = 5.5f;
+        public const float JumpGravity = -18f;
         private CharacterController character;
         private Camera worldCamera;
         private Text status;
         private InputAction moveAction;
         private InputAction runAction;
+        private InputAction jumpAction;
         private InputAction lookAction;
         private InputAction zoomAction;
         private InputAction releaseMouseAction;
@@ -36,8 +39,10 @@ namespace YuanQi3D.World
         private float cameraDistance = InitialCameraDistance;
         private static readonly int MoveSpeed = Animator.StringToHash("MoveSpeed");
         private static readonly int Running = Animator.StringToHash("Running");
-        private const string WorldHint = "WASD 走 · Shift 跑 · 鼠标看 · 滚轮缩放 · Esc 释放";
+        private const string WorldHint = "WASD 走 · Shift 跑 · 空格跳跃 · 鼠标看 · 滚轮缩放 · Esc 释放";
         private bool loading;
+        private bool jumpHeld;
+        private float verticalVelocity;
 
         public Vector3 PlayerPosition => transform.position;
         public bool MouseControlActive { get; private set; } = true;
@@ -73,6 +78,7 @@ namespace YuanQi3D.World
             ownedActions = Instantiate(actions);
             moveAction = ownedActions.FindAction("Gameplay/Move");
             runAction = ownedActions.FindAction("Gameplay/Run");
+            jumpAction = ownedActions.FindAction("Gameplay/Jump");
             lookAction = ownedActions.FindAction("Gameplay/Look");
             zoomAction = ownedActions.FindAction("Gameplay/Zoom");
             releaseMouseAction = new InputAction("ReleaseMouse", InputActionType.Button, "<Keyboard>/escape");
@@ -94,6 +100,7 @@ namespace YuanQi3D.World
         {
             moveAction?.Enable();
             runAction?.Enable();
+            jumpAction?.Enable();
             lookAction?.Enable();
             zoomAction?.Enable();
             releaseMouseAction?.Enable();
@@ -106,6 +113,7 @@ namespace YuanQi3D.World
             headLook?.Reset();
             moveAction?.Disable();
             runAction?.Disable();
+            jumpAction?.Disable();
             lookAction?.Disable();
             zoomAction?.Disable();
             releaseMouseAction?.Disable();
@@ -175,7 +183,17 @@ namespace YuanQi3D.World
             float movementYaw = Mathf.Atan2(cameraForward.x, cameraForward.z) * Mathf.Rad2Deg;
             Vector3 direction = WorldDirection(move, movementYaw);
             bool running = runAction != null && runAction.IsPressed() && direction.sqrMagnitude > .001f;
-            character.SimpleMove(direction * (running ? RunSpeed : WalkSpeed));
+            bool jumpPressed = jumpAction != null && jumpAction.IsPressed();
+            if (character.isGrounded && verticalVelocity < 0f)
+                verticalVelocity = -2f;
+            if (character.isGrounded && jumpPressed && !jumpHeld)
+                verticalVelocity = JumpSpeed;
+            jumpHeld = jumpPressed;
+            verticalVelocity += JumpGravity * Time.deltaTime;
+            character.Move((direction * (running ? RunSpeed : WalkSpeed) +
+                Vector3.up * verticalVelocity) * Time.deltaTime);
+            if (character.isGrounded && verticalVelocity < 0f)
+                verticalVelocity = -2f;
             if (direction.sqrMagnitude > 0.01f)
                 transform.rotation = Quaternion.Slerp(transform.rotation, Quaternion.LookRotation(direction), Time.deltaTime * 10f);
             if (animator != null)

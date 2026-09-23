@@ -25,6 +25,29 @@ namespace YuanQi3D.Tests
         }
 
         [Test]
+        public void JumpBindingResolvesSpaceAndGamepadSouth()
+        {
+            var actions = Object.Instantiate(Resources.Load<InputActionAsset>("YuanQiGameplay"));
+            var keyboard = InputSystem.AddDevice<Keyboard>();
+            var gamepad = InputSystem.AddDevice<Gamepad>();
+            try
+            {
+                var jump = actions.FindAction("Gameplay/Jump");
+                Assert.That(jump, Is.Not.Null);
+                jump.Enable();
+                Assert.That(jump.controls, Does.Contain(keyboard.spaceKey));
+                Assert.That(jump.controls, Does.Contain(gamepad.buttonSouth));
+                Assert.That(jump.type, Is.EqualTo(InputActionType.Button));
+            }
+            finally
+            {
+                InputSystem.RemoveDevice(keyboard);
+                InputSystem.RemoveDevice(gamepad);
+                Object.DestroyImmediate(actions);
+            }
+        }
+
+        [Test]
         public void GameplayMoveActionSupportsKeyboardAndGamepad()
         {
             InputActionAsset actions = Resources.Load<InputActionAsset>("YuanQiGameplay");
