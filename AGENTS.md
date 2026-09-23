@@ -4,6 +4,8 @@
 
 每次新会话开始处理本项目时，先读本文件、`HANDOFF.md`，再按文件名降序读取 `WorkLogs/` 中最新的一份工作记录（排除 `README.md`）。由此确认最新完成内容和下一步；历史记录仍可按需查阅。
 
+新 Agent 随后读 `RUNBOOK.md`，直接取得唯一 Unity 工程入口、当前环境的验证与构建命令、Windows Player 路径、结果位置和常见启动限制；更细的验收步骤再查 `Tools/Validation/README.md`。
+
 开始重要任务前，先读 `Rules/RULES.md`，再沿目标所在的 `Rules/` 路径逐级读取 `RULES.md`，最后加入相关 Tag，并输出 Effective Rules。路径规则子级覆盖父级；Tag 默认只补充，只有写明 `Override:` 和原因时才可覆盖。冲突必须在输出中可见，不得静默处理。参见 `Tools/RuleResolver/README.md`。
 
 旧版出现过的技能、角色、事件、数值和剧情，先查 `Reference/OLD_PROJECT.md` 指向的旧源码及资源，再决定 PORT、ADAPT、REPLACE、REFERENCE、REMOVE 或 UNKNOWN。3D 化默认先改变表现，不擅自改动已确认的核心玩法和战斗规则。推断与未确认内容分别标记 `[INFERRED]`、`[UNKNOWN]`，不得冒充事实。
