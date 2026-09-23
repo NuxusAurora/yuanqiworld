@@ -1,5 +1,9 @@
 # 当前交接（2026-09-22）
 
+## 最新：jithinolickal/blender 仓库适用性评估
+
+已阅读该公开仓库的 README、Blender skill、参考目录与视角辅助脚本，并对照本项目 `Tools/BlenderAutomation/README.md` 及当前自动化。结论：可借鉴四视角检查、阶段版本保存和静态参数化物件制作流程，适合后续港口桥、栏杆等环境模块试用；暂不整体安装或替换本项目的确定性 Blender→FBX→Unity 管线。该仓库依赖另行配置的 Blender MCP，核心示例偏产品/家具的程序化网格、Cycles 材质与展示渲染，没有本项目需要的角色蒙皮、动画重定向、Unity 贴图与 FBX 验证。现有地形工作树改动未纳入本次评估。工作记录：`WorkLogs/2026-09-22-23-blender-skill-assessment.md`。
+
 ## 最新：确认枪击后被收枪的问题已修复
 
 正式人机对战中，电脑选择尚无演出的招式时，旧判定会跳过整轮演出并取消玩家的选枪状态，因此确认射击后只看到收枪。`BattlePrototypeController` 现在只要本轮含枪击就播放已有的射击演出；其他非枪招式仍沿用原推进路径。新增 PlayMode 回归用例，固定“玩家单枪、对手 Duang”的组合。
