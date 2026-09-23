@@ -1,5 +1,9 @@
 # 当前交接（2026-09-22）
 
+## 最新：VS Code 无法打开 Unity.slnx 的环境修复
+
+VS Code C# 开发工具包提示 `Unity/Unity.slnx` 需要 .NET SDK 9.0.200 或更高版本。排查发现机器原本只有 .NET Runtime，没有任何 SDK；现已安装微软官方 .NET SDK `10.0.401` 至 `C:\Program Files\dotnet\sdk`。安装包 SHA-256 与微软 WinGet 清单一致。`dotnet --list-sdks` 显示 `10.0.401`，`dotnet sln Unity.slnx list` 成功列出 5 个 Unity 项目。没有修改 Unity 解决方案或项目代码。VS Code 已打开的窗口仍需执行“开发人员: 重新加载窗口”或重启，编辑器界面的提示消失情况待用户确认。工作记录：`WorkLogs/2026-09-22-14-vscode-dotnet-sdk.md`。
+
 ## 最新：私有 GitHub 仓库首次推送
 
 用户确认 `git@github.com:NuxusAurora/yuanqiworld.git` 是其私有仓库并批准推送。已将经核对的 `de1d61839623a2129e32183535e8aba336123a2f` 推为远端 `main`；Git 回执为 `[new branch]`，本地 `origin/main` 与 `main` 均指向该提交，`main` 跟踪 `origin/main`。本次推送不包含其后产生的地形提交 `92cd788`、`5b18406`，也不包含当前工作树的未提交 AI/战斗改动；这些工作保留在 `refactor/engineering-review-20260919`。下一步如需更新远端，先单独核对新提交与工作树，再按授权推送。工作记录：`WorkLogs/2026-09-22-13-github-initial-push.md`。
