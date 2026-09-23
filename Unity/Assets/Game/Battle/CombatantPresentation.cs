@@ -33,6 +33,7 @@ namespace YuanQi3D.Battle
         private TwoHandGunPose twoHandPose;
         private LightSkillVfx lightVfx;
         private DarkSkillVfx darkVfx;
+        private LightningSkillVfx lightningVfx;
         private float supportWeight;
         private float cockTime;
         private float handlingAnimatorSpeed = 1f;
@@ -326,6 +327,30 @@ namespace YuanQi3D.Battle
             darkVfx.BeginCast(target, fireRay);
         }
 
+        public void PreviewLightning()
+        {
+            if (defeated || lightningVfx != null) return;
+            lightningVfx = LightningSkillVfx.Spawn(transform, muzzleMaterial);
+            effects.RemoveAll(item => item == null);
+            effects.Add(lightningVfx.gameObject);
+        }
+
+        public void StopLightningPreview()
+        {
+            if (lightningVfx == null || lightningVfx.IsCasting) return;
+            effects.Remove(lightningVfx.gameObject);
+            Destroy(lightningVfx.gameObject);
+            lightningVfx = null;
+        }
+
+        public void PlayLightningCast(Vector3 target, bool throwSpear)
+        {
+            if (defeated) return;
+            PreviewLightning();
+            PlayTemporaryState("Charge", LightningSkillVfx.Duration);
+            lightningVfx.BeginCast(target, throwSpear);
+        }
+
         public void PlayFire(Vector3 target)
         {
             if (defeated)
@@ -399,6 +424,7 @@ namespace YuanQi3D.Battle
             else supportWeight = 0f;
             if (lightVfx != null) lightVfx.ApplyPose();
             if (darkVfx != null) darkVfx.ApplyPose();
+            if (lightningVfx != null) lightningVfx.ApplyPose();
         }
 
         private void PauseHandlingAnimation()
@@ -726,6 +752,7 @@ namespace YuanQi3D.Battle
             effects.Clear();
             lightVfx = null;
             darkVfx = null;
+            lightningVfx = null;
             if (!defeated && ownedMaterials != null)
             {
                 RestoreBaseColors();

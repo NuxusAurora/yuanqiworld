@@ -87,6 +87,7 @@ namespace YuanQi3D.Battle
                 presentation.CancelGunSelection();
                 playerActor.StopLightPreview();
                 playerActor.StopDarkPreview();
+                playerActor.StopLightningPreview();
                 return;
             }
             if (!CanSelect) return;
@@ -99,11 +100,13 @@ namespace YuanQi3D.Battle
             playerActor.SetGunAimPoint(null);
             playerActor.StopLightPreview();
             playerActor.StopDarkPreview();
+            playerActor.StopLightningPreview();
             if (battle.GetSkill(card.id).IsGun && battle.Phase != SlicePhase.SecondaryChoice && !newMoonChoice)
                 presentation.PrepareGunSelection();
             else presentation.CancelGunSelection();
             if (card.id == SkillId.Light.ToString()) playerActor.PreviewLight();
             if (card.id == SkillId.Dark.ToString()) playerActor.PreviewDark();
+            if (card.id == SkillId.Lightning.ToString()) playerActor.PreviewLightning();
             Refresh($"玩家{activeSeat} 已选 {card.title} · " + (selectedTarget == 0 ? "目标：对空" : "转头瞄准对手，点击锁定目标"));
         }
         private bool CanShowSkill(BattleSkillCard card)
@@ -279,9 +282,9 @@ namespace YuanQi3D.Battle
                     (battle.LastResults.All(result => result.Skill != SliceSkill.Other || result.SkillId == SkillId.DoubleBlade) ||
                      battle.LastResults.Any(result => result.Skill == SliceSkill.SingleGun ||
                          (result.CasterId == activeSeat && result.Skill == SliceSkill.Energy) ||
-                         BattlePresentationPlayer.HasInheritedResolutionAudio(result.SkillId)));
+                         BattlePresentationPlayer.HasFeaturedElementPresentation(result.SkillId)));
                 bool inheritedAudio = battle.LastResults.Any(result =>
-                    BattlePresentationPlayer.HasInheritedResolutionAudio(result.SkillId));
+                    BattlePresentationPlayer.HasFeaturedElementPresentation(result.SkillId));
                 if (slicePresentation) presentation.Play(battle, AdvanceResult);
                 else if (inheritedAudio) presentation.PlayInheritedAudioOnly(battle.LastResults, AdvanceResult);
                 Refresh(DescribeResult());

@@ -233,6 +233,90 @@ namespace YuanQi3D.Diagnostics
                 Application.Quit(0);
                 yield break;
             }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-lightningReview") >= 0)
+            {
+                WorldBattleSession.StartNewGame();
+                yield return SceneManager.LoadSceneAsync("BattlePrototype");
+                yield return null;
+                var lightningBattle = FindFirstObjectByType<BattlePrototypeController>();
+                var actor = GameObject.Find("PlayerCombatant").transform;
+                var enemy = GameObject.Find("EnemyCombatant").transform;
+                lightningBattle.View.ReleaseMouseControl();
+                lightningBattle.View.enabled = false;
+                for (int round = 0; round < 2; round++)
+                {
+                    lightningBattle.CurrentBattle.Confirm(1, "Energy", 0);
+                    lightningBattle.CurrentBattle.Confirm(2, "Energy", 0);
+                    lightningBattle.CurrentBattle.Advance();
+                }
+                lightningBattle.Menu.OpenCategory(BattleCardCategory.Element);
+                lightningBattle.Menu.Cards.Single(card => card.Key == "Lightning").Activate();
+                foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) canvas.enabled = false;
+                var camera = Camera.main;
+                camera.fieldOfView = 43f;
+                camera.transform.position = actor.TransformPoint(new Vector3(1.35f, 1.65f, 2.35f));
+                camera.transform.LookAt(actor.TransformPoint(new Vector3(0f, 1.27f, 0f)));
+                yield return new WaitForSecondsRealtime(.22f);
+                yield return Capture("lightning-hands-gathering");
+                yield return new WaitForSecondsRealtime(.8f);
+                var lightning = actor.GetComponentInChildren<LightningSkillVfx>();
+                if (lightning == null || !actor.GetComponentsInChildren<LineRenderer>()
+                    .Any(line => line.name == "Gathered lightning spear core" && line.enabled))
+                    throw new InvalidOperationException("Lightning did not gather into a spear during selection.");
+                yield return Capture("lightning-selected-spear");
+                lightningBattle.CurrentBattle.Confirm(2, "Energy", 0);
+                if (!lightningBattle.ConfirmAction("Lightning", 2))
+                    throw new InvalidOperationException("Lightning was not confirmed with a target.");
+                yield return new WaitForSecondsRealtime(.4f);
+                yield return Capture("lightning-windup");
+                camera.fieldOfView = 52f;
+                Vector3 midpoint = Vector3.Lerp(actor.position, enemy.position, .5f) + Vector3.up * 1.3f;
+                Vector3 lateral = Vector3.Cross((enemy.position - actor.position).normalized, Vector3.up).normalized;
+                camera.transform.position = midpoint + lateral * 7f + Vector3.up * 2.3f;
+                camera.transform.LookAt(midpoint);
+                float lightningDeadline = Time.realtimeSinceStartup + 5f;
+                while (lightning != null && lightning.FlightProgress < .35f && Time.realtimeSinceStartup < lightningDeadline)
+                    yield return null;
+                if (lightning == null || !lightning.HasLaunched || lightning.FlightProgress >= 1f)
+                    throw new InvalidOperationException("Lightning spear did not travel toward the target.");
+                yield return Capture("lightning-straight-flight");
+                while (actor.GetComponentInChildren<LightningSkillVfx>() != null && Time.realtimeSinceStartup < lightningDeadline)
+                    yield return null;
+                if (actor.GetComponentInChildren<LightningSkillVfx>() != null)
+                    throw new InvalidOperationException("Lightning spear did not clean up.");
+
+                WorldBattleSession.StartNewGame();
+                yield return SceneManager.LoadSceneAsync("BattlePrototype");
+                yield return null;
+                lightningBattle = FindFirstObjectByType<BattlePrototypeController>();
+                actor = GameObject.Find("PlayerCombatant").transform;
+                lightningBattle.View.ReleaseMouseControl();
+                lightningBattle.View.enabled = false;
+                for (int round = 0; round < 2; round++)
+                {
+                    lightningBattle.CurrentBattle.Confirm(1, "Energy", 0);
+                    lightningBattle.CurrentBattle.Confirm(2, "Energy", 0);
+                    lightningBattle.CurrentBattle.Advance();
+                }
+                lightningBattle.CurrentBattle.Confirm(2, "Energy", 0);
+                foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) canvas.enabled = false;
+                camera = Camera.main;
+                camera.fieldOfView = 43f;
+                camera.transform.position = actor.TransformPoint(new Vector3(1.35f, 1.65f, 2.35f));
+                camera.transform.LookAt(actor.TransformPoint(new Vector3(0f, 1.27f, 0f)));
+                if (!lightningBattle.ConfirmAction("Lightning", 0))
+                    throw new InvalidOperationException("Lightning was not confirmed against empty space.");
+                yield return new WaitForSecondsRealtime(1f);
+                lightning = actor.GetComponentInChildren<LightningSkillVfx>();
+                if (lightning == null || lightning.HasLaunched || lightning.WillThrow)
+                    throw new InvalidOperationException("Lightning threw a spear at empty space.");
+                yield return Capture("lightning-empty-no-throw");
+                File.WriteAllText(Path.Combine(directory, "result.txt"),
+                    "LIGHTNING_VFX_PASS: hands gather a spear, targeted throw flies straight, empty target does not throw.");
+                Debug.Log("YHRS_LIGHTNING_VFX_PASS");
+                Application.Quit(0);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-respawnReview") >= 0)
             {
                 if (SceneManager.GetActiveScene().name != "Bootstrap")

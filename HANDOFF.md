@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：闪电双手聚雷与定向雷枪
+
+选中独立元素卡“闪电”时，双手出现蓝白雷光，雷光在两手间汇聚成右手的一束闪电；退出选择立即清理。结算时右手蓄势，指定人物目标才以标枪动作掷出雷枪，雷枪沿固定起点至目标的直线飞行。对空仍蓄雷，随后消散，不生成飞行雷枪。新表现接入双人与多人结算，未改旧版元气消耗、目标合法性、伤害或音效。源码见 `Unity/Assets/Game/Battle/LightningSkillVfx.cs`、`CombatantPresentation.cs`、`BattlePresentationPlayer.cs`。
+
+最终排队测试 `#51` 位于 `Generated/Validation/20260923T130445819321Z/`：EditMode 155/155、PlayMode 85/85（含选中聚雷、直线投掷、对空不投掷 3 项）。排队构建 `#52` 位于 `Generated/Validation/20260923T130829915876Z/`，Windows Player 成功。可见 Player `-lightningReview` 在 `Generated/Acceptance/lightning-vfx-20260923-02/` 退出 0，记录 `LIGHTNING_VFX_PASS`；已检查双手汇聚、选中雷枪、蓄势、两人间飞行及对空画面。真人点击与实际战斗镜头中的投掷手感可在 `Builds/SingleGunSlice.exe` 复查。工作记录：`WorkLogs/2026-09-23-17-lightning-vfx.md`。原有地形、桥梁、角色控制器和 Build Settings 工作树改动不纳入本次提交。
+
 ## 最新：招式菜单仅显示当前可用项
 
 菜单现在调用战斗规则判断当前席位与回合的元气、库存、解锁、骑士之拳阶段及合法目标；不可使用的招式不生成卡牌，空集合与空大类隐藏，数字槽位连续。第一局只显示基础与特殊；获得元气或进入新局后重新计算。“神秘变化”和“新月槽”沿用各自的元素选择规则，只显示允许且已解锁的元素。空的个人技能入口也已隐藏。源码见 `Unity/Assets/Game/UI/HolographicBattleMenu.cs` 与 `Unity/Assets/Game/Battle/BattlePrototypeController.cs`；规则及交互见 `Design/HolographicBattle.md`。

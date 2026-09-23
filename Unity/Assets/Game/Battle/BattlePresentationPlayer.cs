@@ -103,7 +103,7 @@ namespace YuanQi3D.Battle
                 results[i] = battle.LastResults[i];
                 defeated[i] = results[i].TargetId != 0 && battle.Health(results[i].TargetId) == 0;
                 playerCastsElement |= results[i].CasterId == 1 &&
-                    (results[i].SkillId == SkillId.Light || results[i].SkillId == SkillId.Dark);
+                    HasFeaturedElementPresentation(results[i].SkillId);
             }
             if (!IsPreparingGun && !IsGunReady && !playerCastsElement) player.CancelEffects();
             enemy.CancelEffects();
@@ -131,6 +131,11 @@ namespace YuanQi3D.Battle
                     yield return PlayLight(result.CasterId);
                 else if (result.SkillId == SkillId.Dark)
                     yield return PlayDark(result, false);
+                else if (result.SkillId == SkillId.Lightning)
+                {
+                    PlayOptionalSkillAudio(result.SkillId, "release");
+                    yield return PlayLightning(result, false);
+                }
             while (Time.time < resolutionAudioEndsAt)
                 yield return null;
             IsPlaying = false;
@@ -140,6 +145,9 @@ namespace YuanQi3D.Battle
 
         public static bool HasInheritedResolutionAudio(SkillId skill) =>
             skill == SkillId.Light || skill == SkillId.Dark;
+
+        public static bool HasFeaturedElementPresentation(SkillId skill) =>
+            HasInheritedResolutionAudio(skill) || skill == SkillId.Lightning;
 
         private IEnumerator PlaySnapshot(SliceResolution[] results, bool[] defeated, Action completed)
         {
@@ -163,6 +171,12 @@ namespace YuanQi3D.Battle
                 if (result.SkillId == SkillId.Dark)
                 {
                     yield return PlayDark(result, defeated[i]);
+                    continue;
+                }
+                if (result.SkillId == SkillId.Lightning)
+                {
+                    PlayOptionalSkillAudio(result.SkillId, "release");
+                    yield return PlayLightning(result, defeated[i]);
                     continue;
                 }
                 if (result.SkillId == SkillId.DoubleBlade)
@@ -269,6 +283,23 @@ namespace YuanQi3D.Battle
             if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
                 Actor(result.TargetId).PlayHit(isDefeated);
             yield return new WaitForSeconds(DarkSkillVfx.Duration - DarkSkillVfx.ReleaseDelay - .44f);
+        }
+
+        private IEnumerator PlayLightning(SliceResolution result, bool isDefeated)
+        {
+            var origin = Actor(result.CasterId);
+            Vector3 target = result.TargetId == 0
+                ? origin.transform.TransformPoint(new Vector3(0f, 1.4f, 12f))
+                : Actor(result.TargetId).HeadAimPoint;
+            origin.PlayLightningCast(target, result.TargetId != 0);
+            yield return new WaitForSeconds(LightningSkillVfx.ReleaseDelay + LightningSkillVfx.FlightDuration);
+            if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
+            {
+                PlayOptionalSkillAudio(result.SkillId, "impact");
+                Actor(result.TargetId).PlayHit(isDefeated);
+            }
+            yield return new WaitForSeconds(LightningSkillVfx.Duration -
+                LightningSkillVfx.ReleaseDelay - LightningSkillVfx.FlightDuration);
         }
 
         private void PlayOptionalSkillAudio(SkillId skill, string eventName, string fallbackId = null)
