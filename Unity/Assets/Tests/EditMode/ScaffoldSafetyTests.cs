@@ -52,7 +52,8 @@ namespace YuanQi3D.Tests
         [Test]
         public void SceneSetupKeepsExistingSceneFilesUnchanged()
         {
-            string[] paths = { "Assets/Scenes/Bootstrap.unity", "Assets/Scenes/WorldPrototype.unity", "Assets/Scenes/BattlePrototype.unity" };
+            string[] paths = { "Assets/Scenes/Bootstrap.unity", "Assets/Scenes/MainRoom.unity",
+                "Assets/Scenes/WorldPrototype.unity", "Assets/Scenes/BattlePrototype.unity" };
             var before = paths.ToDictionary(p => p, File.ReadAllBytes);
             Invoke("Build");
             foreach (string path in paths)

@@ -23,6 +23,7 @@ namespace YuanQi3D.Editor
                 scenes = new[]
                 {
                     "Assets/Scenes/Bootstrap.unity",
+                    "Assets/Scenes/MainRoom.unity",
                     "Assets/Scenes/WorldPrototype.unity",
                     "Assets/Scenes/BattlePrototype.unity"
                 },
@@ -46,7 +47,8 @@ namespace YuanQi3D.Editor
                 {
                     "Assets/Scenes/BattlePrototype.unity",
                     "Assets/Scenes/WorldPrototype.unity",
-                    "Assets/Scenes/Bootstrap.unity"
+                    "Assets/Scenes/Bootstrap.unity",
+                    "Assets/Scenes/MainRoom.unity"
                 },
                 locationPathName = output,
                 target = BuildTarget.StandaloneWindows64,
@@ -72,9 +74,10 @@ namespace YuanQi3D.Editor
             EnsureBattleSeatRing();
             // Existing scenes are production inputs, never disposable generator output.
             if (!File.Exists("Assets/Scenes/Bootstrap.unity")) CreateBootstrap();
+            if (!File.Exists("Assets/Scenes/MainRoom.unity")) MainRoomSceneBuilder.Create();
             if (!File.Exists("Assets/Scenes/WorldPrototype.unity")) CreateWorld();
             if (!File.Exists("Assets/Scenes/BattlePrototype.unity")) CreateBattle();
-            string[] required = { "Bootstrap", "WorldPrototype", "BattlePrototype" };
+            string[] required = { "Bootstrap", "MainRoom", "WorldPrototype", "BattlePrototype" };
             var scenes = EditorBuildSettings.scenes.ToList();
             foreach (string name in required)
             {

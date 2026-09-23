@@ -58,6 +58,27 @@ namespace YuanQi3D.Tests
             Assert.That(WorldBattleSession.Shared.IsCompleted(id), Is.False);
         }
 
+        [UnityTest]
+        public IEnumerator EnteringGameShowsTheStaticThreeDoorRoom()
+        {
+            yield return SceneManager.LoadSceneAsync("Bootstrap");
+            yield return null;
+            Object.FindFirstObjectByType<YuanQi3D.Bootstrap.BootstrapController>().EnterGame();
+            yield return WaitForScene("MainRoom");
+
+            var character = GameObject.Find("MainRoomCharacter");
+            Assert.That(character, Is.Not.Null);
+            Assert.That(character.GetComponentsInChildren<SkinnedMeshRenderer>(true), Is.Not.Empty);
+            foreach (string mode in new[] { "AI", "Online", "Adventure" })
+            {
+                var door = GameObject.Find($"MainRoomDoor_{mode}");
+                Assert.That(door, Is.Not.Null, mode);
+                Assert.That(door.transform.Find("Mode sign"), Is.Not.Null, mode);
+                Assert.That(door.GetComponentsInChildren<Collider>(true), Is.Empty, mode);
+            }
+            Assert.That(Object.FindFirstObjectByType<WorldEventTrigger>(), Is.Null);
+        }
+
         [UnityTearDown]
         public IEnumerator CleanActiveSessionAfterEachTest()
         {

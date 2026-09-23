@@ -14,4 +14,7 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/BattlePrototype.unity
     guid: b509cd32eebbcf84581085b0ea494566
+  - enabled: 1
+    path: Assets/Scenes/MainRoom.unity
+    guid: b8b7bdf9eba0e1f4d8186be48c7f5715
   m_configObjects: {}

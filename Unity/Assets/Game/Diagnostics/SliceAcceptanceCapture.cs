@@ -62,6 +62,19 @@ namespace YuanQi3D.Diagnostics
         private IEnumerator Run()
         {
             yield return new WaitForSecondsRealtime(.7f);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-mainRoomReview") >= 0)
+            {
+                if (SceneManager.GetActiveScene().name != "Bootstrap")
+                    throw new InvalidOperationException("Main room review must start from Bootstrap.");
+                FindFirstObjectByType<BootstrapController>().EnterGame();
+                yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "MainRoom");
+                yield return new WaitForSecondsRealtime(.8f);
+                yield return Capture("main-room");
+                File.WriteAllText(Path.Combine(directory, "result.txt"),
+                    "CAPTURE_COMPLETE: main room rendered; requires visual review.");
+                Application.Quit(0);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-aimPoseReview") >= 0)
             {
                 yield return SceneManager.LoadSceneAsync("BattlePrototype");

@@ -1,4 +1,12 @@
-# 当前交接（2026-09-21）
+# 当前交接（2026-09-22）
+
+## 最新：进入游戏后的三门房间主界面
+
+启动页按钮现为“进入游戏”，进入新 `MainRoom` 场景。房间内使用现有 ZeroV04 主角 Idle 模型，正面墙上有标明“人机模式 / 联网模式 / 冒险模式”的三扇不同配色的门；门和房间都是静态场景，没有门碰撞触发、点击、联网、AI 对战或冒险流程。旧 `WorldPrototype` 战斗切片保留，验收驱动仍可经 `EnterWorld()` 直接进入。场景由 `Unity/Assets/Editor/MainRoomSceneBuilder.cs` 建立，门牌源图由 `Tools/MainRoom/generate_signs.py` 生成。
+
+Unity 验证 `Generated/Validation/20260923T003636478173Z/`：EditMode 144/144、PlayMode 65/65（含启动页进入房间与三扇静态门检查）、Windows Player 构建成功。最终文案和构图调整后再次构建成功：`Generated/Validation/20260923T004517201670Z/`，程序为 `Builds/SingleGunSlice.exe`，回执源码 SHA-256 为 `c58dfbb014642c0627ac8a028e44fad13b8c58c5e4375bba83aba80979f0d236`。可见 Player 截图 `Generated/Acceptance/main-room-20260922-02/main-room.png` 已人工检查：中文门牌正向、三门完整、主角全身可见；运行日志无异常。截图是场景视觉检查，尚非用户美术验收。
+
+下一步：用户运行最新程序，确认房间风格、三门间距和主角/镜头构图；需要模式交互时再分别设计门的反馈与跳转，不在本轮启用。工作记录：`WorkLogs/2026-09-22-04-main-room-three-doors.md`。
 
 ## 最新：元初岛地形建造方案（未实施）
 
