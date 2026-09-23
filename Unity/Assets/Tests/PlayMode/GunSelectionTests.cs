@@ -103,7 +103,7 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator LockedGunTargetAlignsThePhysicalBarrelWithTheTarget()
+        public IEnumerator LockedGunTargetAlignsThePhysicalBarrelWithTheTargetsHead()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");
             yield return null;
@@ -117,9 +117,9 @@ namespace YuanQi3D.Tests
             yield return null;
 
             Vector3 barrel = PhysicalBarrel(actor.transform);
-            Vector3 target = battle.View.Actors[2].position + Vector3.up * 1.15f - actor.MuzzleWorldPosition;
+            Vector3 target = HeadCenter(battle.View.Actors[2]) - actor.MuzzleWorldPosition;
             Assert.That(Vector3.Angle(barrel, target), Is.LessThan(4f),
-                "Locking a character must point the rendered gun barrel at that character, not merely freeze the camera.");
+                "Locking a character must point the rendered gun barrel at the visible head.");
             AssertSupportContact(actor.transform);
         }
 
@@ -150,9 +150,9 @@ namespace YuanQi3D.Tests
             battle.SelectTarget(3);
             yield return new WaitForSeconds(.8f);
             Vector3 lockedBarrel = PhysicalBarrel(actor.transform);
-            Vector3 target = battle.View.Actors[2].position + Vector3.up * 1.15f - actor.MuzzleWorldPosition;
+            Vector3 target = HeadCenter(battle.View.Actors[2]) - actor.MuzzleWorldPosition;
             Assert.That(Vector3.Angle(lockedBarrel, target), Is.LessThan(4f),
-                "After the overhead camera settles, the rendered muzzle must stay on the locked target rather than the floor.");
+                "After the overhead camera settles, the rendered muzzle must stay on the locked target's head.");
         }
 
         [UnityTest]
@@ -168,16 +168,18 @@ namespace YuanQi3D.Tests
             battle.SelectTarget(2);
             yield return new WaitForSeconds(.8f);
 
-            Vector3 target = battle.View.Actors[1].position + Vector3.up * 1.15f;
+            Vector3 target = HeadCenter(battle.View.Actors[1]);
             Vector3 targetViewport = Camera.main.WorldToViewportPoint(target);
             Vector3 muzzleViewport = Camera.main.WorldToViewportPoint(actorMuzzle(player));
             Vector3 barrel = PhysicalBarrel(player);
             Assert.That(Camera.main.transform.position.y - player.position.y, Is.GreaterThan(1.85f),
                 "The locked view must look down from clearly above the player.");
             Assert.That(Vector2.Distance(targetViewport, battle.View.ActiveReticle), Is.LessThan(.025f),
-                "Reframing must keep the locked character under the confirmation reticle.");
+                "Reframing must keep the locked character's head under the confirmation reticle.");
+            Assert.That(battle.View.TargetUnderRay(battle.View.AimRay), Is.EqualTo(2),
+                "The reticle on the head must still identify the locked target for right-click confirmation.");
             Assert.That(Vector3.Angle(barrel, target - actorMuzzle(player)), Is.LessThan(4f),
-                "The settled overhead view must leave the physical muzzle aimed at the locked character, not the floor.");
+                "The settled overhead view must leave the physical muzzle aimed at the locked character's head.");
             Assert.That(muzzleViewport.z, Is.GreaterThan(0f));
             Assert.That(muzzleViewport.x, Is.InRange(.08f, .92f));
             Assert.That(muzzleViewport.y, Is.InRange(.08f, .92f),
@@ -185,6 +187,8 @@ namespace YuanQi3D.Tests
         }
 
         private static Vector3 actorMuzzle(Transform actor) => Find(actor, "MuzzleAnchor").position;
+        private static Vector3 HeadCenter(Transform actor) => actor.GetComponentsInChildren<Renderer>(true)
+            .Single(renderer => renderer.name == "Head").bounds.center;
 
         [UnityTest]
         public IEnumerator LockedAimKeepsHandsAboveTheBottomHud()
@@ -253,7 +257,12 @@ namespace YuanQi3D.Tests
             battle.SelectTarget(2);
             battle.ConfirmSelection();
             Assert.That(battle.IsPresenting, Is.True);
-            Assert.That(GameObject.Find("SingleGun projectile"), Is.Not.Null, "Prepared gun should fire without another draw delay.");
+            var projectile = GameObject.Find("SingleGun projectile");
+            Assert.That(projectile, Is.Not.Null, "Prepared gun should fire without another draw delay.");
+            var shooter = GameObject.Find("PlayerCombatant").GetComponent<CombatantPresentation>();
+            Assert.That(Vector3.Angle(projectile.transform.forward,
+                HeadCenter(battle.View.Actors[1]) - shooter.MuzzleWorldPosition), Is.LessThan(4f),
+                "The visible shot must travel from the muzzle toward the locked target's head.");
             var animator = GameObject.Find("PlayerCombatant").GetComponentInChildren<Animator>();
             Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Fire"), Is.True);
         }

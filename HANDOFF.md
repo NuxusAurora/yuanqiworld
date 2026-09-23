@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：手枪锁定后瞄准目标头部
+
+手枪锁定人物后，`CombatantPresentation.HeadAimPoint` 取目标可见头部网格的中心；`BattleOrbitView` 的锁定准星、主角双手持枪姿态与 `BattlePresentationPlayer` 的弹丸演出使用同一目标点。枪口仍从实际 `MuzzleAnchor` 发射；非枪招式的锁定镜头仍沿用原来的躯干目标点，战斗伤害与命中结算未改。
+
+手枪 PlayMode 聚焦用例 `10/10`，完整 EditMode `153/153`、PlayMode `72/72`，见 `Generated/Validation/head-aim-focus.xml` 与 `Generated/Validation/20260923T080711688255Z/`；补充的头部准星可供右键确认检查 `1/1`，见 `Generated/Validation/head-aim-confirm.xml`。最终 Windows Player 构建成功，见 `Generated/Validation/20260923T081300225981Z/`。可见 Player 的锁定画面、侧面姿态和握枪近景已查看，见 `Generated/Acceptance/head-aim-20260923-01/`；该 `-aimPoseReview` 记录为 `CAPTURE_COMPLETE`，属于姿态画面检查。工作记录：`WorkLogs/2026-09-23-05-pistol-head-aim.md`。下一步可由用户在正式人机对战中实走锁定、右键确认与射击手感。
+
 ## 最新：进入游戏与返回房间的复活特效
 
 `MainRoomModeController` 在角色进入 `MainRoom` 后生成一次 `RoomRespawnVfx`，因此启动界面点“进入游戏”和正式人机对战返回房间均有青金色脚下扩散光环、沿角色上升的光环与光点、短暂柔光。特效跟随角色，约 1.25 秒后销毁，不改变移动、门或战斗状态；复用已有 `Resources/BattleSmoke.mat`，不需要新贴图。

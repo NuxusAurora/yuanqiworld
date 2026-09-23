@@ -17,6 +17,7 @@ namespace YuanQi3D.Battle
         private Transform leftBlade;
         private Transform rightBlade;
         private Renderer[] renderers;
+        private Renderer headRenderer;
         private Color[][] baseColors;
         private Material[][] ownedMaterials;
         private readonly List<GameObject> effects = new List<GameObject>();
@@ -42,6 +43,8 @@ namespace YuanQi3D.Battle
         public bool IsGunDrawn => mountedWeapon != null && mountedWeapon.parent != rightBoot;
 
         public Vector3 MuzzleWorldPosition => muzzle != null ? muzzle.position : transform.position + Vector3.up * 1.25f;
+        public Vector3 HeadAimPoint => headRenderer != null
+            ? headRenderer.bounds.center : transform.position + transform.up * 1.65f;
         public void SetGunAimPoint(Vector3? point) => gunAimPoint = point;
         public void ConfigureEffects(Material material) => muzzleMaterial = material;
         public void ConfigureWeapon(GameObject prefab)
@@ -56,6 +59,9 @@ namespace YuanQi3D.Battle
             animator = GetComponentInChildren<Animator>(true);
             MountWeapon();
             renderers = GetComponentsInChildren<Renderer>(true);
+            foreach (Renderer candidate in renderers)
+                if (candidate.name == "Head" || candidate.name == "Z03_Head_Facial_Loops")
+                { headRenderer = candidate; break; }
             baseColors = new Color[renderers.Length][];
             ownedMaterials = new Material[renderers.Length][];
             for (int rendererIndex = 0; rendererIndex < renderers.Length; rendererIndex++)

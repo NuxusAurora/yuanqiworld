@@ -113,16 +113,16 @@ namespace YuanQi3D.Battle
                 gunAllocations[target] = gunAllocations.TryGetValue(target, out int shots) ? shots + 1 : 1;
                 selectedTarget = target;
                 orbit.SetTargetLocked(assigned + 1 == skill.SalvoCount,
-                    assigned + 1 == skill.SalvoCount ? orbit.Actors[target - 1] : null);
-                playerActor.SetGunAimPoint(orbit.TargetLocked ? orbit.Actors[target - 1].position + Vector3.up * 1.15f : (Vector3?)null);
+                    assigned + 1 == skill.SalvoCount ? orbit.Actors[target - 1] : null, true);
+                playerActor.SetGunAimPoint(orbit.LockedAimPoint);
                 Refresh($"{menu.Selection.title} 已分配 {assigned + 1}/{skill.SalvoCount} 发 · " +
                     (orbit.TargetLocked ? "对准最后锁定的人物右键确认" : "继续转头并逐发点击目标"));
                 return;
             }
             gunAllocations.Clear();
             selectedTarget = target;
-            orbit.SetTargetLocked(target > 1, target > 1 ? orbit.Actors[target - 1] : null);
-            playerActor.SetGunAimPoint(target > 1 ? orbit.Actors[target - 1].position + Vector3.up * 1.15f : (Vector3?)null);
+            orbit.SetTargetLocked(target > 1, target > 1 ? orbit.Actors[target - 1] : null, skill.IsGun);
+            playerActor.SetGunAimPoint(orbit.LockedAimPoint);
             Refresh($"{menu.Selection.title} → {TargetName(target)} · " +
                 (target > 1 ? "对准锁定人物右键确认，Q 取消锁定" : "按右键确认"));
         }
@@ -206,8 +206,8 @@ namespace YuanQi3D.Battle
         {
             if (menu == null || hud == null) return;
             orbit.SetGunAim(presentation.GunAimActive);
-            if (presentation.GunAimActive && !orbit.TargetLocked)
-                playerActor.SetGunAimPoint(orbit.AimRay.GetPoint(20f));
+            if (presentation.GunAimActive)
+                playerActor.SetGunAimPoint(orbit.TargetLocked ? orbit.LockedAimPoint : orbit.AimRay.GetPoint(20f));
             menu.InputEnabled = CanSelect;
             bool overCard = menu.Point(orbit.AimRay);
             int target = overCard ? -1 : orbit.TargetUnderRay(orbit.AimRay);

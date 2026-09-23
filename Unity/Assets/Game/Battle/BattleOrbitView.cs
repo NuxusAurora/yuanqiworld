@@ -15,6 +15,8 @@ namespace YuanQi3D.Battle
         private InputAction look, zoom;
         private Camera view;
         private Transform player, template, lockedTarget;
+        private CombatantPresentation lockedTargetPresentation;
+        private bool lockedGunAim;
         private Vector2 angles;
         private float distance, arenaYaw;
         private bool gunAim, targetLocked;
@@ -30,6 +32,9 @@ namespace YuanQi3D.Battle
         public event Action Click, Back, ConfirmTarget, Toggle, EmptyTarget, SelfTarget, ChangeCount, NewMoon, PointerUpdated, Exit;
         public bool MouseControlActive { get; private set; } = true;
         public bool TargetLocked => targetLocked;
+        public Vector3? LockedAimPoint => !targetLocked || lockedTarget == null ? (Vector3?)null
+            : lockedGunAim && lockedTargetPresentation != null
+                ? lockedTargetPresentation.HeadAimPoint : lockedTarget.position + Vector3.up * 1.15f;
         public int ParticipantCount => actors.Count;
         public IReadOnlyList<Transform> Actors => actors;
         public Vector2 Angles => angles;
@@ -168,10 +173,12 @@ namespace YuanQi3D.Battle
 
         public void ReleaseMouseControl() { MouseControlActive = false; SetCursor(false); }
         public void CaptureMouseControl() { MouseControlActive = true; SetCursor(Application.isFocused); }
-        public void SetTargetLocked(bool locked, Transform target = null)
+        public void SetTargetLocked(bool locked, Transform target = null, bool gunAimAtHead = false)
         {
             targetLocked = locked;
             lockedTarget = locked ? target : null;
+            lockedGunAim = locked && gunAimAtHead;
+            lockedTargetPresentation = lockedTarget != null ? lockedTarget.GetComponent<CombatantPresentation>() : null;
         }
         public void ApplyLookInput(Vector2 delta)
         {
@@ -200,9 +207,10 @@ namespace YuanQi3D.Battle
         {
             float targetFov = gunAim ? MagnifiedFieldOfView(BaseFieldOfView, GunAimMagnification) : BaseFieldOfView;
             view.fieldOfView = snap ? targetFov : Mathf.Lerp(view.fieldOfView, targetFov, 1f - Mathf.Exp(-12f * Time.deltaTime));
-            if (targetLocked && lockedTarget != null)
+            Vector3? lockedAimPoint = LockedAimPoint;
+            if (lockedAimPoint.HasValue)
             {
-                Vector3 aimPoint = lockedTarget.position + Vector3.up * 1.15f;
+                Vector3 aimPoint = lockedAimPoint.Value;
                 Vector3 forward = Vector3.ProjectOnPlane(aimPoint - player.position, Vector3.up).normalized;
                 if (forward.sqrMagnitude < .001f) forward = player.forward;
                 Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
