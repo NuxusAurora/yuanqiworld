@@ -24,14 +24,18 @@ def main():
         grip = bpy.data.objects["GripAnchor"]
         muzzle = bpy.data.objects["MuzzleAnchor"]
         meshes = [obj for obj in bpy.data.objects if obj.type == "MESH"]
-        required = {"Slide", "Frame", "GripLeft", "GripRight", "TriggerGuardFront",
-                    "TriggerGuardBottom", "Hammer", "RearSight", "FrontSight", "BarrelMouth"}
-        assert required <= {obj.name for obj in meshes}, "1911 silhouette parts are missing"
+        required = {"Slide", "Frame", "Barrel", "Trigger", "Hammer", "Sights", "MagazineBase"}
+        assert required <= {obj.name for obj in meshes}, "FireWarden pistol parts are missing"
         assert not any("Stock" in obj.name or "Foregrip" in obj.name for obj in meshes)
-        assert all(obj.parent == root for obj in meshes)
+        assert all(obj.parent == root for obj in meshes if obj.name != "Sights")
+        assert bpy.data.objects["Sights"].parent == bpy.data.objects["Slide"]
         assert grip.parent == root and muzzle.parent == root
-        assert 0.06 < grip.location.y < 0.13 and -0.15 < grip.location.z < -0.02, "Grip anchor must sit inside the handle, not at the trigger"
-        assert -0.40 < muzzle.location.y < -0.32, "The longer 1911 barrel must stay ahead of the grip"
+        assert bpy.data.objects["BarrelMouth"].parent == root
+        assert bpy.data.objects["RearSight"].parent == root and bpy.data.objects["FrontSight"].parent == root
+        assert -.013 < grip.location.x < -.007 and .005 < grip.location.y < .015
+        assert .035 < grip.location.z < .065, "Grip anchor must sit at the upper handle"
+        assert -.21 < muzzle.location.y < -.18, "Muzzle must be ahead of the grip"
+        assert bpy.data.objects["BarrelMouth"].location.y > muzzle.location.y
         assert blend_path.stat().st_size > 10_000
         assert fbx_path.stat().st_size > 10_000
         assert preview_path.stat().st_size > 10_000

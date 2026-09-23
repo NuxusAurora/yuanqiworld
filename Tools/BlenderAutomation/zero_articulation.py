@@ -248,8 +248,8 @@ def actions(rig):
                 pose['Hand.R']=(0,0,-85)
                 for finger in (*FINGERS,'Thumb'):
                     for j in range(1,4):
-                        curl=(34,62,48)[j-1] if finger!='Index' else (12,20,25)[j-1]
-                        if finger=='Thumb': curl=(20,30,22)[j-1]
+                        curl=(54,76,56)[j-1] if finger!='Index' else (28,38,34)[j-1]
+                        if finger=='Thumb': curl=(34,44,30)[j-1]
                         pose[f'{finger}.{j:02}.R']=(-curl,0,0)
             if running:
                 # Yield at load and roll forward into push-off twice per stride.

@@ -124,6 +124,35 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator SideGunTargetTurnsBodyAndKeepsWaistWithinLimit()
+        {
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            battle.CycleParticipants();
+            battle.CycleParticipants();
+            var actor = GameObject.Find("PlayerCombatant").GetComponent<CombatantPresentation>();
+            Select(battle, "SingleGun");
+            yield return new WaitForSeconds(2.3f);
+            Quaternion waistBefore = Find(actor.transform, "Spine").localRotation;
+            battle.SelectTarget(4);
+            yield return new WaitForSeconds(.8f);
+
+            Vector3 toward = Vector3.ProjectOnPlane(
+                battle.View.Actors[3].position - actor.transform.position, Vector3.up);
+            float remaining = Mathf.Abs(Vector3.SignedAngle(actor.transform.forward, toward, Vector3.up));
+            Assert.That(remaining, Is.LessThanOrEqualTo(35.5f),
+                "The body should turn before the arms have to aim sideways across the chest.");
+            Assert.That(Mathf.Abs(actor.GunWaistYaw), Is.InRange(15f, 35.1f),
+                "The waist should contribute to the aim, with a fixed rotation limit.");
+            Assert.That(Quaternion.Angle(waistBefore, Find(actor.transform, "Spine").localRotation),
+                Is.GreaterThan(5f), "The spine bones must rotate, not only the arm bones.");
+            battle.Menu.Back();
+            yield return new WaitForSeconds(.85f);
+            Assert.That(actor.GunWaistYaw, Is.EqualTo(0f));
+        }
+
+        [UnityTest]
         public IEnumerator DrawnGunTracksTheReticleBeforeAndAfterTargetLock()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");

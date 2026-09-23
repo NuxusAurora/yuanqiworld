@@ -515,35 +515,33 @@ namespace YuanQi3D.Editor
             if (model == null)
                 throw new System.InvalidOperationException($"Generate {modelPath} before configuring scenes.");
             EnsureFolder("Assets/Art/Weapons");
-            bool obsoleteRifleOverrides = existing != null && AssetDatabase.GetDependencies(prefabPath).Any(path =>
-                path.Contains("SingleGun brushed steel") || path.Contains("SingleGun yuanqi core") || path.Contains("SingleGun grip"));
+            bool replaceModel = existing == null || existing.GetComponentsInChildren<Transform>(true)
+                .All(part => part.name != "Barrel");
             GameObject root = existing == null ? new GameObject("SingleGunWeapon") : PrefabUtility.LoadPrefabContents(prefabPath);
             try
             {
-                root.transform.localScale = Vector3.one * 0.45f;
+                root.transform.localScale = Vector3.one * 1.2f;
                 root.transform.localRotation = Quaternion.Euler(55f, 0f, 0f);
-                if (existing == null || obsoleteRifleOverrides)
+                if (replaceModel)
                 {
                     foreach (Transform child in root.transform.Cast<Transform>().ToArray())
                         Object.DestroyImmediate(child.gameObject);
                     var visual = (GameObject)PrefabUtility.InstantiatePrefab(model);
                     visual.transform.SetParent(root.transform, false);
                 }
-                Material dark = GunMat("1911 blued steel", new Color(0.055f, 0.065f, 0.075f), 0.72f, 0.68f);
-                Material steel = GunMat("1911 satin steel", new Color(0.23f, 0.25f, 0.27f), 0.78f, 0.72f);
-                Material walnut = GunMat("1911 walnut", new Color(0.12f, 0.055f, 0.028f), 0f, 0.32f);
-                Material inset = GunMat("1911 recessed details", new Color(0.012f, 0.016f, 0.020f), 0.35f, 0.45f);
+                Material dark = GunMat("FireWarden blued slide", new Color(.045f, .055f, .067f), .68f, .66f);
+                Material steel = GunMat("FireWarden steel frame", new Color(.16f, .19f, .21f), .56f, .60f);
+                Material walnut = GunMat("FireWarden dark grip", new Color(.075f, .054f, .045f), .1f, .35f);
+                Material inset = GunMat("FireWarden recessed parts", new Color(.016f, .021f, .026f), .3f, .45f);
                 foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
                 {
                     string part = renderer.name;
-                    Material material = part.Contains("GripLeft") || part.Contains("GripRight") ? walnut
-                        : part.Contains("Port") || part.Contains("Serration") || part.Contains("Mouth") || part == "Trigger" ? inset
-                        : part.Contains("Frame") || part.Contains("Hammer") || part.Contains("Sight") || part.Contains("Base") || part.Contains("Safety") || part.Contains("Stop") || part.Contains("Screw") ? steel
-                        : dark;
+                    Material material = part == "Trigger" ? inset : part == "Slide" ? dark : steel;
                     Material current = renderer.sharedMaterial;
-                    if (existing == null || obsoleteRifleOverrides || current == null || current.shader == null ||
+                    if (replaceModel || current == null || current.shader == null ||
                         !current.shader.name.StartsWith("Universal Render Pipeline/"))
-                        renderer.sharedMaterial = material;
+                        renderer.sharedMaterials = part == "Frame"
+                            ? new[] { steel, walnut } : new[] { material };
                 }
                 return PrefabUtility.SaveAsPrefabAsset(root, prefabPath);
             }

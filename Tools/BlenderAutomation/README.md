@@ -38,7 +38,7 @@ rtk proxy "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --backgr
 
 ## 基础流水线与历史说明
 
-`build_single_gun_fighter.py` 使用 Blender 5.2.1 LTS 的 Python API，确定性生成 `[PLACEHOLDER]` 身份的低多边形战斗角色、右手 `WeaponSocket`、Rig 和 `Idle` / `Charge` / `Fire` / `Hit` / `Defeat` 动作。`build_single_gun_weapon.py` 单独生成以 1911 为外形原型、前段略加长的手枪，含 `GripAnchor` 与 `MuzzleAnchor`。
+`build_single_gun_fighter.py` 使用 Blender 5.2.1 LTS 的 Python API，确定性生成 `[PLACEHOLDER]` 身份的低多边形战斗角色、右手 `WeaponSocket`、Rig 和 `Idle` / `Charge` / `Fire` / `Hit` / `Defeat` 动作。`build_single_gun_weapon.py` 读取 [FireWarden 的 CC0 手枪源文件](../../Blender/ThirdParty/FireWardenPistol/SOURCE.md)，调整握把宽度和挂点，输出可编辑的 Blender 文件及 Unity FBX；保留 `GripAnchor`、`MuzzleAnchor`、准星等运行时挂点。
 
 `refine_zero_v05.py` 从阶段采用的 v04 源雕塑生成 `ZeroReferenceSculpt_v05.blend`，优化四视图对应的发束、眉眼下颌、围领与披风层次，修复面部/头皮朝内的面，并渲染四视图及近景。原 v04 源文件不被修改。
 
@@ -88,6 +88,6 @@ rtk proxy "C:\Program Files\Blender Foundation\Blender 5.2\blender.exe" --backgr
 
 枪在 Unity 中通过 `Assets/Art/Weapons/SingleGunWeapon.prefab` 复用。生成器将该 Prefab 装到角色的 `WeaponSocket`，并从枪模型上的 `MuzzleAnchor` 读取枪口位置。Blender 在断言失败时可能仍以退出码 0 退出，测试还需确认 `*_TEST_PASS` 输出。
 
-游戏手枪 Prefab 使用 0.45 倍尺寸（总长约 0.231 米）及 55° 下垂握持角，避免枪尾进入护腕。`GripAnchor` 位于握把内部，运行时将它对齐手心的 `WeaponSocket`；只在装配时校正一次 FBX 朝向并应用 Prefab 握持角，之后完整继承右臂的平移和旋转，不能在 `LateUpdate` 中锁回角色朝向。v04 的手心位置从已采用雕塑读取，不能用原型角色的手臂末端坐标替代。
+游戏手枪 Prefab 使用 1.2 倍尺寸及 55° 下垂握持角。`GripAnchor` 位于握把上部，运行时将它对齐手心的 `WeaponSocket`；只在装配时校正一次 FBX 朝向并应用 Prefab 握持角，之后完整继承右手的平移和旋转。持枪瞄准由腰椎、胸椎和根节点分担水平转向，腰部相对双脚的偏航限制在 ±35°。v04 的手心位置从已采用雕塑读取，不能用原型角色的手臂末端坐标替代。
 
 FBX 导入成功不等于验收完成；仍需运行 Unity EditMode、PlayMode 和 Windows 预览。

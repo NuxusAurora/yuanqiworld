@@ -182,6 +182,12 @@ namespace YuanQi3D.Diagnostics
                 yield return new WaitForSecondsRealtime(1f);
                 yield return Capture("target-locked");
                 yield return CaptureAimPose(review, "locked");
+                review.CycleParticipants();
+                review.CycleParticipants();
+                review.SelectTarget(4);
+                yield return new WaitForSecondsRealtime(1f);
+                yield return Capture("side-target-locked");
+                yield return CaptureAimPose(review, "side-target");
                 File.WriteAllText(Path.Combine(directory, "result.txt"), "CAPTURE_COMPLETE: posed gameplay cameras and frozen side/grip inspection; requires visual review, not input acceptance.");
                 Application.Quit(0);
                 yield break;
@@ -760,9 +766,12 @@ namespace YuanQi3D.Diagnostics
             Quaternion rotation = camera.transform.rotation;
             float fov = camera.fieldOfView;
             var joints = actor.GetComponentsInChildren<Transform>(true);
+            Transform grip = joints.First(t => t.name == "GripAnchor");
+            float near = camera.nearClipPlane;
             File.WriteAllLines(Path.Combine(directory, label + "-aim-pose.txt"),
-                joints.Where(t => new[] { "Arm.R", "Forearm.R", "Hand.R", "Arm.L", "Forearm.L", "Hand.L", "FrontSight", "RearSight" }.Contains(t.name))
-                    .Select(t => $"{t.name}: local={actor.InverseTransformPoint(t.position):F4} viewport={camera.WorldToViewportPoint(t.position):F4}"));
+                joints.Where(t => new[] { "Arm.R", "Forearm.R", "Hand.R", "Arm.L", "Forearm.L", "Hand.L", "FrontSight", "RearSight", "GripAnchor" }.Contains(t.name)
+                    || t.name.EndsWith(".R") && (t.name.StartsWith("Index.") || t.name.StartsWith("Middle.") || t.name.StartsWith("Ring.") || t.name.StartsWith("Little.") || t.name.StartsWith("Thumb.")))
+                    .Select(t => $"{t.name}: local={actor.InverseTransformPoint(t.position):F4} grip={grip.InverseTransformPoint(t.position):F4} viewport={camera.WorldToViewportPoint(t.position):F4}"));
             // Freeze the actual gameplay pose before moving the inspection camera.
             battle.enabled = false;
             battle.View.enabled = false;
@@ -776,8 +785,19 @@ namespace YuanQi3D.Diagnostics
             camera.transform.position = actor.TransformPoint(new Vector3(1.0f, 1.65f, 1.0f));
             camera.transform.LookAt(actor.position + Vector3.up * 1.43f + actor.forward * .28f);
             yield return Capture(label + "-aim-grip");
+            camera.nearClipPlane = .04f;
+            camera.fieldOfView = 35f;
+            camera.transform.position = Vector3.Lerp(grip.position,
+                actor.TransformPoint(new Vector3(1.0f, 1.65f, 1.0f)), .60f);
+            camera.transform.LookAt(grip.position);
+            yield return Capture(label + "-hand-close-right");
+            camera.transform.position = Vector3.Lerp(grip.position,
+                actor.TransformPoint(new Vector3(-1.0f, 1.65f, 1.0f)), .60f);
+            camera.transform.LookAt(grip.position);
+            yield return Capture(label + "-hand-close-left");
             camera.transform.SetPositionAndRotation(position, rotation);
             camera.fieldOfView = fov;
+            camera.nearClipPlane = near;
             presentation.enabled = true;
             animator.enabled = true;
             battle.enabled = true;

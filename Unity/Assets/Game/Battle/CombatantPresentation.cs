@@ -41,6 +41,7 @@ namespace YuanQi3D.Battle
         public bool IsCocking { get; private set; }
         public bool IsHolstering { get; private set; }
         public bool IsGunDrawn => mountedWeapon != null && mountedWeapon.parent != rightBoot;
+        public float GunWaistYaw => twoHandPose != null ? twoHandPose.WaistYaw : 0f;
 
         public Vector3 MuzzleWorldPosition => muzzle != null ? muzzle.position : transform.position + Vector3.up * 1.25f;
         public Vector3 HeadAimPoint => headRenderer != null
@@ -195,6 +196,7 @@ namespace YuanQi3D.Battle
 
         public void StowWeapons()
         {
+            twoHandPose?.ResetFacing();
             supportWeight = 0f;
             gunAimPoint = null;
             if (mountedWeapon != null && rightBoot != null)

@@ -1,5 +1,9 @@
 # 当前交接（2026-09-23）
 
+## 最新：单枪握持与腰部转向修复
+
+原手枪已替换为 FireWarden 的 CC0 Lowpoly Pistol，源文件、网址与许可记录在 `Blender/ThirdParty/FireWardenPistol/SOURCE.md`。`build_single_gun_weapon.py` 保留分件与玩法挂点，调整握把宽度、尺寸及偏心握持点；主角持枪指节进一步弯曲，瞄准时更贴近枪柄。枪选中后仍使用 `WeaponEquipped` 的 `ArmedIdle` 分支：其来源映射 Quaternius `Pistol_Idle_Loop`，上半身和握指经本角色适配，运行时还会叠加双手瞄准。水平瞄准由腰椎、胸椎和角色根节点分担，腰部相对脚下偏航限制在 ±35°，收枪恢复原朝向。Blender 手枪/角色测试通过；Unity EditMode 153/153、PlayMode 73/73、Windows Player 构建通过。可见审查位于 `Generated/Acceptance/gun-waist-firewarden-20260923-08/`，含正面、侧面和四人侧方目标的握持画面；选枪后的真实输入验收位于 `Generated/Acceptance/gun-selection-firewarden-20260923/`，返回 `PASS`。工作记录：`WorkLogs/2026-09-23-11-pistol-grip-waist.md`。
+
 ## 最新：混元 3D 多视图带纹理服务已就绪
 
 2026-09-23 核对时，`D:\tool\hunyuan3d\Hunyuan3D2_WinPortable\launcher_config.json` 已选择 `--mv` 并启用纹理，8080 端口的服务进程也以 `--mv --turbo --profile 4` 运行且加载贴图模型。`/config` 返回 HTTP 200，MultiView Prompt 与 Front/Back/Left/Right 输入可见，`/generation_all` 可用。现有 `D:\tool\hunyuan3d\multiview_textured_example.glb` 为有效 GLB，元数据注明 Hunyuan3D-2mv Turbo，含网格、材质和嵌入纹理。多视图入口是 `D:\tool\hunyuan3d\启动多视图.bat`；核对时服务已运行，因此本轮没有重复重启或生成。`Tools/BlenderAutomation/HUNYUAN3D_LOCAL.md` 和项目 skill 已更新实际入口。工作记录：`WorkLogs/2026-09-23-10-hunyuan-mv-ready.md`。

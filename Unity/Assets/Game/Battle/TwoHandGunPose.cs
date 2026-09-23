@@ -6,14 +6,21 @@ namespace YuanQi3D.Battle
     // Evaluate after animation: both hands follow recoil while the gun stays attached to the right palm.
     internal sealed class TwoHandGunPose
     {
-        private readonly Transform actor, rightArm, rightForearm, rightHand, leftArm, leftForearm, leftHand, grip, muzzle, barrelMouth;
+        internal const float MaxWaistYaw = 35f;
+        internal const float MaxWaistPitch = 20f;
+        private readonly Transform actor, spine, chest, rightArm, rightForearm, rightHand, leftArm, leftForearm, leftHand, grip, muzzle, barrelMouth;
         private readonly Transform[] leftFingers, rightFingers;
         private readonly Vector3 leftPalm;
+        private Quaternion baseFacing, frameSpineRotation, frameChestRotation;
+        private bool hasBaseFacing;
+        private int poseFrame = -1;
+        internal float WaistYaw { get; private set; }
 
         public TwoHandGunPose(Transform actor, Transform weapon)
         {
             this.actor = actor;
             Transform Find(string name) => actor.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name);
+            spine = Find("Spine"); chest = Find("Chest");
             rightArm = Find("Arm.R"); rightForearm = Find("Forearm.R"); rightHand = Find("Hand.R");
             leftArm = Find("Arm.L"); leftForearm = Find("Forearm.L"); leftHand = Find("Hand.L");
             grip = weapon.GetComponentsInChildren<Transform>(true).First(t => t.name == "GripAnchor");
@@ -32,6 +39,41 @@ namespace YuanQi3D.Battle
         public void Apply(float weight, Vector3? aimPoint = null)
         {
             if (weight <= 0 || rightHand == null || leftHand == null || rightArm == null || leftArm == null) return;
+            if (!hasBaseFacing) { baseFacing = actor.rotation; hasBaseFacing = true; }
+            if (poseFrame != Time.frameCount)
+            {
+                poseFrame = Time.frameCount;
+                if (spine != null) frameSpineRotation = spine.localRotation;
+                if (chest != null) frameChestRotation = chest.localRotation;
+            }
+            // Share horizontal turning with the entire body once the waist reaches
+            // its limit. The feet can turn toward a side target without winding up
+            // the shoulder joints across the chest.
+            Vector3 toward = aimPoint.HasValue ? aimPoint.Value - actor.position : baseFacing * Vector3.forward;
+            Vector3 flat = Vector3.ProjectOnPlane(toward, actor.up);
+            if (flat.sqrMagnitude > .0001f)
+            {
+                float totalYaw = Vector3.SignedAngle(baseFacing * Vector3.forward, flat, actor.up);
+                float rootYaw = totalYaw - Mathf.Clamp(totalYaw, -MaxWaistYaw, MaxWaistYaw);
+                actor.rotation = Quaternion.RotateTowards(actor.rotation,
+                    Quaternion.AngleAxis(rootYaw, Vector3.up) * baseFacing, 540f * Time.deltaTime);
+                WaistYaw = Mathf.Clamp(Vector3.SignedAngle(actor.forward, flat, actor.up),
+                    -MaxWaistYaw, MaxWaistYaw);
+            }
+            float pitch = Mathf.Clamp(Mathf.Atan2(toward.y, flat.magnitude) * Mathf.Rad2Deg,
+                -MaxWaistPitch, MaxWaistPitch);
+            if (spine != null)
+            {
+                spine.localRotation = frameSpineRotation;
+                spine.rotation = Quaternion.AngleAxis(WaistYaw * .60f, actor.up) *
+                    Quaternion.AngleAxis(-pitch * .50f, actor.right) * spine.rotation;
+            }
+            if (chest != null)
+            {
+                chest.localRotation = frameChestRotation;
+                chest.rotation = Quaternion.AngleAxis(WaistYaw * .40f, actor.up) *
+                    Quaternion.AngleAxis(-pitch * .50f, actor.right) * chest.rotation;
+            }
             // Raise the supported grip above the shoulders for aim; a low sternum grip
             // hides both forearms behind the torso in the gameplay shoulder view.
             Vector3 aimDirection = aimPoint.HasValue
@@ -65,6 +107,14 @@ namespace YuanQi3D.Battle
             for (int i = 0; i < leftFingers.Length; i++)
                 if (rightFingers[i] != null)
                     leftFingers[i].localRotation = Quaternion.Slerp(leftFingers[i].localRotation, rightFingers[i].localRotation, weight);
+        }
+
+        public void ResetFacing()
+        {
+            if (hasBaseFacing) actor.rotation = baseFacing;
+            hasBaseFacing = false;
+            WaistYaw = 0f;
+            poseFrame = -1;
         }
     }
 }

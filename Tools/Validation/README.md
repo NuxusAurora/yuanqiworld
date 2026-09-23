@@ -29,7 +29,7 @@ rtk proxy python Tools/Validation/validate.py all
 
 `-hologramReview` 会等待备枪完成后记录 `target-free-aim.png`、`target-locked.png`，另冻结实际姿态并移动检查相机生成 `free-aim-side.png`、`locked-aim-side.png` 及关节投影坐标。侧面图不能替代原游戏机位的可见性检查；需同时确认双臂没有被躯干或底部 HUD 遮住。可见 Player 与 Unity 批处理测试应顺序运行，避免焦点争用使键盘验收失效。
 
-`-aimPoseReview` 直接载入战斗并选择单枪，输出自由/锁定游戏画面、侧面、握把近景和关节坐标，避免窗口失焦影响姿态检查。它通过控制器直接调用摆出姿态，结果标记 `CAPTURE_COMPLETE`，不等于虚拟键鼠或真人操作验收。参考来源与改编边界见 `Reference/AIM_POSE.md`。
+`-aimPoseReview` 直接载入战斗并选择单枪，输出自由/锁定游戏画面、侧面、握把近景和关节坐标，并在四人局选择侧方目标复查腰部转向和握持。关节文本同时记录手指相对 `GripAnchor` 的坐标。它通过控制器直接调用摆出姿态，结果标记 `CAPTURE_COMPLETE`，不等于虚拟键鼠或真人操作验收。参考来源与改编边界见 `Reference/AIM_POSE.md`。
 
 `-gunSelectionReview` 从真实菜单选中单枪，连续采样拔枪、上膛和声音播放时间到 `selection-live-*.png` / `selection-timing.csv`；随后检查持续持枪、1.5 倍瞄准视野、返回上级收枪、恢复视野，以及快速取消后不迟发声音。倍率使用透视投影正切公式，60° 基础 FOV 放大后约 42.10°，不改变滚轮跟随距离。
 
