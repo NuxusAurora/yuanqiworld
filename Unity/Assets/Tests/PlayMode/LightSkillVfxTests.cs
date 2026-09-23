@@ -85,6 +85,24 @@ namespace YuanQi3D.Tests
                 "The ripple and hand light should clean up after the cast.");
         }
 
+        [UnityTest]
+        public IEnumerator DefeatedOpponentUsesTheExistingDefeatAnimation()
+        {
+            WorldBattleSession.StartNewGame();
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            battle.CurrentBattle.Confirm(1, "Energy", 0);
+            battle.CurrentBattle.Confirm(2, "Energy", 0);
+            battle.CurrentBattle.Advance();
+            battle.CurrentBattle.Confirm(2, "Dark", 1);
+            Assert.That(battle.ConfirmAction("Light", 0), Is.True);
+            Assert.That(battle.CurrentBattle.Health(2), Is.Zero);
+            yield return new WaitUntil(() => !battle.IsPresenting);
+            var animator = GameObject.Find("EnemyCombatant").GetComponentInChildren<Animator>();
+            Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Defeat"), Is.True);
+        }
+
         private static Transform Find(Transform actor, string name)
         {
             foreach (var child in actor.GetComponentsInChildren<Transform>(true))

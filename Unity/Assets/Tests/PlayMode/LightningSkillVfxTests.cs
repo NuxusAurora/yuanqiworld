@@ -56,7 +56,19 @@ namespace YuanQi3D.Tests
             Assert.That(Vector3.Distance(effect.Target, enemy.HeadAimPoint), Is.LessThan(.05f));
             yield return new WaitForSeconds(.40f);
             Assert.That(Find(effect.transform, "Gathered lightning spear core").GetComponent<LineRenderer>().enabled, Is.True);
-            yield return new WaitForSeconds(LightningSkillVfx.ReleaseDelay - .40f + .17f);
+            Vector3 raisedHand = actor.InverseTransformPoint(Find(actor, "Hand.R").position);
+            Vector3 shoulder = actor.InverseTransformPoint(Find(actor, "Arm.R").position);
+            Vector3 elbow = actor.InverseTransformPoint(Find(actor, "Forearm.R").position);
+            float headTop = actor.InverseTransformPoint(Find(actor, "Z03_Head_Facial_Loops")
+                .GetComponent<Renderer>().bounds.max).y;
+            Assert.That(raisedHand.y, Is.GreaterThan(headTop),
+                $"The spear hand must rise above the head before release. Hand={raisedHand}, shoulder={shoulder}, elbow={elbow}, headTop={headTop}");
+            Assert.That(raisedHand.z, Is.LessThan(.2f), "The spear must be drawn back before the javelin stroke.");
+            yield return new WaitForSeconds(.34f);
+            Vector3 throwingHand = actor.InverseTransformPoint(Find(actor, "Hand.R").position);
+            Assert.That(throwingHand.z, Is.GreaterThan(raisedHand.z + .25f),
+                "The hand must drive forward before the lightning spear leaves it.");
+            yield return new WaitForSeconds(LightningSkillVfx.ReleaseDelay - .74f + .17f);
             Assert.That(effect.HasLaunched, Is.True);
             Assert.That(effect.FlightProgress, Is.InRange(.1f, .8f));
             Assert.That(Find(effect.transform, "Flying lightning spear core").GetComponent<LineRenderer>().enabled, Is.True);
@@ -69,6 +81,21 @@ namespace YuanQi3D.Tests
             Assert.That(Find(effect.transform, "Flying lightning spear core").GetComponent<LineRenderer>().enabled, Is.False);
             yield return new WaitForSeconds(.65f);
             Assert.That(actor.GetComponentInChildren<LightningSkillVfx>(), Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator BothCombatantsStartTheirElementPerformancesTogether()
+        {
+            yield return EnterBattle();
+            var battle = Object.FindAnyObjectByType<BattlePrototypeController>();
+            var player = GameObject.Find("PlayerCombatant").transform;
+            var opponent = GameObject.Find("EnemyCombatant").transform;
+            SelectLightning(battle);
+            battle.CurrentBattle.Confirm(2, "Dark", 1);
+            Assert.That(battle.ConfirmAction("Lightning", 2), Is.True);
+            Assert.That(player.GetComponentInChildren<LightningSkillVfx>()?.IsCasting, Is.True);
+            Assert.That(opponent.GetComponentInChildren<DarkSkillVfx>()?.IsCasting, Is.True,
+                "The opponent's action must begin in the same resolution beat.");
         }
 
         [UnityTest]

@@ -19,10 +19,11 @@ namespace YuanQi3D.Battle
         private IReadOnlyList<Transform> actors;
         private Coroutine gunSelection;
         private Coroutine resolution;
+        private readonly List<Coroutine> actionCoroutines = new List<Coroutine>();
+        private readonly List<GameObject> projectiles = new List<GameObject>();
         public bool IsPreparingGun { get; private set; }
         public bool IsGunReady { get; private set; }
         public bool GunAimActive => IsGunReady && player != null && player.IsGunDrawn && !player.IsCocking && !player.IsHolstering;
-        private GameObject projectile;
         private float resolutionAudioEndsAt;
         public bool IsPlaying { get; private set; }
         public event Action<string, AudioClip> AudioPlayed;
@@ -91,29 +92,32 @@ namespace YuanQi3D.Battle
             // Preserve an in-flight selection preparation when the user
             // confirms quickly. Resolution waits for it instead of drawing twice.
             if (resolution != null) StopCoroutine(resolution);
-            if (projectile != null) Destroy(projectile);
-            projectile = null;
+            StopActions();
             audioSource.Stop();
             resolutionAudioEndsAt = 0;
             var results = new SliceResolution[battle.LastResults.Count];
             var defeated = new bool[results.Length];
+            var defeatedActors = new bool[battle.ParticipantCount + 1];
             bool playerCastsElement = false;
+            for (int id = 1; id <= battle.ParticipantCount; id++)
+                defeatedActors[id] = battle.Health(id) == 0;
             for (int i = 0; i < results.Length; i++)
             {
                 results[i] = battle.LastResults[i];
-                defeated[i] = results[i].TargetId != 0 && battle.Health(results[i].TargetId) == 0;
+                defeated[i] = results[i].TargetId != 0 && defeatedActors[results[i].TargetId];
                 playerCastsElement |= results[i].CasterId == 1 &&
                     HasFeaturedElementPresentation(results[i].SkillId);
             }
             if (!IsPreparingGun && !IsGunReady && !playerCastsElement) player.CancelEffects();
             enemy.CancelEffects();
             IsPlaying = true;
-            resolution = StartCoroutine(PlaySnapshot(results, defeated, completed));
+            resolution = StartCoroutine(PlaySnapshot(results, defeated, defeatedActors, completed));
         }
 
         public void PlayInheritedAudioOnly(IReadOnlyList<SliceResolution> results, Action completed)
         {
             if (resolution != null) StopCoroutine(resolution);
+            StopActions();
             CancelGunSelection();
             audioSource.Stop();
             resolutionAudioEndsAt = 0f;
@@ -126,16 +130,12 @@ namespace YuanQi3D.Battle
             foreach (var result in results)
                 if (HasInheritedResolutionAudio(result.SkillId))
                     PlayOptionalSkillAudio(result.SkillId, "release");
+            int remaining = results.Count;
             foreach (var result in results)
-                if (result.SkillId == SkillId.Light)
-                    yield return PlayLight(result.CasterId);
-                else if (result.SkillId == SkillId.Dark)
-                    yield return PlayDark(result, false);
-                else if (result.SkillId == SkillId.Lightning)
-                {
-                    PlayOptionalSkillAudio(result.SkillId, "release");
-                    yield return PlayLightning(result, false);
-                }
+                actionCoroutines.Add(StartCoroutine(PlayActionAndComplete(
+                    PlayInheritedAction(result), () => remaining--)));
+            yield return new WaitUntil(() => remaining == 0);
+            actionCoroutines.Clear();
             while (Time.time < resolutionAudioEndsAt)
                 yield return null;
             IsPlaying = false;
@@ -149,7 +149,8 @@ namespace YuanQi3D.Battle
         public static bool HasFeaturedElementPresentation(SkillId skill) =>
             HasInheritedResolutionAudio(skill) || skill == SkillId.Lightning;
 
-        private IEnumerator PlaySnapshot(SliceResolution[] results, bool[] defeated, Action completed)
+        private IEnumerator PlaySnapshot(SliceResolution[] results, bool[] defeated,
+            bool[] defeatedActors, Action completed)
         {
             foreach (var result in results)
                 if (HasInheritedResolutionAudio(result.SkillId))
@@ -160,48 +161,88 @@ namespace YuanQi3D.Battle
                     PlayResolutionAudio(generatedAudio.Resolve(result.SkillId.ToString(), "charge", "battle.charge") ?? clips.Charge, "charge");
                     Actor(result.CasterId).PlayCharge();
                 }
+            int remaining = results.Length;
             for (int i = 0; i < results.Length; i++)
             {
-                var result = results[i];
-                if (result.SkillId == SkillId.Light)
+                int index = i;
+                actionCoroutines.Add(StartCoroutine(PlayActionAndComplete(
+                    PlayAction(results[index], defeated[index]), () => remaining--)));
+            }
+            yield return new WaitUntil(() => remaining == 0);
+            actionCoroutines.Clear();
+            // Area and unanimated skills can kill without an explicit impact target.
+            // Reuse the established Hit -> Defeat animation for those actors too.
+            for (int id = 1; id < defeatedActors.Length; id++)
+                if (defeatedActors[id]) Actor(id)?.PlayHit(true);
+            yield return new WaitForSeconds(.75f);
+            // In batch mode AudioSource.isPlaying can remain true after the clip's expected end.
+            // The one-shot audio continues on its own; it need not hold the result screen open.
+            while (Time.time < resolutionAudioEndsAt)
+                yield return null;
+            IsPlaying = false;
+            IsGunReady = false;
+            resolution = null;
+            completed?.Invoke();
+        }
+
+        private static IEnumerator PlayActionAndComplete(IEnumerator action, Action completed)
+        {
+            yield return action;
+            completed();
+        }
+
+        private IEnumerator PlayInheritedAction(SliceResolution result)
+        {
+            if (result.SkillId == SkillId.Light)
+                yield return PlayLight(result.CasterId);
+            else if (result.SkillId == SkillId.Dark)
+                yield return PlayDark(result, false);
+            else if (result.SkillId == SkillId.Lightning)
+            {
+                PlayOptionalSkillAudio(result.SkillId, "release");
+                yield return PlayLightning(result, false);
+            }
+        }
+
+        private IEnumerator PlayAction(SliceResolution result, bool isDefeated)
+        {
+            if (result.Skill == SliceSkill.Energy) yield break;
+            if (result.SkillId == SkillId.Light)
+            {
+                yield return PlayLight(result.CasterId);
+                yield break;
+            }
+            if (result.SkillId == SkillId.Dark)
+            {
+                yield return PlayDark(result, isDefeated);
+                yield break;
+            }
+            if (result.SkillId == SkillId.Lightning)
+            {
+                PlayOptionalSkillAudio(result.SkillId, "release");
+                yield return PlayLightning(result, isDefeated);
+                yield break;
+            }
+            if (result.SkillId == SkillId.DoubleBlade)
+            {
+                PlayOptionalSkillAudio(result.SkillId, "release", "battle.blade");
+                Actor(result.CasterId).PlayDoubleBlade();
+                yield return new WaitForSeconds(.55f);
+                if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
                 {
-                    yield return PlayLight(result.CasterId);
-                    continue;
+                    PlayOptionalSkillAudio(result.SkillId, "impact", "battle.impact");
+                    Actor(result.TargetId).PlayHit(isDefeated);
                 }
-                if (result.SkillId == SkillId.Dark)
-                {
-                    yield return PlayDark(result, defeated[i]);
-                    continue;
-                }
-                if (result.SkillId == SkillId.Lightning)
-                {
+                yield break;
+            }
+            if (result.Skill != SliceSkill.SingleGun)
+            {
+                if (!HasInheritedResolutionAudio(result.SkillId))
                     PlayOptionalSkillAudio(result.SkillId, "release");
-                    yield return PlayLightning(result, defeated[i]);
-                    continue;
-                }
-                if (result.SkillId == SkillId.DoubleBlade)
-                {
-                    PlayOptionalSkillAudio(result.SkillId, "release", "battle.blade");
-                    Actor(result.CasterId).PlayDoubleBlade();
-                    yield return new WaitForSeconds(.55f);
-                    if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
-                    {
-                        PlayOptionalSkillAudio(result.SkillId, "impact", "battle.impact");
-                        Actor(result.TargetId).PlayHit(defeated[i]);
-                    }
-                    continue;
-                }
-                if (result.Skill != SliceSkill.SingleGun)
-                {
-                    if (result.Skill != SliceSkill.Energy)
-                    {
-                        if (!HasInheritedResolutionAudio(result.SkillId))
-                            PlayOptionalSkillAudio(result.SkillId, "release");
-                        if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
-                            PlayOptionalSkillAudio(result.SkillId, "impact");
-                    }
-                    continue;
-                }
+                if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
+                    PlayOptionalSkillAudio(result.SkillId, "impact");
+                yield break;
+            }
                 var origin = Actor(result.CasterId);
                 if (origin == player && IsPreparingGun)
                     yield return new WaitUntil(() => !IsPreparingGun);
@@ -217,7 +258,8 @@ namespace YuanQi3D.Battle
                     Vector3 to = result.TargetId == 0 ? from + origin.transform.forward * 5f : Actor(result.TargetId).HeadAimPoint;
                     origin.PlayFire(to);
                     from = origin.MuzzleWorldPosition;
-                    projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    var projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+                    projectiles.Add(projectile);
                     projectile.name = "SingleGun projectile";
                     projectile.transform.SetParent(transform, true);
                     projectile.transform.localScale = new Vector3(.045f, .045f, .24f);
@@ -239,7 +281,7 @@ namespace YuanQi3D.Battle
                         yield return null;
                     }
                     Destroy(projectile);
-                    projectile = null;
+                    projectiles.Remove(projectile);
                     if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
                     {
                         PlayOptionalSkillAudio(result.SkillId, "impact", "battle.impact");
@@ -248,19 +290,9 @@ namespace YuanQi3D.Battle
                 }
                 if (result.Outcome == SliceOutcome.Hit)
                 {
-                    if (defeated[i]) PlayResolutionAudio(generatedAudio.Resolve(result.SkillId.ToString(), "death", "battle.death") ?? clips.Death, "death");
-                    Actor(result.TargetId).PlayHit(defeated[i]);
+                    if (isDefeated) PlayResolutionAudio(generatedAudio.Resolve(result.SkillId.ToString(), "death", "battle.death") ?? clips.Death, "death");
+                    Actor(result.TargetId).PlayHit(isDefeated);
                 }
-            }
-            yield return new WaitForSeconds(.75f);
-            // In batch mode AudioSource.isPlaying can remain true after the clip's expected end.
-            // The one-shot audio continues on its own; it need not hold the result screen open.
-            while (Time.time < resolutionAudioEndsAt)
-                yield return null;
-            IsPlaying = false;
-            IsGunReady = false;
-            resolution = null;
-            completed?.Invoke();
         }
 
         private CombatantPresentation Actor(int id) => actors != null && id > 0 && id <= actors.Count
@@ -320,13 +352,12 @@ namespace YuanQi3D.Battle
         public void Cancel()
         {
             StopAllCoroutines();
+            StopActions();
             gunSelection = resolution = null;
             IsPreparingGun = IsGunReady = false;
             if (selectionAudio != null) selectionAudio.Stop();
             IsPlaying = false;
             resolutionAudioEndsAt = 0f;
-            if (projectile != null) Destroy(projectile);
-            projectile = null;
             if (audioSource != null) audioSource.Stop();
             if (actors != null)
             {
@@ -341,5 +372,15 @@ namespace YuanQi3D.Battle
         }
 
         private void OnDisable() => Cancel();
+
+        private void StopActions()
+        {
+            foreach (var action in actionCoroutines)
+                if (action != null) StopCoroutine(action);
+            actionCoroutines.Clear();
+            foreach (var projectile in projectiles)
+                if (projectile != null) Destroy(projectile);
+            projectiles.Clear();
+        }
     }
 }

@@ -14,7 +14,7 @@ namespace YuanQi3D.Battle
 
         private static readonly Color CoreColor = new Color(.9f, 1f, 1f, 1f);
         private static readonly Color GlowColor = new Color(.08f, .55f, 1f, .85f);
-        private Transform actor, leftArm, leftForearm, leftHand, rightArm, rightForearm, rightHand;
+        private Transform actor, leftArm, leftForearm, leftHand, rightClavicle, rightArm, rightForearm, rightHand;
         private Transform[] virtualHands;
         private Light[] handLights;
         private LineRenderer[] handArcs, heldSpear, flyingSpear;
@@ -22,6 +22,7 @@ namespace YuanQi3D.Battle
         private Material electricMaterial;
         private Vector3 target, launchOrigin;
         private float previewTime, elapsed;
+        private float rightSide;
         private bool casting, hasTarget, launched;
 
         public bool IsCasting => casting;
@@ -57,9 +58,12 @@ namespace YuanQi3D.Battle
             actor = caster;
             Transform Find(string name) => caster.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name);
             leftArm = Find("Arm.L"); leftForearm = Find("Forearm.L"); leftHand = Find("Hand.L");
+            rightClavicle = Find("Clavicle.R");
             rightArm = Find("Arm.R"); rightForearm = Find("Forearm.R"); rightHand = Find("Hand.R");
             if (leftArm == null || rightArm == null)
                 throw new InvalidOperationException("Lightning needs both arm bones.");
+            rightSide = Mathf.Sign(actor.InverseTransformPoint(rightArm.position).x);
+            if (rightSide == 0f) rightSide = -1f;
             virtualHands = new Transform[2];
             if (leftHand == null)
             {
@@ -150,19 +154,23 @@ namespace YuanQi3D.Battle
 
         private void PoseThrowingArm()
         {
-            float windup = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / .42f));
+            float windup = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / .38f));
             float throwWeight = hasTarget
-                ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - .43f) / .39f)) : 0f;
+                ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - .54f) / (ReleaseDelay - .54f))) : 0f;
             float relax = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - 1.35f) / .36f));
             float weight = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / .12f)) * relax;
-            Vector3 drawnBack = actor.TransformPoint(new Vector3(.47f, 1.53f, -.25f));
+            if (rightClavicle != null)
+                rightClavicle.rotation = Quaternion.AngleAxis(27f * rightSide * windup * weight * (1f - throwWeight),
+                    actor.forward) * rightClavicle.rotation;
+            // Hold the spear hand above the head before the forward javelin stroke.
+            Vector3 raised = actor.TransformPoint(new Vector3(rightSide * .27f, 2.05f, -.08f));
             Vector3 aim = hasTarget ? (target - rightHand.position).normalized : actor.forward;
-            Vector3 extended = actor.TransformPoint(new Vector3(.3f, 1.43f, .82f));
-            Vector3 handTarget = Vector3.Lerp(rightHand.position, Vector3.Lerp(drawnBack, extended, throwWeight), windup * weight);
+            Vector3 extended = actor.TransformPoint(new Vector3(rightSide * .30f, 1.48f, .78f));
+            Vector3 handTarget = Vector3.Lerp(rightHand.position, Vector3.Lerp(raised, extended, throwWeight), windup * weight);
             Quaternion handRotation = Quaternion.LookRotation(aim, actor.up);
             if (rightForearm != null)
                 GunCockPose.Solve(rightArm, rightForearm, rightHand, handTarget,
-                    actor.right + actor.forward * .3f, handRotation);
+                    actor.right * rightSide + actor.forward * .3f, handRotation);
             else
             {
                 Vector3 from = rightHand.position - rightArm.position;
@@ -221,7 +229,7 @@ namespace YuanQi3D.Battle
             float fade = casting && hasTarget
                 ? 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - .62f) / .2f))
                 : casting ? 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - 1.05f) / .35f)) : 1f;
-            Vector3 axis = (actor.up * .75f + actor.forward * .65f).normalized;
+            Vector3 axis = (actor.up * .48f + actor.forward * .88f).normalized;
             Vector3 center = rightHand.position + axis * .24f;
             DrawSpear(heldSpear, center, axis, Mathf.Max(.02f, gather) * fade, previewTime);
         }

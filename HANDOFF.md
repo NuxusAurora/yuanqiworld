@@ -1,5 +1,11 @@
 # 当前交接（2026-09-23）
 
+## 最新：同步结算演出、死亡模板与头顶投雷
+
+双人结算现在同一节拍启动双方动作，分别等待各自演出完成后再结束结果展示；多发枪弹也各自持有飞行对象，取消结算时一并清理。死亡角色沿用 `CombatantPresentation` 已有的 `Hit → Defeat` 模板；对没有单独命中目标的范围或未制作动作的技能，在结算演出末尾补进该模板。闪电右臂按导入骨架的实际左右方向抬起锁骨和持雷手，在头顶短暂停顿后向前挥臂、于 `ReleaseDelay` 掷出。对空仍不投掷。源码见 `Unity/Assets/Game/Battle/BattlePresentationPlayer.cs` 与 `LightningSkillVfx.cs`。
+
+Unity 队列 `#57` 的完整测试位于 `Generated/Validation/20260923T133511866334Z/`：EditMode 155/155、PlayMode 87/87，包含同帧启动、头顶举雷、前挥和死亡模板回归用例；队列 `#60` 构建成功，见 `Generated/Validation/20260923T134301435563Z/`。可见 Player `-lightningReview` 在 `Generated/Acceptance/lightning-simultaneous-20260923-01/` 退出 0，记录 `LIGHTNING_VFX_PASS`；已查看头顶蓄势及直线飞行截图。真人对战中的节奏与审美仍可在 `Builds/SingleGunSlice.exe` 复查。工作记录：`WorkLogs/2026-09-23-18-simultaneous-lightning-death.md`。工作树中并发的陷阱、地形、桥梁、枪械控制及 Build Settings 改动不属于本次提交。
+
 ## 最新：闪电双手聚雷与定向雷枪
 
 选中独立元素卡“闪电”时，双手出现蓝白雷光，雷光在两手间汇聚成右手的一束闪电；退出选择立即清理。结算时右手蓄势，指定人物目标才以标枪动作掷出雷枪，雷枪沿固定起点至目标的直线飞行。对空仍蓄雷，随后消散，不生成飞行雷枪。新表现接入双人与多人结算，未改旧版元气消耗、目标合法性、伤害或音效。源码见 `Unity/Assets/Game/Battle/LightningSkillVfx.cs`、`CombatantPresentation.cs`、`BattlePresentationPlayer.cs`。
