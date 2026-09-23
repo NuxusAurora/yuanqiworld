@@ -1,6 +1,6 @@
 # Blender 自动化
 
-本机混元 3D 白模初稿的实际安装位置、启动方法与 Blender 接入流程见 [HUNYUAN3D_LOCAL.md](HUNYUAN3D_LOCAL.md)。
+本机混元 3D 白模和带纹理模型初稿的实际安装位置、启动方法与 Blender 接入流程见 [HUNYUAN3D_LOCAL.md](HUNYUAN3D_LOCAL.md)。
 
 ## 静态物件阶段快照与四视角检查
 
