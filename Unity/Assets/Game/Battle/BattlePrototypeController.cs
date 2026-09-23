@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using YuanQi.Battle.Core;
 using YuanQi.Battle.Resolution;
@@ -23,6 +24,7 @@ namespace YuanQi3D.Battle
         private BattlePresentationPlayer presentation;
         private int selectedTarget;
         private bool returning;
+        private bool revealingActions;
         private string status;
         private BattleOrbitView orbit;
         private HolographicBattleMenu menu;
@@ -35,6 +37,7 @@ namespace YuanQi3D.Battle
         public int SelectedTarget => selectedTarget;
         public SliceBattle CurrentBattle => battle;
         public bool IsPresenting => presentation != null && presentation.IsPlaying;
+        public bool IsRevealingActions => revealingActions;
 
         public void Configure(CombatantPresentation player, CombatantPresentation enemy,
             BattleAudioLibrary audio, Material projectile)
@@ -47,9 +50,11 @@ namespace YuanQi3D.Battle
 
         private void Start()
         {
-            if (WorldBattleSession.Shared.ActiveEventId == null)
+            if (!DuelModeSession.Active && WorldBattleSession.Shared.ActiveEventId == null)
                 WorldBattleSession.Shared.Begin("prototype-direct", "WorldPrototype", Vector3.zero);
-            battle = new SliceBattle();
+            battle = DuelModeSession.Active
+                ? new SliceBattle(2, true, DuelModeSession.Seed)
+                : new SliceBattle();
             presentation = gameObject.AddComponent<BattlePresentationPlayer>();
             presentation.Initialize(playerActor, enemyActor, audioLibrary, projectileMaterial);
             orbit = gameObject.AddComponent<BattleOrbitView>();
@@ -63,7 +68,7 @@ namespace YuanQi3D.Battle
             orbit.EmptyTarget += () => SelectTarget(0);
             orbit.SelfTarget += () => SelectTarget(1);
             orbit.Click += ClickScene;
-            orbit.ChangeCount += CycleParticipants;
+            if (!DuelModeSession.Active) orbit.ChangeCount += CycleParticipants;
             orbit.NewMoon += BeginNewMoonChoice;
             orbit.Exit += ReturnToWorld;
             orbit.PointerUpdated += UpdatePointer;
@@ -143,7 +148,7 @@ namespace YuanQi3D.Battle
         }
         public void ConfirmSelection()
         {
-            if (returning || IsPresenting) return;
+            if (returning || IsPresenting || revealingActions) return;
             if (battle.Phase == SlicePhase.BattleEnd) { ReturnToWorld(); return; }
             if (battle.Phase == SlicePhase.ShowingResult) { AdvanceResult(); return; }
             var card = menu.Selection;
@@ -178,6 +183,7 @@ namespace YuanQi3D.Battle
         }
         public void CycleParticipants()
         {
+            if (DuelModeSession.Active) return;
             if (!CanSelect || battle.Round != 1 || battle.Classic.State.Actions.Count > 0 || activeSeat != 1) return;
             orbit.SetParticipantCount(orbit.ParticipantCount == 6 ? 2 : orbit.ParticipantCount + 1);
             battle.SetParticipantCount(orbit.ParticipantCount);
@@ -213,6 +219,7 @@ namespace YuanQi3D.Battle
         }
 
         private bool CanSelect => !returning && !IsPresenting && battle != null &&
+            !revealingActions &&
             (battle.Phase == SlicePhase.PlayerInput || battle.Phase == SlicePhase.WaitingForActions || battle.Phase == SlicePhase.SecondaryChoice) &&
             battle.CurrentInputPlayerId == activeSeat;
 
@@ -256,10 +263,39 @@ namespace YuanQi3D.Battle
             }
             if (battle.Phase == SlicePhase.SecondaryChoice)
             {
+                if (battle.MysteryRevealPending)
+                {
+                    StartCoroutine(RevealActionsThenChoose());
+                    return;
+                }
                 menu.OpenCategory(BattleCardCategory.Element);
                 Refresh($"玩家{activeSeat}：神秘变化，选择基础或高级元素。");
             }
             else Refresh("等待电脑行动结算。");
+        }
+
+        private IEnumerator RevealActionsThenChoose()
+        {
+            revealingActions = true;
+            menu.Hide();
+            menu.InputEnabled = false;
+            Refresh("所有玩家主招式已公开 · 即将进入神秘变化阶段");
+            yield return new WaitForSecondsRealtime(1.2f);
+            if (returning || battle == null || battle.Phase != SlicePhase.SecondaryChoice)
+            {
+                revealingActions = false;
+                yield break;
+            }
+            battle.OpenMysteryChoiceStage();
+            revealingActions = false;
+            if (battle.Phase == SlicePhase.ShowingResult)
+            {
+                AfterAction();
+                yield break;
+            }
+            menu.InputEnabled = CanSelect;
+            menu.OpenCategory(BattleCardCategory.Element);
+            Refresh($"玩家{activeSeat}：神秘变化，选择基础或高级元素。");
         }
 
         private IEnumerator AutoAdvanceResult(int resultRound)
@@ -312,10 +348,22 @@ namespace YuanQi3D.Battle
             newMoonChoice = false;
             orbit.SetTargetLocked(false);
             playerActor.SetGunAimPoint(null);
+            if (battle.Phase == SlicePhase.SecondaryChoice)
+            {
+                AfterAction();
+                return;
+            }
             if (menu != null && battle.Phase == SlicePhase.PlayerInput)
             {
                 menu.InputEnabled = true;
                 menu.ShowCategories();
+            }
+            if (DuelModeSession.Active && battle.Phase == SlicePhase.BattleEnd)
+            {
+                string outcome = battle.WinnerId == 1 ? "胜利" :
+                    battle.WinnerId == 2 ? "战败" : "平局";
+                Refresh($"{outcome} · 按 R 再战，点击画面返回房间");
+                return;
             }
             Refresh(battle.Phase == SlicePhase.BattleEnd
                 ? (battle.WinnerId == 1 ? "胜利 · 点击画面返回世界" : "战败 · 点击画面返回世界")
@@ -327,6 +375,16 @@ namespace YuanQi3D.Battle
         public void ReturnToWorld()
         {
             if (returning) return;
+            if (DuelModeSession.Active)
+            {
+                if (!Application.CanStreamedLevelBeLoaded("MainRoom")) return;
+                returning = true;
+                if (orbit != null) orbit.enabled = false;
+                presentation?.Cancel();
+                DuelModeSession.End();
+                SceneManager.LoadSceneAsync("MainRoom");
+                return;
+            }
             var session = WorldBattleSession.Shared;
             string scene = session.ReturnSceneName ?? "WorldPrototype";
             if (!Application.CanStreamedLevelBeLoaded(scene))
@@ -390,6 +448,23 @@ namespace YuanQi3D.Battle
         {
             hud?.Dispose();
             if (menu != null) Destroy(menu.gameObject);
+        }
+
+        private void Update()
+        {
+            if (DuelModeSession.Active && !returning && battle != null &&
+                battle.Phase == SlicePhase.BattleEnd && Keyboard.current?.rKey.wasPressedThisFrame == true)
+                Rematch();
+        }
+
+        public void Rematch()
+        {
+            if (!DuelModeSession.Active || returning || battle == null ||
+                battle.Phase != SlicePhase.BattleEnd) return;
+            returning = true;
+            presentation?.Cancel();
+            DuelModeSession.BeginNew();
+            SceneManager.LoadSceneAsync("BattlePrototype");
         }
     }
 }

@@ -139,5 +139,25 @@ namespace YuanQi.Battle.Core
 
         internal void RemoveExpiredStatuses() =>
             statusEffects.RemoveAll(status => status.RemainingRounds <= 0);
+
+        internal BattlePlayer CloneForSimulation()
+        {
+            var setup = new BattleParticipantSetup(DisplayName, TeamId, 1f, 0,
+                BaseDefense, AllowsAllSkills ? null : AllowedSkills, EnergySkillGainMultiplier);
+            var copy = new BattlePlayer(PlayerId, setup)
+            {
+                Health = Health,
+                Energy = Energy,
+                PersonalRound = PersonalRound,
+                NewMoonSlots = NewMoonSlots,
+                pendingNewMoonSlots = pendingNewMoonSlots
+            };
+            foreach (StatusEffect status in statusEffects)
+                copy.statusEffects.Add(new StatusEffect(status.Type, status.RemainingRounds,
+                    status.SourcePlayerId, status.AppliedRound));
+            foreach (var pair in skillStates)
+                copy.skillStates.Add(pair.Key, pair.Value.CloneForSimulation());
+            return copy;
+        }
     }
 }

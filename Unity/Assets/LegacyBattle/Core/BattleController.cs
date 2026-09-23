@@ -104,6 +104,16 @@ namespace YuanQi.Battle.Core
             return State;
         }
 
+        public BattleController CloneForSimulation()
+        {
+            EnsureBattleStarted();
+            return new BattleController(skills, rules, startingHealth, startingEnergy)
+            {
+                State = State.CloneForSimulation(),
+                currentBattleSetup = currentBattleSetup
+            };
+        }
+
         public SkillAvailability GetSkillAvailability(int playerId, SkillId skillId)
         {
             EnsureBattleStarted();

@@ -161,6 +161,17 @@ namespace YuanQi.Battle.Core
 
         internal void SetPhase(BattlePhase phase) => Phase = phase;
 
+        internal BattleState CloneForSimulation()
+        {
+            if (actions.Count != 0 || Phase != BattlePhase.PlayerInput)
+                throw new InvalidOperationException("Simulation must start before current-round actions are locked.");
+            return new BattleState(players.Select(player => player.CloneForSimulation()).ToList())
+            {
+                CurrentRound = CurrentRound,
+                Phase = Phase
+            };
+        }
+
         internal void AdvanceRound()
         {
             CurrentRound++;

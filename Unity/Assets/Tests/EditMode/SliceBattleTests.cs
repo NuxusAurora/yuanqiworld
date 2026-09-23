@@ -179,6 +179,48 @@ namespace YuanQi3D.Tests
                 candidate.Target.TargetType == TargetType.Empty), Is.False);
         }
 
+        [Test]
+        public void MysteryRevealsAllPrimarySkillsBeforeTheSeparateChoiceStage()
+        {
+            var battle = new SliceBattle();
+            for (int round = 1; round < 10; round++)
+            {
+                battle.Confirm(1, "Energy", 0);
+                battle.Confirm(2, "Energy", 0);
+                battle.Advance();
+            }
+            battle.Confirm(1, "Mystery", 2);
+            battle.Confirm(2, "Energy", 0);
+            Assert.That(battle.Phase, Is.EqualTo(SlicePhase.SecondaryChoice));
+            Assert.That(battle.MysteryRevealPending, Is.True);
+            Assert.That(battle.RevealedPrimarySkills[1], Is.EqualTo(SkillId.Mystery));
+            Assert.That(battle.RevealedPrimarySkills[2], Is.EqualTo(SkillId.Energy));
+            Assert.Throws<InvalidOperationException>(() => battle.ConfirmMysteryChoice(1, "Light"));
+            battle.OpenMysteryChoiceStage();
+            Assert.That(battle.MysteryRevealPending, Is.False);
+            battle.ConfirmMysteryChoice(1, "Light");
+            Assert.That(battle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
+        }
+
+        [Test]
+        public void ComputerMysteryWaitsForRevealBeforeAutomaticTransformation()
+        {
+            var battle = new SliceBattle();
+            for (int round = 1; round < 10; round++)
+            {
+                battle.Confirm(1, "Energy", 0);
+                battle.Confirm(2, "Energy", 0);
+                battle.Advance();
+            }
+            battle.Confirm(1, "Energy", 0);
+            battle.Confirm(2, "Mystery", 1);
+            Assert.That(battle.Phase, Is.EqualTo(SlicePhase.SecondaryChoice));
+            Assert.That(battle.MysteryRevealPending, Is.True);
+            Assert.That(battle.RevealedPrimarySkills[2], Is.EqualTo(SkillId.Mystery));
+            battle.OpenMysteryChoiceStage();
+            Assert.That(battle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
+        }
+
         private static SliceBattle ChargedBattle()
         {
             var battle = new SliceBattle();

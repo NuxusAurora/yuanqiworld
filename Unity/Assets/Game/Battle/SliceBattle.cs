@@ -43,21 +43,31 @@ namespace YuanQi3D.Battle
     {
         private readonly BattleController classic;
         private readonly SkillDatabase skillDatabase;
+        private readonly bool duelMode;
+        private readonly int duelSeed;
+        private DuelAiPolicy duelPolicy;
+        private DuelAiAction duelAction;
         private AiPracticeSession practice;
+        private readonly Dictionary<int, SkillId> revealedPrimarySkills = new Dictionary<int, SkillId>();
         private IReadOnlyList<SliceResolution> lastResults = Array.Empty<SliceResolution>();
 
-        public SliceBattle(int participants = 2)
+        public SliceBattle(int participants = 2, bool duelMode = false, int duelSeed = 1911)
         {
             var skills = Resources.Load<SkillDatabase>("Classic/SkillDatabase");
             var rules = Resources.Load<PropertyRuleDatabase>("Classic/ClassicPropertyRules");
             if (skills == null || rules == null || skills.All.Count != 43 || rules.ToRuleSet().Rules.Count != 34)
                 throw new InvalidOperationException("Classic battle rules or skill resources are incomplete.");
             skillDatabase = skills;
+            this.duelMode = duelMode;
+            this.duelSeed = duelSeed;
             classic = new BattleController(skills, rules.ToRuleSet());
             SetParticipantCount(participants);
         }
 
         public BattleController Classic => classic;
+        public bool IsDuelMode => duelMode;
+        public bool MysteryRevealPending { get; private set; }
+        public IReadOnlyDictionary<int, SkillId> RevealedPrimarySkills => revealedPrimarySkills;
         public int Round => classic.State.CurrentRound;
         public int ParticipantCount => classic.State.Players.Count;
         public int CurrentInputPlayerId => classic.CurrentInputPlayerId ?? 0;
@@ -77,15 +87,33 @@ namespace YuanQi3D.Battle
         public void SetParticipantCount(int count)
         {
             if (count < 2 || count > 6) throw new ArgumentOutOfRangeException(nameof(count));
+            if (duelMode && count != 2) throw new ArgumentOutOfRangeException(nameof(count));
             classic.BeginBattle(count);
-            practice = new AiPracticeSession(skillDatabase, Enumerable.Range(1, count).ToArray(),
-                AiDifficulty.Normal, 1911);
-            practice.PrepareRound(classic);
+            if (duelMode)
+            {
+                duelPolicy = new DuelAiPolicy(skillDatabase);
+                PrepareDuelAction();
+            }
+            else
+            {
+                practice = new AiPracticeSession(skillDatabase, Enumerable.Range(1, count).ToArray(),
+                    AiDifficulty.Normal, 1911);
+                practice.PrepareRound(classic);
+            }
+            revealedPrimarySkills.Clear();
+            MysteryRevealPending = false;
             lastResults = Array.Empty<SliceResolution>();
         }
 
         public void SubmitComputerActions()
         {
+            if (duelMode)
+            {
+                if (duelAction != null && !HasLockedAction(2) && Health(2) > 0 && !IsFrozen(2))
+                    duelAction.Submit(classic, 2);
+                CaptureResults();
+                return;
+            }
             if (ParticipantCount == 2)
             {
                 if (!HasLockedAction(2) && Health(2) > 0 && !IsFrozen(2))
@@ -94,7 +122,21 @@ namespace YuanQi3D.Battle
                 return;
             }
             while (practice.SubmitNext(classic)) { }
-            practice.SubmitPendingMysteryChoices(classic);
+            CaptureResults();
+        }
+
+        public void OpenMysteryChoiceStage()
+        {
+            if (!MysteryRevealPending || classic.State.Phase != BattlePhase.SecondaryChoice)
+                throw new InvalidOperationException("必须先公开所有主招式，才能进入神秘变化阶段。");
+            MysteryRevealPending = false;
+            if (duelMode)
+            {
+                if (duelAction?.MysteryChoice.HasValue == true &&
+                    classic.State.Actions.TryGetValue(2, out BattleAction action) && action.NeedsMysteryChoice)
+                    classic.ConfirmMysteryChoice(2, duelAction.MysteryChoice.Value);
+            }
+            else practice?.SubmitPendingMysteryChoices(classic);
             CaptureResults();
         }
 
@@ -137,9 +179,10 @@ namespace YuanQi3D.Battle
 
         public void ConfirmMysteryChoice(int playerId, string skillName)
         {
+            if (MysteryRevealPending)
+                throw new InvalidOperationException("请等待所有玩家主招式揭示完毕。");
             if (!Enum.TryParse(skillName, out SkillId skillId)) throw new InvalidOperationException("未知变化招式");
             classic.ConfirmMysteryChoice(playerId, skillId);
-            practice.SubmitPendingMysteryChoices(classic);
             CaptureResults();
         }
 
@@ -154,16 +197,32 @@ namespace YuanQi3D.Battle
         public void Advance()
         {
             classic.AdvanceRound();
+            revealedPrimarySkills.Clear();
+            MysteryRevealPending = false;
             lastResults = Array.Empty<SliceResolution>();
             if (Phase == SlicePhase.PlayerInput)
             {
-                practice.PrepareRound(classic);
+                if (duelMode) PrepareDuelAction();
+                else practice.PrepareRound(classic);
                 if (IsFrozen(1)) SubmitComputerActions();
             }
         }
 
+        private void PrepareDuelAction()
+        {
+            duelAction = IsFrozen(2) || Health(2) <= 0
+                ? null
+                : duelPolicy.Choose(classic, 2, 1, duelSeed);
+        }
+
         private void CaptureResults()
         {
+            if (classic.State.Phase == BattlePhase.SecondaryChoice && revealedPrimarySkills.Count == 0)
+            {
+                foreach (BattleAction action in classic.State.Actions.Values)
+                    revealedPrimarySkills.Add(action.CasterId, action.SkillId);
+                MysteryRevealPending = true;
+            }
             if (classic.State.Phase != BattlePhase.ShowingResult) return;
             lastResults = classic.LastResults.Select(result => new SliceResolution(
                 result.CasterId,

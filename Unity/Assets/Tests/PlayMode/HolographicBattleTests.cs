@@ -9,6 +9,7 @@ using YuanQi3D.Battle;
 using YuanQi3D.UI;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
+using YuanQi.Battle.Skills;
 using System.Reflection;
 
 namespace YuanQi3D.Tests
@@ -244,6 +245,10 @@ namespace YuanQi3D.Tests
             controller.SelectTarget(2);
             controller.ConfirmSelection();
             Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.SecondaryChoice));
+            Assert.That(controller.IsRevealingActions, Is.True);
+            Assert.That(controller.CurrentBattle.RevealedPrimarySkills[1], Is.EqualTo(SkillId.Mystery));
+            Assert.That(controller.CurrentBattle.RevealedPrimarySkills[2], Is.EqualTo(SkillId.Energy));
+            yield return new WaitUntil(() => !controller.IsRevealingActions);
             Assert.That(controller.Menu.Category, Is.EqualTo(BattleCardCategory.Element));
             controller.Menu.ChooseSlot(1); // Light
             controller.ConfirmSelection();

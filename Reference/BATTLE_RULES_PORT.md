@@ -19,6 +19,10 @@
 
 ## 验证范围
 
+### 人机试算所需的受控差异（2026-09-22）
+
+正式人机模式增加了 `BattleController`、`BattleState`、`BattlePlayer`、`SkillRuntimeState` 的显式试算克隆方法。克隆仅允许在本局无人锁定行动的 `PlayerInput` 阶段创建，复制回合、血量、元气、招式库存与刷新标记、状态和新月槽；规则、资源与结算器仍沿用移植版本。新 `DuelAiPolicy` 文件是独立策略层，不覆盖旧 AI。快照检查现把上述四个文件及原有 `AiDecisionEngine` 修正列为五处预期差异，数据资产仍逐一对照旧项目。
+
 - 从旧项目复制并改写资产路径的六份规则测试位于 `Unity/Assets/Tests/EditMode/LegacyRules/`，覆盖经典结算、完整招式目录、性质克制、周期库存、团队保护及多人规则。
 - 新项目测试覆盖全息卡选择、Duang 实结算、3 人电脑行动、多枪分配、神秘二次选择、新月槽，以及适配层的光明/黑暗、枪械分配与神秘目标边界。
-- `check_legacy_battle_snapshot.py` 对比 52 个运行时文件和 45 个数据资产，并检查新工程 `.meta` GUID 唯一性；唯一允许的运行时差异是上述 AI 候选修复。
+- `check_legacy_battle_snapshot.py` 对比 52 个运行时文件和 45 个数据资产，并检查新工程 `.meta` GUID 唯一性；允许的运行时差异是 AI 候选修复及上述四个受控试算克隆入口。

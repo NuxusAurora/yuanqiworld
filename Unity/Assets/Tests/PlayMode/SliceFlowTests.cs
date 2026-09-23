@@ -3,6 +3,7 @@ using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
+using YuanQi.Battle.Skills;
 using YuanQi3D.Battle;
 using YuanQi3D.World;
 
@@ -59,7 +60,7 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator EnteringGameShowsTheStaticThreeDoorRoom()
+        public IEnumerator EnteringGameShowsTheThreeDoorRoomWithOnlyAiDoorInteractive()
         {
             yield return SceneManager.LoadSceneAsync("Bootstrap");
             yield return null;
@@ -74,14 +75,63 @@ namespace YuanQi3D.Tests
                 var door = GameObject.Find($"MainRoomDoor_{mode}");
                 Assert.That(door, Is.Not.Null, mode);
                 Assert.That(door.transform.Find("Mode sign"), Is.Not.Null, mode);
-                Assert.That(door.GetComponentsInChildren<Collider>(true), Is.Empty, mode);
+                Assert.That(door.GetComponentsInChildren<Collider>(true).Length,
+                    Is.EqualTo(mode == "AI" ? 1 : 0), mode);
             }
+            Assert.That(Object.FindFirstObjectByType<YuanQi3D.Bootstrap.MainRoomModeController>(), Is.Not.Null);
             Assert.That(Object.FindFirstObjectByType<WorldEventTrigger>(), Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator AiDoorStartsDuelAndComputerLocksItsOwnAction()
+        {
+            yield return SceneManager.LoadSceneAsync("MainRoom");
+            yield return null;
+            Object.FindFirstObjectByType<YuanQi3D.Bootstrap.MainRoomModeController>().EnterDuel();
+            yield return WaitForScene("BattlePrototype");
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            Assert.That(DuelModeSession.Active, Is.True);
+            Assert.That(controller.CurrentBattle.ParticipantCount, Is.EqualTo(2));
+            Assert.That(controller.CurrentBattle.Classic.State.Actions.Count, Is.Zero);
+            Assert.That(controller.ConfirmPlayerAction(SliceSkill.Energy, 0), Is.True);
+            Assert.That(controller.CurrentBattle.Classic.State.Actions.ContainsKey(2), Is.True);
+            controller.ReturnToWorld();
+            yield return WaitForScene("MainRoom");
+            Assert.That(DuelModeSession.Active, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator DuelMysteryRevealsBothPrimaryActionsBeforeElementChoice()
+        {
+            DuelModeSession.BeginNew();
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var controller = Object.FindFirstObjectByType<BattlePrototypeController>();
+            for (int round = 1; round < 10; round++)
+            {
+                controller.CurrentBattle.Confirm(1, "Energy", 0);
+                controller.CurrentBattle.Confirm(2, "Energy", 0);
+                controller.CurrentBattle.Advance();
+            }
+            Assert.That(controller.ConfirmAction("Mystery", 2), Is.True);
+            Assert.That(controller.IsRevealingActions, Is.True);
+            Assert.That(controller.CurrentBattle.RevealedPrimarySkills[1], Is.EqualTo(SkillId.Mystery));
+            Assert.That(controller.CurrentBattle.RevealedPrimarySkills.ContainsKey(2), Is.True);
+            yield return null;
+            string roster = GameObject.Find("Battle roster").GetComponentInChildren<UnityEngine.UI.Text>().text;
+            Assert.That(roster, Does.Contain(controller.CurrentBattle.GetSkill(
+                controller.CurrentBattle.RevealedPrimarySkills[2].ToString()).DisplayName));
+            yield return new WaitUntil(() => !controller.IsRevealingActions);
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.SecondaryChoice));
+            controller.Menu.ChooseSlot(1);
+            controller.ConfirmSelection();
+            Assert.That(controller.CurrentBattle.Phase, Is.EqualTo(SlicePhase.ShowingResult));
         }
 
         [UnityTearDown]
         public IEnumerator CleanActiveSessionAfterEachTest()
         {
+            DuelModeSession.End();
             yield return SceneManager.LoadSceneAsync("Bootstrap");
             WorldBattleSession.StartNewGame();
         }

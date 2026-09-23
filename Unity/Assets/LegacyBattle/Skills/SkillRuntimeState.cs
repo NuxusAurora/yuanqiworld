@@ -72,5 +72,13 @@ namespace YuanQi.Battle.Skills
         {
             Charges = Math.Max(0, Math.Min(maximum, Charges + amount));
         }
+
+        internal SkillRuntimeState CloneForSimulation() => new SkillRuntimeState(SkillId)
+        {
+            Charges = Charges,
+            NextRefreshRound = NextRefreshRound,
+            TimesUsed = TimesUsed,
+            lastRefreshRound = lastRefreshRound
+        };
     }
 }

@@ -1,6 +1,7 @@
 using System;
 using UnityEngine;
 using UnityEngine.UI;
+using YuanQi.Battle.Skills;
 using YuanQi3D.Battle;
 
 namespace YuanQi3D.UI
@@ -36,7 +37,7 @@ namespace YuanQi3D.UI
             reticle.anchorMin = reticle.anchorMax = view.ActiveReticle;
             target.rectTransform.anchorMin = target.rectTransform.anchorMax = view.ActiveReticle;
             stats.text = $"第 {battle.Round} 局    玩家1 · 生命 {battle.Health(1)} · 元气 {battle.Energy(1)}      " +
-                $"单人对 {view.ParticipantCount - 1} 名电脑";
+                (battle.IsDuelMode ? "人机对战" : $"单人对 {view.ParticipantCount - 1} 名电脑");
             var lines = new System.Text.StringBuilder();
             for (int player = 1; player <= battle.ParticipantCount; player++)
             {
@@ -44,7 +45,13 @@ namespace YuanQi3D.UI
                     .Append("  生命 ").Append(battle.Health(player)).Append("  元气 ").Append(battle.Energy(player))
                     .Append(battle.IsFrozen(player) ? "  冰冻" : "");
                 if (battle.Classic.State.Actions.TryGetValue(player, out var action))
-                    lines.Append(" · ").Append(battle.GetSkill(action.SkillId.ToString()).DisplayName);
+                {
+                    SkillId shownSkill = action.SkillId;
+                    if (battle.Phase == SlicePhase.SecondaryChoice &&
+                        battle.RevealedPrimarySkills.TryGetValue(player, out SkillId primarySkill))
+                        shownSkill = primarySkill;
+                    lines.Append(" · ").Append(battle.GetSkill(shownSkill.ToString()).DisplayName);
+                }
                 lines.AppendLine();
             }
             roster.text = lines.ToString();
@@ -55,8 +62,16 @@ namespace YuanQi3D.UI
             else if (battle.Phase == SlicePhase.ShowingResult)
                 hint.text = "结算完成后自动进入下一局     Esc 释放鼠标";
             else if (battle.Phase == SlicePhase.BattleEnd)
-                hint.text = "点击画面返回世界     Esc 释放鼠标";
-            else hint.text = "鼠标转头 · 左键锁定人物 · 对准已锁定人物右键确认   1–9 选卡 / Shift+1–9 选第10–18张   Q 返回/取消锁定   Tab 收展\n0 对空 / F 自己   多枪逐发点目标   G 新月槽   F6 电脑人数(首局)   滚轮缩放   Esc 释放   F10 返回世界";
+                hint.text = battle.IsDuelMode
+                    ? "按 R 再战 · 点击画面返回房间     Esc 释放鼠标"
+                    : "点击画面返回世界     Esc 释放鼠标";
+            else if (battle.MysteryRevealPending)
+                hint.text = "双方主招式已公开 · 揭示完成后进入神秘变化阶段";
+            else if (battle.Phase == SlicePhase.SecondaryChoice)
+                hint.text = "神秘变化阶段 · 选择基础或高级元素后确认";
+            else hint.text = "鼠标转头 · 左键锁定人物 · 对准已锁定人物右键确认   1–9 选卡 / Shift+1–9 选第10–18张   Q 返回/取消锁定   Tab 收展\n0 对空 / F 自己   多枪逐发点目标   G 新月槽   " +
+                (battle.IsDuelMode ? "" : "F6 电脑人数(首局)   ") +
+                "滚轮缩放   Esc 释放   F10 返回" + (battle.IsDuelMode ? "房间" : "世界");
         }
         public void Dispose() { if (canvas != null) UnityEngine.Object.Destroy(canvas.gameObject); }
     }

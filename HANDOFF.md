@@ -1,5 +1,11 @@
 # 当前交接（2026-09-22）
 
+## 最新：正式人机对战与神秘独立变化阶段
+
+`MainRoom` 的人机门现在进入固定 1 对 1 正式对战，只提供一套新 AI 策略，没有难度选项。`DuelAiPolicy` 在玩家锁牌前克隆公开局面，枚举双方合法行动，用经典结算构成收益矩阵并从混合策略取样；每场新种子，无跨局学习。教学双人电脑与多人练习仍走原有分支。结算后可再战或返回三门房间。神秘现在按“选择神秘 → 公开所有玩家主招式 → 独立选择变化元素 → 结算”推进；AI 的预定变化只在揭示后提交。
+
+验证分开执行：EditMode `153/153`、PlayMode `67/67`；旧规则快照检查通过；Windows Player 构建成功，回执在 `Generated/Validation/20260923T024200373577Z/`。Player 人机入口、AI 锁牌与返回房间验收通过；神秘流程 Player 验收记录在 `Generated/Acceptance/duel-mystery-20260922/`，揭示画面已查看，日志有 `YHRS_DUEL_MYSTERY_PASS`。这些验证确认逻辑与流程，尚不代表真人对战强度和手感已调好。详见 `Design/AI_MODE.md`、`Design/AI_STRATEGY.md` 和 `WorkLogs/2026-09-22-17-duel-ai-mystery-stage.md`。
+
 ## 最新：YHRS 计划已重置为简化方案（尚未实施）
 
 用户质疑完整 YHRS 改进的必要性后，`Design/YHRS_IMPROVEMENT_PLAN.md` 已改为简化方案，取代此前扩建规则体系的计划。新方案先核对不可丢失的约束及调用方，再以 `AGENTS.md` 和现有设计/参考文档作为日常入口，退出强制 Effective Rules 解析与快照流程，最后用一次真实任务复核。RuleResolver 和历史规则文件暂保留，不新增解析器功能。此轮仅重置计划；现行 YHRS 约定仍生效，旧项目只读及已确认玩法约束未变。下一步若实施，先做约束和调用方清单。工作记录：`WorkLogs/2026-09-22-16-yhrs-plan-reset.md`。

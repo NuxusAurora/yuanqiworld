@@ -6,7 +6,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 RUNTIME_PARTS = ("Core", "Skills", "Rules", "Resolution", "Status", "Logging", "AI")
-INTENTIONAL_CHANGE = Path("AI/AiDecisionEngine.cs")
+INTENTIONAL_CHANGES = {
+    Path("AI/AiDecisionEngine.cs"),
+    Path("Core/BattleController.cs"),
+    Path("Core/BattlePlayer.cs"),
+    Path("Core/BattleState.cs"),
+    Path("Skills/SkillRuntimeState.cs"),
+}
 
 
 def digest(path):
@@ -30,8 +36,7 @@ def main():
             compared += 1
             if not target.is_file() or digest(source) != digest(target):
                 differences.append(relative)
-    expected = {INTENTIONAL_CHANGE}
-    if set(differences) != expected:
+    if set(differences) != INTENTIONAL_CHANGES:
         raise SystemExit(f"Unexpected runtime differences: {differences}")
 
     assets = [old / "Data/SkillDatabase.asset", old / "Data/ClassicPropertyRules.asset"]
@@ -53,7 +58,7 @@ def main():
             raise SystemExit(f"Duplicate GUID: {guids[guid]} and {meta}")
         guids[guid] = meta
 
-    print(f"SNAPSHOT_PASS runtime={compared} intentional_changes=1 data_assets={len(assets)} unique_guids={len(guids)}")
+    print(f"SNAPSHOT_PASS runtime={compared} intentional_changes={len(INTENTIONAL_CHANGES)} data_assets={len(assets)} unique_guids={len(guids)}")
 
 
 if __name__ == "__main__":

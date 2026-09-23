@@ -62,6 +62,63 @@ namespace YuanQi3D.Diagnostics
         private IEnumerator Run()
         {
             yield return new WaitForSecondsRealtime(.7f);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-duelMysteryReview") >= 0)
+            {
+                DuelModeSession.BeginNew();
+                yield return SceneManager.LoadSceneAsync("BattlePrototype");
+                yield return null;
+                var mystery = FindFirstObjectByType<BattlePrototypeController>();
+                for (int round = 1; round < 10; round++)
+                {
+                    mystery.CurrentBattle.Confirm(1, "Energy", 0);
+                    mystery.CurrentBattle.Confirm(2, "Energy", 0);
+                    mystery.CurrentBattle.Advance();
+                }
+                if (!mystery.ConfirmAction("Mystery", 2) || !mystery.IsRevealingActions)
+                    throw new InvalidOperationException("Mystery did not reveal both primary actions.");
+                yield return Capture("duel-mystery-reveal");
+                yield return new WaitUntil(() => !mystery.IsRevealingActions);
+                if (mystery.CurrentBattle.Phase != SlicePhase.SecondaryChoice)
+                    throw new InvalidOperationException("Mystery did not enter its separate element choice stage.");
+                mystery.Menu.ChooseSlot(1);
+                mystery.ConfirmSelection();
+                if (mystery.CurrentBattle.Phase != SlicePhase.ShowingResult)
+                    throw new InvalidOperationException("Mystery element choice did not resolve the round.");
+                File.WriteAllText(Path.Combine(directory, "result.txt"),
+                    "DUEL_MYSTERY_PASS: revealed primary actions, chose element in separate stage, resolved.");
+                Debug.Log("YHRS_DUEL_MYSTERY_PASS");
+                Application.Quit(0);
+                yield break;
+            }
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-duelReview") >= 0)
+            {
+                if (SceneManager.GetActiveScene().name != "Bootstrap")
+                    throw new InvalidOperationException("Duel review must start from Bootstrap.");
+                FindFirstObjectByType<BootstrapController>().EnterGame();
+                yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "MainRoom");
+                yield return null;
+                FindFirstObjectByType<MainRoomModeController>().EnterDuel();
+                yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "BattlePrototype");
+                yield return null;
+                var duel = FindFirstObjectByType<BattlePrototypeController>();
+                if (!DuelModeSession.Active || duel.CurrentBattle.ParticipantCount != 2 ||
+                    duel.CurrentBattle.Classic.State.Actions.Count != 0)
+                    throw new InvalidOperationException("Duel did not start from an unlocked one-on-one state.");
+                yield return Capture("duel-start");
+                if (!duel.ConfirmPlayerAction(SliceSkill.Energy, 0) ||
+                    !duel.CurrentBattle.Classic.State.Actions.ContainsKey(2))
+                    throw new InvalidOperationException("Duel AI did not submit its preselected action.");
+                yield return new WaitUntil(() => !duel.IsPresenting);
+                duel.ReturnToWorld();
+                yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "MainRoom");
+                if (DuelModeSession.Active)
+                    throw new InvalidOperationException("Duel session remained active after returning to the room.");
+                File.WriteAllText(Path.Combine(directory, "result.txt"),
+                    "DUEL_PLAYER_PASS: entered from main room, AI submitted action, returned to main room.");
+                Debug.Log("YHRS_DUEL_PLAYER_PASS");
+                Application.Quit(0);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-mainRoomReview") >= 0)
             {
                 if (SceneManager.GetActiveScene().name != "Bootstrap")
