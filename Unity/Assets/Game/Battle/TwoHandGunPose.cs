@@ -1,3 +1,4 @@
+using YuanQi3D.Common;
 using System.Linq;
 using UnityEngine;
 
@@ -20,9 +21,9 @@ namespace YuanQi3D.Battle
         {
             this.actor = actor;
             Transform Find(string name) => actor.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name);
-            spine = Find("Spine"); chest = Find("Chest");
-            rightArm = Find("Arm.R"); rightForearm = Find("Forearm.R"); rightHand = Find("Hand.R");
-            leftArm = Find("Arm.L"); leftForearm = Find("Forearm.L"); leftHand = Find("Hand.L");
+            spine = CharacterRig.For(actor).Get(RigPoint.Spine); chest = CharacterRig.For(actor).Get(RigPoint.Chest);
+            rightArm = CharacterRig.For(actor).Get(RigPoint.RightArm); rightForearm = CharacterRig.For(actor).Get(RigPoint.RightForearm); rightHand = CharacterRig.For(actor).Get(RigPoint.RightHand);
+            leftArm = CharacterRig.For(actor).Get(RigPoint.LeftArm); leftForearm = CharacterRig.For(actor).Get(RigPoint.LeftForearm); leftHand = CharacterRig.For(actor).Get(RigPoint.LeftHand);
             grip = weapon.GetComponentsInChildren<Transform>(true).First(t => t.name == "GripAnchor");
             muzzle = weapon.GetComponentsInChildren<Transform>(true).First(t => t.name == "MuzzleAnchor");
             barrelMouth = weapon.GetComponentsInChildren<Transform>(true).First(t => t.name == "BarrelMouth");
@@ -80,7 +81,7 @@ namespace YuanQi3D.Battle
                 ? (aimPoint.Value - muzzle.position).normalized
                 : actor.forward;
             Vector3 rightTarget = actor.position + actor.up * 1.46f + aimDirection * .38f;
-            GunCockPose.Solve(rightArm, rightForearm, rightHand, Vector3.Lerp(rightHand.position, rightTarget, weight),
+            TwoBonePose.Solve(rightArm, rightForearm, rightHand, Vector3.Lerp(rightHand.position, rightTarget, weight),
                 Vector3.ProjectOnPlane(rightArm.position - leftArm.position, actor.up).normalized - actor.up, rightHand.rotation);
             if (aimPoint.HasValue)
             {
@@ -102,7 +103,7 @@ namespace YuanQi3D.Battle
             Vector3 supportSide = Vector3.ProjectOnPlane(leftArm.position - rightArm.position, actor.up).normalized;
             Vector3 contact = grip.position + supportSide * .038f - actor.up * .018f;
             Vector3 target = contact - rotation * Vector3.Scale(leftPalm, leftHand.lossyScale);
-            GunCockPose.Solve(leftArm, leftForearm, leftHand, Vector3.Lerp(leftHand.position, target, weight),
+            TwoBonePose.Solve(leftArm, leftForearm, leftHand, Vector3.Lerp(leftHand.position, target, weight),
                 supportSide - actor.up * .7f + actor.forward * .15f, rotation);
             for (int i = 0; i < leftFingers.Length; i++)
                 if (rightFingers[i] != null)

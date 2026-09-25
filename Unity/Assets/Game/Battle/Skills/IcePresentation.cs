@@ -1,0 +1,50 @@
+using System.Collections;
+using UnityEngine;
+using YuanQi.Battle.Skills;
+using YuanQi.Battle.Resolution;
+namespace YuanQi3D.Battle
+{
+    internal sealed class IcePresentation : VfxSkillPresentation<IceSkillVfx>
+    {
+        public IcePresentation(CombatantPresentation owner) : base(owner) { }
+        protected override IceSkillVfx Create() => IceSkillVfx.Spawn(Owner.transform, Owner.EffectMaterial);
+
+        public override IEnumerator Play(SkillPlaybackContext context)
+        {
+            var result = context.Result;
+            bool isDefeated = context.TargetDefeated;
+            context.PlayAudio(result.SkillId, "release");
+
+            var origin = context.Actor(result.CasterId);
+            bool reflected = result.ResolutionType == ResolutionType.Reflected;
+            bool blocked = result.ResolutionType == ResolutionType.Blocked;
+            Vector3 target = result.TargetId == 0
+                ? origin.transform.TransformPoint(new Vector3(0f, 1.2f, 1.5f))
+                : context.Actor(result.TargetId).transform.TransformPoint(new Vector3(0f, 1.18f, 0f));
+            if (blocked && result.TargetId != 0)
+                target += (origin.transform.position - context.Actor(result.TargetId).transform.position).normalized * .7f;
+            Cast(IceSkillVfx.Duration, effect => effect.BeginCast(target, result.TargetId != 0, reflected, blocked));
+            yield return new WaitForSeconds(IceSkillVfx.ReleaseDelay + IceSkillVfx.FlightDuration);
+            if (result.TargetId != 0 && !reflected)
+            {
+                if (result.Outcome == SliceOutcome.Hit)
+                {
+                    context.PlayAudio(result.SkillId, "impact");
+                    context.Actor(result.TargetId).PlayHit(isDefeated);
+                }
+                if (context.Frozen(result.TargetId))
+                    context.Actor(result.TargetId).SetFrozenFrost(true);
+            }
+            if (reflected)
+            {
+                yield return new WaitForSeconds(IceSkillVfx.ReturnDuration);
+                if (context.Frozen(result.CasterId))
+                    origin.SetFrozenFrost(true);
+            }
+            yield return new WaitForSeconds(Mathf.Max(0f, IceSkillVfx.Duration -
+                IceSkillVfx.ReleaseDelay - IceSkillVfx.FlightDuration -
+                (reflected ? IceSkillVfx.ReturnDuration : 0f)));
+
+        }
+    }
+}

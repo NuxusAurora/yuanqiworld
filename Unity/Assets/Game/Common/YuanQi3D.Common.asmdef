@@ -1,0 +1,9 @@
+{
+  "name": "YuanQi3D.Common",
+  "rootNamespace": "YuanQi3D.Common",
+  "references": [
+    "Unity.ugui",
+    "Unity.InputSystem"
+  ],
+  "autoReferenced": true
+}

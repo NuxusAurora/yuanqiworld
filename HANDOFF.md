@@ -1,12 +1,12 @@
 # 当前交接（2026-09-25）
 
-## 最新：本地代码耦合审查完成，重构尚未实施
+## 最新：主要功能解耦已实施
 
-本次按用户要求检查功能解耦情况，报告见 `Design/COUPLING_REVIEW_2026-09-25.md`。盘点 Unity/Assets 下 122 个 C# 文件，重点审查战斗、表现、UI、世界与房间调用链，确认七类耦合：技能演出在三个核心类分派、UI 穿透 Classic 状态、镜头/移动借用世界控制器、元素动作依赖枪械求解及分散骨骼名称、房间依赖对象名称、SliceBattle 绑定资源与 AI、全局会话绑定场景路由。Game 的 34 个脚本同处一个程序集，存在 Battle/UI/World 双向源码依赖；LegacyBattle 独立程序集和结算阶段接口可保留。
+用户已授权执行解耦。Common、Sessions、Audio、Battle、UI、World 六个程序集建立单向依赖，原 Slice 留作组合层；全部 11 个程序集引用无环。公共镜头/移动/手臂求解与角色挂点独立，BattleRoster 管席位，六种元素表现通过独立处理器统一预览、取消、播放和姿态更新。HUD 使用只读快照；Classic 不再公开，资源目录/规则/AI 支持注入。房间场景保存显式绑定，门动画与移动独立；GameSession/BattleRequest/BattleNavigation 统一入口、返回、重赛与失败回滚。移动文件保留 Unity GUID，Legacy 规则与音效资源未改。
 
-本次仅新增报告与工作记录、更新交接，没有修改运行时代码或资源。已核对文件数量、报告中完整源码路径的 19 个行号锚点及 Git 差异格式；没有运行 Unity 测试、构建或 Player，不把历史验证当作当前工作树证明。角色 Animator Controller、EditorBuildSettings 和地形/港口桥等已有工作树改动不属于本次审查提交，继续保留。
+实现、验证及扩展约定见 Design/DECOUPLING_PLAN_2026-09-25.md；原始审查见 Design/COUPLING_REVIEW_2026-09-25.md。新增 12 项回归；Unity 队列 #103 完整测试 EditMode 166/166、PlayMode 109/109（Generated/Validation/20260925T100219445924Z/）。房间绑定迁移 #102 成功；恢复任务开始前 Animator 后 #105 构建成功，五条可见 Player 验收（door、respawn-02、ice、trap、world）在 Generated/Acceptance/decoupling-20260925-*/ 全部退出 0 并写 PASS，已查日志与代表画面。最后仅去掉 HUD 工厂一行尾随空格，#106 再构建成功（Generated/Validation/20260925T101140635298Z/）。
 
-下一步建议先从公共镜头计算/模式配置、通用手臂求解和角色挂点抽取开始，再迁移角色表与技能表现入口、建立 UI 快照，最后处理会话路由和程序集边界；具体影响与验收标准见报告。用户本次请求为检查，尚未实施这些重构。工作记录：`WorkLogs/2026-09-25-01-coupling-review.md`。
+保留的兼容包括静态入口门面、现有骨架名称回退、枪械手指定位，以及 UI 内部菜单分类；没有宣称所有代码零耦合。后续新增元素走处理器注册，UI 新信息走只读快照，场景切换走显式导航。真人手感与音色仍由真人评价。原有 Animator/Build Settings 改动保持，地形和港口桥等工作不纳入本次提交。工作记录：WorkLogs/2026-09-25-02-decoupling.md。
 
 ## 最新：寒冰双手推出冰晶与规则绑定霜层
 

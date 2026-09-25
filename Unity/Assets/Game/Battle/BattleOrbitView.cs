@@ -1,22 +1,23 @@
+using YuanQi3D.Common;
 using System;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.InputSystem;
-using YuanQi3D.World;
 
 namespace YuanQi3D.Battle
 {
     /// <summary>World-style third-person camera and presentation-only radial staging.</summary>
     public sealed class BattleOrbitView : MonoBehaviour
     {
-        private readonly List<Transform> actors = new List<Transform>();
-        private readonly List<GameObject> markers = new List<GameObject>();
+        private BattleRoster roster;
+        private IReadOnlyList<Transform> actors => roster.Actors;
         private InputActionMap inputs;
         private InputAction look, zoom;
         private Camera view;
-        private Transform player, template, lockedTarget;
+        private Transform player, lockedTarget;
         private CombatantPresentation lockedTargetPresentation;
         private bool lockedGunAim;
+        [SerializeField] private OrbitCameraSettings cameraSettings = new OrbitCameraSettings();
         private Vector2 angles;
         private float distance, arenaYaw;
         private bool gunAim, targetLocked;
@@ -25,9 +26,7 @@ namespace YuanQi3D.Battle
         public static float MagnifiedFieldOfView(float degrees, float magnification) =>
             2f * Mathf.Atan(Mathf.Tan(degrees * Mathf.Deg2Rad * .5f) / magnification) * Mathf.Rad2Deg;
         public void SetGunAim(bool active) => gunAim = active;
-        private Material lineMaterial;
         private HeadLookPose headLook;
-        private MaterialPropertyBlock ringColors;
         public event Action<int> Shortcut;
         public event Action Click, Back, ConfirmTarget, Toggle, EmptyTarget, SelfTarget, ChangeCount, NewMoon, PointerUpdated, Exit;
         public bool MouseControlActive { get; private set; } = true;
@@ -45,36 +44,27 @@ namespace YuanQi3D.Battle
         public Vector2 ActiveReticle => targetLocked ? LockedReticle : Reticle;
         public Ray AimRay => view.ViewportPointToRay(new Vector3(ActiveReticle.x, ActiveReticle.y, 0f));
 
-        public void HighlightTarget(int locked, int pointed)
-        {
-            for (int i = 0; i < markers.Count; i++)
-            {
-                var line = markers[i].GetComponent<LineRenderer>();
-                line.widthMultiplier = i + 1 == locked ? .08f : i + 1 == pointed ? .05f : .025f;
-                ringColors.SetColor("_BaseColor", i + 1 == locked ? new Color(1f, .72f, .24f) : new Color(.15f, .70f, .77f));
-                line.SetPropertyBlock(ringColors);
-            }
-        }
+        public void HighlightTarget(int locked, int pointed) => roster.HighlightTarget(locked, pointed);
 
         public void Initialize(Transform playerActor, Transform enemyActor)
         {
-            ringColors = new MaterialPropertyBlock();
-            player = playerActor;
-            template = enemyActor;
-            actors.Add(player);
-            actors.Add(template);
+            var ownedRoster = gameObject.AddComponent<BattleRoster>();
+            ownedRoster.Initialize(playerActor, enemyActor, cameraSettings.initialAngles.x);
+            Initialize(ownedRoster, cameraSettings.initialAngles, cameraSettings.initialDistance);
+        }
+
+        public void Initialize(BattleRoster combatants, Vector2 initialAngles, float initialDistance)
+        {
+            roster = combatants;
+            player = roster.Actors[0];
             view = Camera.main;
-            var session = WorldBattleSession.Shared;
-            angles = session.HasView ? session.ViewAngles : WorldPrototypeController.InitialCameraAngles;
-            distance = session.HasView ? session.ViewDistance : WorldPrototypeController.InitialCameraDistance;
+            angles = initialAngles;
+            distance = initialDistance;
             arenaYaw = angles.x;
             view.orthographic = false;
             view.fieldOfView = BaseFieldOfView;
             view.backgroundColor = new Color(.25f, .52f, .60f);
             headLook = new HeadLookPose(player);
-            var ringMaterial = Resources.Load<Material>("BattleSeatRing");
-            if (ringMaterial == null) throw new InvalidOperationException("Missing Resources/BattleSeatRing material.");
-            lineMaterial = new Material(ringMaterial);
             inputs = new InputActionMap("Battle view");
             look = inputs.AddAction("Look", InputActionType.Value, "<Mouse>/delta");
             zoom = inputs.AddAction("Zoom", InputActionType.Value, "<Mouse>/scroll");
@@ -98,7 +88,6 @@ namespace YuanQi3D.Battle
                 Bind("Slot " + n, "<Keyboard>/" + n, () => Shortcut?.Invoke(slot +
                     (Keyboard.current != null && (Keyboard.current.leftShiftKey.isPressed || Keyboard.current.rightShiftKey.isPressed) ? 9 : 0)));
             }
-            SetParticipantCount(2);
             inputs.Enable();
             CaptureMouseControl();
             PositionCamera(true);
@@ -112,50 +101,9 @@ namespace YuanQi3D.Battle
             };
         }
 
-        public static Vector3 SeatPosition(int seat, int count, float yaw = 0f)
-        {
-            if (count < 2 || seat < 0 || seat >= count) throw new ArgumentOutOfRangeException();
-            return Quaternion.Euler(0f, yaw + seat * 360f / count, 0f) * Vector3.back * 6f;
-        }
+        public static Vector3 SeatPosition(int seat, int count, float yaw = 0f) => BattleRoster.SeatPosition(seat, count, yaw);
 
-        public void SetParticipantCount(int count)
-        {
-            if (count < 2 || count > 6) throw new ArgumentOutOfRangeException(nameof(count));
-            while (actors.Count > count)
-            {
-                var actor = actors[actors.Count - 1];
-                actors.RemoveAt(actors.Count - 1);
-                actor.gameObject.SetActive(false);
-                Destroy(actor.gameObject);
-            }
-            while (actors.Count < count)
-            {
-                var actor = Instantiate(template.gameObject, transform).transform;
-                actor.name = "Layout opponent " + (actors.Count + 1);
-                actors.Add(actor);
-            }
-            foreach (var marker in markers) { marker.SetActive(false); Destroy(marker); }
-            markers.Clear();
-            for (int i = 0; i < actors.Count; i++)
-            {
-                actors[i].position = SeatPosition(i, count, arenaYaw);
-                actors[i].rotation = Quaternion.LookRotation(-actors[i].position.normalized, Vector3.up);
-                var marker = new GameObject("Seat ring " + (i + 1));
-                marker.transform.SetParent(transform);
-                var line = marker.AddComponent<LineRenderer>();
-                line.sharedMaterial = lineMaterial;
-                line.useWorldSpace = true;
-                line.loop = true;
-                line.widthMultiplier = .025f;
-                line.positionCount = 64;
-                for (int k = 0; k < 64; k++)
-                {
-                    float t = k * Mathf.PI * 2f / 64;
-                    line.SetPosition(k, actors[i].position + new Vector3(Mathf.Cos(t) * .8f, .025f, Mathf.Sin(t) * .8f));
-                }
-                markers.Add(marker);
-            }
-        }
+        public void SetParticipantCount(int count) => roster.SetParticipantCount(count);
 
         public int TargetUnderRay(Ray ray)
         {
@@ -182,7 +130,7 @@ namespace YuanQi3D.Battle
         }
         public void ApplyLookInput(Vector2 delta)
         {
-            if (!targetLocked) angles = WorldPrototypeController.OrbitAngles(angles, delta);
+            if (!targetLocked) angles = cameraSettings.Orbit(angles, delta);
         }
         private static void SetCursor(bool locked)
         {
@@ -194,7 +142,7 @@ namespace YuanQi3D.Battle
         {
             if (view == null || !MouseControlActive || Cursor.lockState != CursorLockMode.Locked || !Application.isFocused) return;
             ApplyLookInput(look.ReadValue<Vector2>());
-            distance = WorldPrototypeController.ZoomDistance(distance, zoom.ReadValue<Vector2>().y);
+            distance = cameraSettings.Zoom(distance, zoom.ReadValue<Vector2>().y);
         }
         private void LateUpdate()
         {
@@ -228,10 +176,10 @@ namespace YuanQi3D.Battle
                 view.transform.rotation = Quaternion.Slerp(view.transform.rotation, lockedRotation, blend);
                 return;
             }
-            Vector3 target = WorldPrototypeController.CameraTarget(player.position, angles);
+            Vector3 target = cameraSettings.Target(player.position, angles);
             // A closer, higher shoulder view sees over the torso instead of hiding both forearms behind it.
             if (gunAim) target += Vector3.up * .25f + Quaternion.Euler(0f, angles.x, 0f) * Vector3.right * .2f;
-            Vector3 desired = target + WorldPrototypeController.CameraOffset(angles, gunAim ? distance * .6f : distance);
+            Vector3 desired = target + cameraSettings.Offset(angles, gunAim ? distance * .6f : distance);
             view.transform.position = snap ? desired : Vector3.Lerp(view.transform.position, desired, 1f - Mathf.Exp(-5f * Time.deltaTime));
             view.transform.LookAt(target);
         }
@@ -240,7 +188,6 @@ namespace YuanQi3D.Battle
         private void OnDestroy()
         {
             inputs?.Dispose();
-            if (lineMaterial != null) Destroy(lineMaterial);
         }
     }
 }

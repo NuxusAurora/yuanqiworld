@@ -1,3 +1,4 @@
+using YuanQi3D.Common;
 using System;
 using System.Linq;
 using UnityEngine;
@@ -6,7 +7,7 @@ using UnityEngine.Rendering;
 namespace YuanQi3D.Battle
 {
     /// <summary>Hand light, two-hand casting gesture, and an arena-wide holy ripple.</summary>
-    public sealed class LightSkillVfx : MonoBehaviour
+    public sealed class LightSkillVfx : MonoBehaviour, ISkillVfx
     {
         public const float ReleaseDelay = 1.05f;
         public const float Duration = 2.35f;
@@ -48,9 +49,8 @@ namespace YuanQi3D.Battle
         private void Build(Transform caster, Material particleMaterial)
         {
             actor = caster;
-            Transform Find(string name) => caster.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name);
-            leftArm = Find("Arm.L"); leftForearm = Find("Forearm.L"); leftHand = Find("Hand.L");
-            rightArm = Find("Arm.R"); rightForearm = Find("Forearm.R"); rightHand = Find("Hand.R");
+            leftArm = CharacterRig.For(actor).Get(RigPoint.LeftArm); leftForearm = CharacterRig.For(actor).Get(RigPoint.LeftForearm); leftHand = CharacterRig.For(actor).Get(RigPoint.LeftHand);
+            rightArm = CharacterRig.For(actor).Get(RigPoint.RightArm); rightForearm = CharacterRig.For(actor).Get(RigPoint.RightForearm); rightHand = CharacterRig.For(actor).Get(RigPoint.RightHand);
             if (leftArm == null || rightArm == null)
                 throw new InvalidOperationException("Light needs both arm bones.");
             virtualHands = new Transform[2];
@@ -187,7 +187,7 @@ namespace YuanQi3D.Battle
         {
             Vector3 desired = Vector3.Lerp(hand.position, target, weight);
             if (lower != null)
-                GunCockPose.Solve(upper, lower, hand, desired, pole, rotation);
+                TwoBonePose.Solve(upper, lower, hand, desired, pole, rotation);
             else
             {
                 Vector3 from = hand.position - upper.position;

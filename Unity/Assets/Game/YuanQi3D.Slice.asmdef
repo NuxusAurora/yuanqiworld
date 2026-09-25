@@ -1,7 +1,17 @@
 {
   "name": "YuanQi3D.Slice",
   "rootNamespace": "YuanQi3D",
-  "references": ["Unity.ugui", "Unity.InputSystem", "YuanQi.Battle"],
+  "references": [
+    "Unity.ugui",
+    "Unity.InputSystem",
+    "YuanQi.Battle",
+    "YuanQi3D.Common",
+    "YuanQi3D.Sessions",
+    "YuanQi3D.Audio",
+    "YuanQi3D.Battle",
+    "YuanQi3D.UI",
+    "YuanQi3D.World"
+  ],
   "includePlatforms": [],
   "excludePlatforms": [],
   "allowUnsafeCode": false,

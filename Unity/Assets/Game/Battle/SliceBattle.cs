@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using UnityEngine;
-using YuanQi.Battle.AI;
 using YuanQi.Battle.Core;
 using YuanQi.Battle.Resolution;
 using YuanQi.Battle.Rules;
@@ -43,29 +41,47 @@ namespace YuanQi3D.Battle
     public sealed class SliceBattle
     {
         private readonly BattleController classic;
-        private readonly SkillDatabase skillDatabase;
+        private readonly ISkillCatalog skillDatabase;
         private readonly bool duelMode;
-        private readonly int duelSeed;
-        private DuelAiPolicy duelPolicy;
-        private DuelAiAction duelAction;
-        private AiPracticeSession practice;
+        private readonly IBattleComputer computer;
         private readonly Dictionary<int, SkillId> revealedPrimarySkills = new Dictionary<int, SkillId>();
         private IReadOnlyList<SliceResolution> lastResults = Array.Empty<SliceResolution>();
 
         public SliceBattle(int participants = 2, bool duelMode = false, int duelSeed = 1911)
+            : this(BattleResources.Load(duelMode, duelSeed), participants, duelMode) { }
+
+        private SliceBattle(BattleResources resources, int participants, bool duelMode)
+            : this(resources.Skills, resources.Rules, resources.Computer, participants, duelMode) { }
+
+        public SliceBattle(ISkillCatalog skills, PropertyRuleSet rules, IBattleComputer computer,
+            int participants = 2, bool duelMode = false)
         {
-            var skills = Resources.Load<SkillDatabase>("Classic/SkillDatabase");
-            var rules = Resources.Load<PropertyRuleDatabase>("Classic/ClassicPropertyRules");
-            if (skills == null || rules == null || skills.All.Count != 43 || rules.ToRuleSet().Rules.Count != 34)
-                throw new InvalidOperationException("Classic battle rules or skill resources are incomplete.");
-            skillDatabase = skills;
+            skillDatabase = skills ?? throw new ArgumentNullException(nameof(skills));
+            this.computer = computer ?? throw new ArgumentNullException(nameof(computer));
             this.duelMode = duelMode;
-            this.duelSeed = duelSeed;
-            classic = new BattleController(skills, rules.ToRuleSet());
+            classic = new BattleController(skills, rules);
             SetParticipantCount(participants);
         }
 
-        public BattleController Classic => classic;
+        internal BattleController Classic => classic;
+        public int LockedActionCount => classic.State.Actions.Count;
+        public bool AllowsSkill(int playerId, SkillId skill) => classic.State.GetPlayer(playerId).AllowsSkill(skill);
+        public int NewMoonSlots(int playerId) => classic.State.GetPlayer(playerId).NewMoonSlots;
+        public int[] DefeatedPlayers() => classic.State.Players.Where(player => !player.Alive).Select(player => player.PlayerId).ToArray();
+        public SkillId? PublicActionSkill(int playerId)
+        {
+            if (!classic.State.Actions.TryGetValue(playerId, out var action)) return null;
+            return Phase == SlicePhase.SecondaryChoice && revealedPrimarySkills.TryGetValue(playerId, out var primary)
+                ? primary : action.SkillId;
+        }
+        public bool CanChooseElement(int playerId, SkillId skill, int targetId)
+        {
+            var spec = skillDatabase.Get(skill);
+            return classic.ValidateTarget(playerId, skill, !spec.RequiresTargetSelection || targetId == 0
+                ? TargetSelection.Empty : TargetSelection.ForPlayer(targetId)).IsValid;
+        }
+        // Explicit diagnostic operations used by acceptance captures; no engine state escapes.
+        public void DebugAdjustEnergy(int playerId, int amount) => classic.DebugAdjustEnergy(playerId, amount);
         public bool IsDuelMode => duelMode;
         public bool MysteryRevealPending { get; private set; }
         public IReadOnlyDictionary<int, SkillId> RevealedPrimarySkills => revealedPrimarySkills;
@@ -90,17 +106,7 @@ namespace YuanQi3D.Battle
             if (count < 2 || count > 6) throw new ArgumentOutOfRangeException(nameof(count));
             if (duelMode && count != 2) throw new ArgumentOutOfRangeException(nameof(count));
             classic.BeginBattle(count);
-            if (duelMode)
-            {
-                duelPolicy = new DuelAiPolicy(skillDatabase);
-                PrepareDuelAction();
-            }
-            else
-            {
-                practice = new AiPracticeSession(skillDatabase, Enumerable.Range(1, count).ToArray(),
-                    AiDifficulty.Normal, 1911);
-                practice.PrepareRound(classic);
-            }
+            computer.Begin(classic);
             revealedPrimarySkills.Clear();
             MysteryRevealPending = false;
             lastResults = Array.Empty<SliceResolution>();
@@ -108,21 +114,7 @@ namespace YuanQi3D.Battle
 
         public void SubmitComputerActions()
         {
-            if (duelMode)
-            {
-                if (duelAction != null && !HasLockedAction(2) && Health(2) > 0 && !IsFrozen(2))
-                    duelAction.Submit(classic, 2);
-                CaptureResults();
-                return;
-            }
-            if (ParticipantCount == 2)
-            {
-                if (!HasLockedAction(2) && Health(2) > 0 && !IsFrozen(2))
-                    classic.ConfirmAction(2, SkillId.Energy, TargetSelection.Empty);
-                CaptureResults();
-                return;
-            }
-            while (practice.SubmitNext(classic)) { }
+            computer.Submit(classic);
             CaptureResults();
         }
 
@@ -131,13 +123,7 @@ namespace YuanQi3D.Battle
             if (!MysteryRevealPending || classic.State.Phase != BattlePhase.SecondaryChoice)
                 throw new InvalidOperationException("必须先公开所有主招式，才能进入神秘变化阶段。");
             MysteryRevealPending = false;
-            if (duelMode)
-            {
-                if (duelAction?.MysteryChoice.HasValue == true &&
-                    classic.State.Actions.TryGetValue(2, out BattleAction action) && action.NeedsMysteryChoice)
-                    classic.ConfirmMysteryChoice(2, duelAction.MysteryChoice.Value);
-            }
-            else practice?.SubmitPendingMysteryChoices(classic);
+            computer.SubmitMysteryChoices(classic);
             CaptureResults();
         }
 
@@ -203,18 +189,12 @@ namespace YuanQi3D.Battle
             lastResults = Array.Empty<SliceResolution>();
             if (Phase == SlicePhase.PlayerInput)
             {
-                if (duelMode) PrepareDuelAction();
-                else practice.PrepareRound(classic);
+                computer.PrepareRound(classic);
                 if (IsFrozen(1)) SubmitComputerActions();
             }
         }
 
-        private void PrepareDuelAction()
-        {
-            duelAction = IsFrozen(2) || Health(2) <= 0
-                ? null
-                : duelPolicy.Choose(classic, 2, 1, duelSeed);
-        }
+
 
         private void CaptureResults()
         {

@@ -1,3 +1,4 @@
+using YuanQi3D.Common;
 using System;
 using System.Linq;
 using UnityEngine;
@@ -6,7 +7,7 @@ using UnityEngine.Rendering;
 namespace YuanQi3D.Battle
 {
     /// <summary>Brief forked hand arcs, a thin defensive halo, and a travelling zigzag pulse.</summary>
-    public sealed class ThunderboltSkillVfx : MonoBehaviour
+    public sealed class ThunderboltSkillVfx : MonoBehaviour, ISkillVfx
     {
         public const float ReleaseDelay = .72f;
         public const float TravelDuration = .34f;
@@ -57,14 +58,13 @@ namespace YuanQi3D.Battle
         private void Build(Transform caster, Material particleMaterial)
         {
             actor = caster;
-            Transform Find(string name) => caster.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name);
-            var leftArm = Find("Arm.L");
-            var rightArm = Find("Arm.R");
+            var leftArm = CharacterRig.For(actor).Get(RigPoint.LeftArm);
+            var rightArm = CharacterRig.For(actor).Get(RigPoint.RightArm);
             if (leftArm == null || rightArm == null)
                 throw new InvalidOperationException("Thunderbolt needs both arm bones.");
             virtualHands = new Transform[2];
-            leftHand = Find("Hand.L") ?? (virtualHands[0] = CreateVirtualHand(leftArm, -.4f));
-            rightHand = Find("Hand.R") ?? (virtualHands[1] = CreateVirtualHand(rightArm, .4f));
+            leftHand = CharacterRig.For(actor).Get(RigPoint.LeftHand) ?? (virtualHands[0] = CreateVirtualHand(leftArm, -.4f));
+            rightHand = CharacterRig.For(actor).Get(RigPoint.RightHand) ?? (virtualHands[1] = CreateVirtualHand(rightArm, .4f));
             // Alpha blending keeps the bolt blue/violet instead of washing additive overlaps to white.
             var transparent = Resources.Load<Material>("BattleSmoke");
             lineMaterial = new Material(transparent != null ? transparent : particleMaterial)

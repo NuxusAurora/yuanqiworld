@@ -308,6 +308,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 40807078}
+  - component: {fileID: 40807079}
   m_Layer: 0
   m_Name: MainRoomDoor_AI
   m_TagString: Untagged
@@ -348,6 +349,31 @@ Transform:
   - {fileID: 870990625}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &40807079
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 40807077}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52b06a343c2644f88d3b6e257d633c7a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: YuanQi3D.Slice::YuanQi3D.Bootstrap.RoomDoor
+  leftLeaf: {fileID: 1706722645}
+  seam: {fileID: 402486009}
+  darkOpening: {fileID: 1011063684}
+  leftDecorations:
+  - {fileID: 2061445733}
+  - {fileID: 241544420}
+  - {fileID: 1056610225}
+  - {fileID: 681869326}
+  rightDecorations:
+  - {fileID: 275937486}
+  - {fileID: 38662224}
+  - {fileID: 1600662591}
+  - {fileID: 898708300}
 --- !u!1 &45416203
 GameObject:
   m_ObjectHideFlags: 0
@@ -6078,6 +6104,84 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1335938984}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!1 &1351254481
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1351254484}
+  - component: {fileID: 1351254483}
+  - component: {fileID: 1351254482}
+  m_Layer: 0
+  m_Name: MainRoomServices
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1351254482
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1351254481}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3f65d6f082294c1ca522e4e740835cac, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: YuanQi3D.Slice::YuanQi3D.Bootstrap.MainRoomModeController
+  cameraSettings:
+    initialAngles: {x: 0, y: 10}
+    initialDistance: 3
+    sensitivity: 0.15
+    pitchRange: {x: -25, y: 70}
+    zoomStep: 0.3
+    distanceRange: {x: 2.5, y: 12}
+    pivotHeight: 1.5
+    shoulderOffset: 0.65
+    downwardClearance: 1.1
+  jumpSpeed: 5.5
+  jumpGravity: -18
+  bindings: {fileID: 1351254483}
+--- !u!114 &1351254483
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1351254481}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f50f8d6e30164cea931a0fac82ceb91d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: YuanQi3D.Slice::YuanQi3D.Bootstrap.MainRoomBindings
+  roomCamera: {fileID: 1405190006}
+  avatar: {fileID: 1141080661}
+  door: {fileID: 40807079}
+  floor: {fileID: 425811987}
+  ceiling: {fileID: 583741616}
+  leftWall: {fileID: 952245715}
+  rightWall: {fileID: 1568460213}
+  frontWall: {fileID: 534361785}
+--- !u!4 &1351254484
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1351254481}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1387875202
 GameObject:
   m_ObjectHideFlags: 0
@@ -8846,3 +8950,4 @@ SceneRoots:
   - {fileID: 541520508}
   - {fileID: 782124393}
   - {fileID: 1089865937}
+  - {fileID: 1351254484}

@@ -109,6 +109,7 @@ namespace YuanQi3D.Editor
             RenderSettings.ambientMode = AmbientMode.Flat;
             RenderSettings.ambientLight = new Color(.25f, .29f, .34f);
             RenderSettings.fog = false;
+            MainRoomBindingMigration.Configure(scene);
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
             Debug.Log($"YHRS_MAIN_ROOM_READY: {ScenePath}");

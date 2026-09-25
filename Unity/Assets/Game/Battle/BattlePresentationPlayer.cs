@@ -157,11 +157,10 @@ namespace YuanQi3D.Battle
         }
 
         public static bool HasInheritedResolutionAudio(SkillId skill) =>
-            skill == SkillId.Light || skill == SkillId.Dark;
+            SkillPresentationRegistry.UsesInheritedAudio(skill);
 
         public static bool HasFeaturedElementPresentation(SkillId skill) =>
-            HasInheritedResolutionAudio(skill) || skill == SkillId.Lightning ||
-            skill == SkillId.Thunderbolt || skill == SkillId.Trap || skill == SkillId.Ice;
+            SkillPresentationRegistry.Supports(skill);
 
         private IEnumerator PlaySnapshot(SliceResolution[] results, bool[] defeated,
             bool[] defeatedActors, Action completed)
@@ -215,67 +214,26 @@ namespace YuanQi3D.Battle
         private IEnumerator PlayInheritedAction(SliceResolution result, bool trapCounter,
             bool counterVictimDefeated, bool targetDefeated)
         {
-            if (result.SkillId == SkillId.Light)
-                yield return PlayLight(result.CasterId);
-            else if (result.SkillId == SkillId.Dark)
-                yield return PlayDark(result, false, trapCounter, counterVictimDefeated);
-            else if (result.SkillId == SkillId.Lightning)
-            {
-                PlayOptionalSkillAudio(result.SkillId, "release");
-                yield return PlayLightning(result, false);
-            }
-            else if (result.SkillId == SkillId.Thunderbolt)
-            {
-                PlayOptionalSkillAudio(result.SkillId, "release");
-                yield return PlayThunderbolt(result, targetDefeated);
-            }
-            else if (result.SkillId == SkillId.Ice)
-            {
-                PlayOptionalSkillAudio(result.SkillId, "release");
-                yield return PlayIce(result, targetDefeated);
-            }
-            else if (result.SkillId == SkillId.Trap)
-                yield return PlayTrap(result.CasterId);
+            var handler = Actor(result.CasterId).Skills.Get(result.SkillId);
+            if (handler != null)
+                yield return handler.Play(Context(result, targetDefeated, trapCounter, counterVictimDefeated, true));
             else if (result.SkillId == SkillId.SingleGun && trapCounter)
                 yield return PlayAction(result, false, true, counterVictimDefeated);
         }
+
+        private SkillPlaybackContext Context(SliceResolution result, bool targetDefeated,
+            bool trapCounter, bool counterDefeated, bool inherited) => new SkillPlaybackContext(
+                result, targetDefeated, counterDefeated, trapCounter, inherited, Actor,
+                id => frozenActors != null && id > 0 && id < frozenActors.Length && frozenActors[id], PlayOptionalSkillAudio);
 
         private IEnumerator PlayAction(SliceResolution result, bool isDefeated,
             bool trapCounter, bool counterVictimDefeated)
         {
             if (result.Skill == SliceSkill.Energy) yield break;
-            if (result.SkillId == SkillId.Light)
+            var handler = Actor(result.CasterId).Skills.Get(result.SkillId);
+            if (handler != null)
             {
-                yield return PlayLight(result.CasterId);
-                yield break;
-            }
-            if (result.SkillId == SkillId.Dark)
-            {
-                yield return PlayDark(result, isDefeated, trapCounter, counterVictimDefeated);
-                yield break;
-            }
-            if (result.SkillId == SkillId.Trap)
-            {
-                PlayOptionalSkillAudio(result.SkillId, "release");
-                yield return PlayTrap(result.CasterId);
-                yield break;
-            }
-            if (result.SkillId == SkillId.Lightning)
-            {
-                PlayOptionalSkillAudio(result.SkillId, "release");
-                yield return PlayLightning(result, isDefeated);
-                yield break;
-            }
-            if (result.SkillId == SkillId.Thunderbolt)
-            {
-                PlayOptionalSkillAudio(result.SkillId, "release");
-                yield return PlayThunderbolt(result, isDefeated);
-                yield break;
-            }
-            if (result.SkillId == SkillId.Ice)
-            {
-                PlayOptionalSkillAudio(result.SkillId, "release");
-                yield return PlayIce(result, isDefeated);
+                yield return handler.Play(Context(result, isDefeated, trapCounter, counterVictimDefeated, false));
                 yield break;
             }
             if (result.SkillId == SkillId.DoubleBlade)
@@ -384,110 +342,8 @@ namespace YuanQi3D.Battle
         private CombatantPresentation Actor(int id) => actors != null && id > 0 && id <= actors.Count
             ? actors[id - 1].GetComponent<CombatantPresentation>() : id == 1 ? player : enemy;
 
-        private IEnumerator PlayLight(int casterId)
-        {
-            Actor(casterId).PlayLightCast();
-            yield return new WaitForSeconds(LightSkillVfx.Duration);
-        }
-
         private static Vector3 TrapPortalPoint(CombatantPresentation defender) =>
-            TrapSkillVfx.PortalPosition(defender.transform);
-
-        private IEnumerator PlayTrap(int casterId)
-        {
-            Actor(casterId).PlayTrapCast();
-            yield return new WaitForSeconds(TrapSkillVfx.Duration);
-        }
-
-        private IEnumerator PlayDark(SliceResolution result, bool isDefeated,
-            bool trapCounter = false, bool counterVictimDefeated = false)
-        {
-            var origin = Actor(result.CasterId);
-            Vector3 target = result.TargetId == 0
-                ? origin.transform.TransformPoint(new Vector3(0f, 1.24f, 12f))
-                : trapCounter ? TrapPortalPoint(Actor(result.TargetId)) : Actor(result.TargetId).HeadAimPoint;
-            origin.PlayDarkCast(target, result.TargetId != 0);
-            yield return new WaitForSeconds(DarkSkillVfx.ReleaseDelay + .44f);
-            if (trapCounter)
-            {
-                Actor(result.TargetId).TrapVfx?.ReflectDarkRay(origin.HeadAimPoint);
-                yield return new WaitForSeconds(TrapSkillVfx.ReflectionDuration);
-                origin.PlayHit(counterVictimDefeated);
-                yield return new WaitForSeconds(Mathf.Max(0f, DarkSkillVfx.Duration -
-                    DarkSkillVfx.ReleaseDelay - .44f - TrapSkillVfx.ReflectionDuration));
-                yield break;
-            }
-            if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
-                Actor(result.TargetId).PlayHit(isDefeated);
-            yield return new WaitForSeconds(DarkSkillVfx.Duration - DarkSkillVfx.ReleaseDelay - .44f);
-        }
-
-        private IEnumerator PlayLightning(SliceResolution result, bool isDefeated)
-        {
-            var origin = Actor(result.CasterId);
-            Vector3 target = result.TargetId == 0
-                ? origin.transform.TransformPoint(new Vector3(0f, 1.4f, 12f))
-                : Actor(result.TargetId).HeadAimPoint;
-            origin.PlayLightningCast(target, result.TargetId != 0);
-            yield return new WaitForSeconds(LightningSkillVfx.ReleaseDelay + LightningSkillVfx.FlightDuration);
-            if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
-            {
-                PlayOptionalSkillAudio(result.SkillId, "impact");
-                Actor(result.TargetId).PlayHit(isDefeated);
-            }
-            yield return new WaitForSeconds(LightningSkillVfx.Duration -
-                LightningSkillVfx.ReleaseDelay - LightningSkillVfx.FlightDuration);
-        }
-
-        private IEnumerator PlayThunderbolt(SliceResolution result, bool isDefeated)
-        {
-            var origin = Actor(result.CasterId);
-            Vector3 target = result.TargetId == 0
-                ? origin.transform.TransformPoint(new Vector3(0f, 1.35f, 12f))
-                : Actor(result.TargetId).HeadAimPoint;
-            // Preserve the existing resolution audio event time for this skill.
-            if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
-                PlayOptionalSkillAudio(result.SkillId, "impact");
-            origin.PlayThunderboltCast(target, result.TargetId != 0, result.Outcome);
-            yield return new WaitForSeconds(ThunderboltSkillVfx.ReleaseDelay + ThunderboltSkillVfx.TravelDuration);
-            if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
-                Actor(result.TargetId).PlayHit(isDefeated);
-            yield return new WaitForSeconds(ThunderboltSkillVfx.Duration -
-                ThunderboltSkillVfx.ReleaseDelay - ThunderboltSkillVfx.TravelDuration);
-        }
-
-        private IEnumerator PlayIce(SliceResolution result, bool isDefeated)
-        {
-            var origin = Actor(result.CasterId);
-            bool reflected = result.ResolutionType == ResolutionType.Reflected;
-            bool blocked = result.ResolutionType == ResolutionType.Blocked;
-            Vector3 target = result.TargetId == 0
-                ? origin.transform.TransformPoint(new Vector3(0f, 1.2f, 1.5f))
-                : Actor(result.TargetId).transform.TransformPoint(new Vector3(0f, 1.18f, 0f));
-            if (blocked && result.TargetId != 0)
-                target += (origin.transform.position - Actor(result.TargetId).transform.position).normalized * .7f;
-            origin.PlayIceCast(target, result.TargetId != 0, reflected, blocked);
-            yield return new WaitForSeconds(IceSkillVfx.ReleaseDelay + IceSkillVfx.FlightDuration);
-            if (result.TargetId != 0 && !reflected)
-            {
-                if (result.Outcome == SliceOutcome.Hit)
-                {
-                    PlayOptionalSkillAudio(result.SkillId, "impact");
-                    Actor(result.TargetId).PlayHit(isDefeated);
-                }
-                if (frozenActors != null && frozenActors[result.TargetId])
-                    Actor(result.TargetId).SetFrozenFrost(true);
-            }
-            if (reflected)
-            {
-                yield return new WaitForSeconds(IceSkillVfx.ReturnDuration);
-                if (frozenActors != null && frozenActors[result.CasterId])
-                    origin.SetFrozenFrost(true);
-            }
-            yield return new WaitForSeconds(Mathf.Max(0f, IceSkillVfx.Duration -
-                IceSkillVfx.ReleaseDelay - IceSkillVfx.FlightDuration -
-                (reflected ? IceSkillVfx.ReturnDuration : 0f)));
-        }
+            TrapPresentation.PortalPoint(defender);
 
         private static bool[] CaptureFrozen(SliceBattle battle)
         {

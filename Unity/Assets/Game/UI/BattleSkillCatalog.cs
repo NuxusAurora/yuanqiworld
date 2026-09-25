@@ -4,7 +4,7 @@ using System.Linq;
 using UnityEngine;
 using YuanQi.Battle.Skills;
 
-namespace YuanQi3D.Battle
+namespace YuanQi3D.UI
 {
     public enum BattleCardCategory { Foundation, Physical, Element, Special, Personal }
     public enum BattleCardCollection { Guns, DragonPower, BasicElement, AdvancedElement }

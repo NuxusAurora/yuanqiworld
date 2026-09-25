@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace YuanQi3D.Battle
+namespace YuanQi3D.Common
 {
     /// <summary>Presentation-only look pose, evaluated after the body animation.</summary>
     public sealed class HeadLookPose
@@ -12,8 +12,8 @@ namespace YuanQi3D.Battle
         public HeadLookPose(Transform actor)
         {
             this.actor = actor;
-            foreach (Transform child in actor.GetComponentsInChildren<Transform>(true))
-                if (child.name == "Head") { head = child; rest = child.localRotation; break; }
+            head = CharacterRig.For(actor).Get(RigPoint.Head);
+            if (head != null) rest = head.localRotation;
         }
 
         public void Apply(Vector2 viewAngles, float deltaTime, bool frozen = false)

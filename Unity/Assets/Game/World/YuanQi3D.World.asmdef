@@ -1,0 +1,11 @@
+{
+  "name": "YuanQi3D.World",
+  "rootNamespace": "YuanQi3D.World",
+  "references": [
+    "YuanQi3D.Common",
+    "YuanQi3D.Sessions",
+    "Unity.InputSystem",
+    "Unity.ugui"
+  ],
+  "autoReferenced": true
+}

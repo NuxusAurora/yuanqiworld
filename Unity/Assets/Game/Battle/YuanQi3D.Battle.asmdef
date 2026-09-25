@@ -1,0 +1,11 @@
+{
+  "name": "YuanQi3D.Battle",
+  "rootNamespace": "YuanQi3D.Battle",
+  "references": [
+    "YuanQi3D.Common",
+    "YuanQi3D.Audio",
+    "YuanQi.Battle",
+    "Unity.InputSystem"
+  ],
+  "autoReferenced": true
+}

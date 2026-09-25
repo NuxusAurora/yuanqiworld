@@ -1,3 +1,4 @@
+using YuanQi3D.Sessions;
 using System;
 using System.Collections;
 using UnityEngine;
@@ -5,7 +6,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using YuanQi3D.UI;
-using YuanQi3D.Battle;
+using YuanQi3D.Common;
 
 namespace YuanQi3D.World
 {
@@ -30,6 +31,7 @@ namespace YuanQi3D.World
         private InputActionAsset ownedActions;
         private Animator animator;
         private HeadLookPose headLook;
+        [SerializeField] private OrbitCameraSettings cameraSettings = new OrbitCameraSettings();
         private Vector2 orbitAngles;
         public const float InitialCameraDistance = 3f;
         public static readonly Vector2 InitialCameraAngles = new Vector2(0f, 10f);
@@ -141,8 +143,8 @@ namespace YuanQi3D.World
             headLook = new HeadLookPose(transform);
             if (worldCamera != null)
             {
-                cameraDistance = InitialCameraDistance;
-                orbitAngles = InitialCameraAngles;
+                cameraDistance = cameraSettings.initialDistance;
+                orbitAngles = cameraSettings.initialAngles;
             }
             if (WorldBattleSession.Shared.TryTakeReturn(out WorldReturnPoint point))
             {
@@ -159,8 +161,8 @@ namespace YuanQi3D.World
 
             if (worldCamera != null)
             {
-                Vector3 target = CameraTarget(transform.position, orbitAngles);
-                worldCamera.transform.position = target + CameraOffset(orbitAngles, cameraDistance);
+                Vector3 target = cameraSettings.Target(transform.position, orbitAngles);
+                worldCamera.transform.position = target + cameraSettings.Offset(orbitAngles, cameraDistance);
                 worldCamera.transform.LookAt(target);
             }
             var canvas = SliceUi.Canvas("World UI");
@@ -175,8 +177,8 @@ namespace YuanQi3D.World
                 return;
             if (Cursor.lockState == CursorLockMode.Locked && Application.isFocused)
             {
-                orbitAngles = OrbitAngles(orbitAngles, lookAction != null ? lookAction.ReadValue<Vector2>() : Vector2.zero);
-                cameraDistance = ZoomDistance(cameraDistance, zoomAction != null ? zoomAction.ReadValue<Vector2>().y : 0f);
+                orbitAngles = cameraSettings.Orbit(orbitAngles, lookAction != null ? lookAction.ReadValue<Vector2>() : Vector2.zero);
+                cameraDistance = cameraSettings.Zoom(cameraDistance, zoomAction != null ? zoomAction.ReadValue<Vector2>().y : 0f);
             }
             Vector2 move = moveAction != null ? moveAction.ReadValue<Vector2>() : Vector2.zero;
             Vector3 cameraForward = worldCamera != null ? worldCamera.transform.forward : Quaternion.Euler(0f, orbitAngles.x, 0f) * Vector3.forward;
@@ -203,11 +205,7 @@ namespace YuanQi3D.World
             }
         }
 
-        public static Vector3 WorldDirection(Vector2 move, float yaw)
-        {
-            if (move.sqrMagnitude > 1f) move.Normalize();
-            return Quaternion.Euler(0f, yaw, 0f) * new Vector3(move.x, 0f, move.y);
-        }
+        public static Vector3 WorldDirection(Vector2 move, float yaw) => LocomotionMath.WorldDirection(move, yaw);
 
         public static Vector2 OrbitAngles(Vector2 angles, Vector2 mouseDelta) =>
             new Vector2(angles.x + mouseDelta.x * 0.15f,
@@ -216,21 +214,15 @@ namespace YuanQi3D.World
         public static float ZoomDistance(float distance, float scrollY) =>
             Mathf.Clamp(distance - scrollY * 0.3f, 2.5f, 12f);
 
-        public static Vector3 CameraOffset(Vector2 angles, float distance)
-        {
-            Vector3 direction = Quaternion.Euler(angles.y, angles.x, 0f) * Vector3.back;
-            if (direction.y < 0f)
-                distance = Mathf.Min(distance, 1.1f / -direction.y);
-            return direction * distance;
-        }
+        public static Vector3 CameraOffset(Vector2 angles, float distance) => new OrbitCameraSettings().Offset(angles, distance);
 
         private void LateUpdate()
         {
             headLook?.Apply(orbitAngles, Time.deltaTime);
             if (worldCamera == null)
                 return;
-            Vector3 target = CameraTarget(transform.position, orbitAngles);
-            Vector3 desired = target + CameraOffset(orbitAngles, cameraDistance);
+            Vector3 target = cameraSettings.Target(transform.position, orbitAngles);
+            Vector3 desired = target + cameraSettings.Offset(orbitAngles, cameraDistance);
             worldCamera.transform.position = Vector3.Lerp(worldCamera.transform.position, desired, 1f - Mathf.Exp(-5f * Time.deltaTime));
             worldCamera.transform.LookAt(target);
         }
@@ -246,43 +238,21 @@ namespace YuanQi3D.World
 
         public bool TryStartBattle(string eventId, string battleScene)
         {
-            if (loading || !Application.CanStreamedLevelBeLoaded(battleScene) ||
-                !WorldBattleSession.Shared.Begin(eventId, SceneManager.GetActiveScene().name, PlayerPosition))
+            if (loading) return false;
+            var navigation = new BattleNavigation(GameSession.Shared, new UnitySceneTransition());
+            if (!navigation.EnterWorldBattle(eventId, SceneManager.GetActiveScene().name, PlayerPosition,
+                orbitAngles, cameraDistance, battleScene))
+            {
+                if (status != null && navigation.Error != null) status.text = navigation.Error;
                 return false;
+            }
             loading = true;
-            WorldBattleSession.Shared.RememberView(orbitAngles, cameraDistance);
             SetCursorLocked(false);
-            if (status != null)
-                status.text = "事件触发 · 正在进入战斗…";
-            StartCoroutine(LoadBattle(eventId, battleScene));
+            if (status != null) status.text = "事件触发 · 正在进入战斗…";
             return true;
         }
 
-        private IEnumerator LoadBattle(string eventId, string battleScene)
-        {
-            AsyncOperation operation;
-            try
-            {
-                operation = SceneManager.LoadSceneAsync(battleScene);
-            }
-            catch (Exception exception)
-            {
-                Debug.LogError($"战斗场景加载失败: {exception.Message}");
-                operation = null;
-            }
 
-            if (operation == null)
-            {
-                WorldBattleSession.Shared.Abort(eventId);
-                WorldBattleSession.Shared.TryTakeReturn(out _);
-                loading = false;
-                SetCursorLocked(MouseControlActive && Application.isFocused);
-                if (status != null)
-                    status.text = "战斗场景加载失败，可重新进入事件点。";
-                yield break;
-            }
-            yield return operation;
-        }
     }
 
 }

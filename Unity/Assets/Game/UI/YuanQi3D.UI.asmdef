@@ -1,0 +1,10 @@
+{
+  "name": "YuanQi3D.UI",
+  "rootNamespace": "YuanQi3D.UI",
+  "references": [
+    "YuanQi3D.Common",
+    "YuanQi.Battle",
+    "Unity.ugui"
+  ],
+  "autoReferenced": true
+}

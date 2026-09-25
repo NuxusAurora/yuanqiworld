@@ -1,3 +1,4 @@
+using YuanQi3D.Common;
 using System;
 using System.Linq;
 using UnityEngine;
@@ -27,11 +28,10 @@ namespace YuanQi3D.Battle
         private void Build(Transform target, Material sourceMaterial)
         {
             actor = target;
-            Transform Find(string name) => target.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name);
-            forearms = new[] { Find("Forearm.L"), Find("Forearm.R") };
-            hands = new[] { Find("Hand.L"), Find("Hand.R") };
-            shins = new[] { Find("Shin.L"), Find("Shin.R") };
-            feet = new[] { Find("Foot.L"), Find("Foot.R") };
+            forearms = new[] { CharacterRig.For(actor).Get(RigPoint.LeftForearm), CharacterRig.For(actor).Get(RigPoint.RightForearm) };
+            hands = new[] { CharacterRig.For(actor).Get(RigPoint.LeftHand), CharacterRig.For(actor).Get(RigPoint.RightHand) };
+            shins = new[] { CharacterRig.For(actor).Get(RigPoint.LeftShin), CharacterRig.For(actor).Get(RigPoint.RightShin) };
+            feet = new[] { CharacterRig.For(actor).Get(RigPoint.LeftFoot), CharacterRig.For(actor).Get(RigPoint.RightFoot) };
             if (forearms.Any(b => b == null) || hands.Any(b => b == null) ||
                 shins.Any(b => b == null) || feet.Any(b => b == null))
                 throw new InvalidOperationException("Frozen frost needs forearm and foot bones.");

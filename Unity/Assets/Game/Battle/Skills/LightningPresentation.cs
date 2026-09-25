@@ -1,0 +1,35 @@
+using System.Collections;
+using UnityEngine;
+using YuanQi.Battle.Skills;
+using YuanQi.Battle.Resolution;
+namespace YuanQi3D.Battle
+{
+    internal sealed class LightningPresentation : VfxSkillPresentation<LightningSkillVfx>
+    {
+        public LightningPresentation(CombatantPresentation owner) : base(owner) { }
+        protected override LightningSkillVfx Create() => LightningSkillVfx.Spawn(Owner.transform, Owner.EffectMaterial);
+
+        public override IEnumerator Play(SkillPlaybackContext context)
+        {
+            var result = context.Result;
+            bool isDefeated = context.TargetDefeated;
+            if (context.Inherited) isDefeated = false;
+            context.PlayAudio(result.SkillId, "release");
+
+            var origin = context.Actor(result.CasterId);
+            Vector3 target = result.TargetId == 0
+                ? origin.transform.TransformPoint(new Vector3(0f, 1.4f, 12f))
+                : context.Actor(result.TargetId).HeadAimPoint;
+            Cast(LightningSkillVfx.Duration, effect => effect.BeginCast(target, result.TargetId != 0));
+            yield return new WaitForSeconds(LightningSkillVfx.ReleaseDelay + LightningSkillVfx.FlightDuration);
+            if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
+            {
+                context.PlayAudio(result.SkillId, "impact");
+                context.Actor(result.TargetId).PlayHit(isDefeated);
+            }
+            yield return new WaitForSeconds(LightningSkillVfx.Duration -
+                LightningSkillVfx.ReleaseDelay - LightningSkillVfx.FlightDuration);
+
+        }
+    }
+}

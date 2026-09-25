@@ -1,7 +1,17 @@
 {
   "name": "YuanQi3D.Editor",
   "rootNamespace": "YuanQi3D.Editor",
-  "references": ["YuanQi3D.Slice"],
-  "includePlatforms": ["Editor"],
+  "references": [
+    "YuanQi3D.Slice",
+    "YuanQi3D.Common",
+    "YuanQi3D.Sessions",
+    "YuanQi3D.Audio",
+    "YuanQi3D.Battle",
+    "YuanQi3D.UI",
+    "YuanQi3D.World"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
   "autoReferenced": true
 }

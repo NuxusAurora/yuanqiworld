@@ -1,3 +1,4 @@
+using YuanQi3D.Common;
 using System;
 using System.Linq;
 using UnityEngine;
@@ -6,7 +7,7 @@ using UnityEngine.Rendering;
 namespace YuanQi3D.Battle
 {
     /// <summary>Shadowed hands, a two-hand circle, a void sphere, and a travelling dark ray.</summary>
-    public sealed class DarkSkillVfx : MonoBehaviour
+    public sealed class DarkSkillVfx : MonoBehaviour, ISkillVfx
     {
         public const float ReleaseDelay = 1.28f;
         public const float Duration = 2.48f;
@@ -53,9 +54,8 @@ namespace YuanQi3D.Battle
         private void Build(Transform caster, Material particleMaterial)
         {
             actor = caster;
-            Transform Find(string name) => caster.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name);
-            leftArm = Find("Arm.L"); leftForearm = Find("Forearm.L"); leftHand = Find("Hand.L");
-            rightArm = Find("Arm.R"); rightForearm = Find("Forearm.R"); rightHand = Find("Hand.R");
+            leftArm = CharacterRig.For(actor).Get(RigPoint.LeftArm); leftForearm = CharacterRig.For(actor).Get(RigPoint.LeftForearm); leftHand = CharacterRig.For(actor).Get(RigPoint.LeftHand);
+            rightArm = CharacterRig.For(actor).Get(RigPoint.RightArm); rightForearm = CharacterRig.For(actor).Get(RigPoint.RightForearm); rightHand = CharacterRig.For(actor).Get(RigPoint.RightHand);
             if (leftArm == null || rightArm == null)
                 throw new InvalidOperationException("Dark needs both arm bones.");
             virtualHands = new Transform[2];
@@ -220,7 +220,7 @@ namespace YuanQi3D.Battle
         {
             Vector3 desired = Vector3.Lerp(hand.position, targetPosition, weight);
             if (lower != null)
-                GunCockPose.Solve(upper, lower, hand, desired, pole, rotation);
+                TwoBonePose.Solve(upper, lower, hand, desired, pole, rotation);
             else
             {
                 Vector3 from = hand.position - upper.position;

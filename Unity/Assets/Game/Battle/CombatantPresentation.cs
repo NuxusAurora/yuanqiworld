@@ -1,3 +1,4 @@
+using YuanQi3D.Common;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
@@ -31,13 +32,12 @@ namespace YuanQi3D.Battle
         private Quaternion stowedGripRotation;
         private GunCockPose cockPose;
         private TwoHandGunPose twoHandPose;
-        private LightSkillVfx lightVfx;
-        private DarkSkillVfx darkVfx;
-        private LightningSkillVfx lightningVfx;
-        private ThunderboltSkillVfx thunderboltVfx;
-        private TrapSkillVfx trapVfx;
-        private IceSkillVfx iceVfx;
         private FrozenFrostVfx frozenFrost;
+        private ActorSkillPresentations skills;
+        public ActorSkillPresentations Skills => skills ?? (skills = new ActorSkillPresentations(this));
+        public bool IsDefeated => defeated;
+        public Material EffectMaterial => muzzleMaterial;
+        public void PlaySkillAnimation(float duration) => PlayTemporaryState("Charge", duration);
         private float supportWeight;
         private float cockTime;
         private float handlingAnimatorSpeed = 1f;
@@ -87,7 +87,7 @@ namespace YuanQi3D.Battle
         {
             if (weaponPrefab == null)
                 return;
-            Transform socket = FindChild(transform, "WeaponSocket");
+            Transform socket = CharacterRig.For(transform).Get(RigPoint.WeaponSocket);
             if (socket == null)
                 throw new System.InvalidOperationException($"{name} has no WeaponSocket for {weaponPrefab.name}.");
             mountedWeapon = FindChild(socket, weaponPrefab.name);
@@ -120,9 +120,9 @@ namespace YuanQi3D.Battle
             rightBoot = new GameObject("RightBootQuickDrawHolster").transform;
             leftWaist = new GameObject("LeftWaistSheath").transform;
             rightWaist = new GameObject("RightWaistSheath").transform;
-            Transform shin = FindChild(transform, "Shin.R");
-            Transform ankle = FindChild(transform, "Foot.R");
-            Transform otherShin = FindChild(transform, "Shin.L");
+            Transform shin = CharacterRig.For(transform).Get(RigPoint.RightShin);
+            Transform ankle = CharacterRig.For(transform).Get(RigPoint.RightFoot);
+            Transform otherShin = CharacterRig.For(transform).Get(RigPoint.LeftShin);
             rightBoot.SetParent(shin != null ? shin : transform, false);
             leftWaist.SetParent(transform, false);
             rightWaist.SetParent(transform, false);
@@ -237,7 +237,7 @@ namespace YuanQi3D.Battle
         public void DrawGun()
         {
             if (mountedWeapon == null) return;
-            Transform socket = FindChild(transform, "WeaponSocket");
+            Transform socket = CharacterRig.For(transform).Get(RigPoint.WeaponSocket);
             mountedWeapon.SetParent(socket, false);
             mountedWeapon.localPosition = Vector3.zero;
             mountedWeapon.rotation = transform.rotation * weaponPrefab.transform.localRotation;
@@ -250,8 +250,8 @@ namespace YuanQi3D.Battle
         {
             if (leftBlade == null) return;
             StowWeapons();
-            Transform leftHand = FindChild(transform, "Hand.L") ?? FindChild(transform, "Arm.L");
-            Transform rightHand = FindChild(transform, "Hand.R") ?? FindChild(transform, "Arm.R");
+            Transform leftHand = CharacterRig.For(transform).Get(RigPoint.LeftHand) ?? CharacterRig.For(transform).Get(RigPoint.LeftArm);
+            Transform rightHand = CharacterRig.For(transform).Get(RigPoint.RightHand) ?? CharacterRig.For(transform).Get(RigPoint.RightArm);
             if (leftHand == null || rightHand == null) return;
             leftBlade.SetParent(rightHand, false);
             rightBlade.SetParent(leftHand, false);
@@ -284,126 +284,6 @@ namespace YuanQi3D.Battle
             effects.Add(EnergyChargeVfx.Spawn(transform, muzzleMaterial).gameObject);
         }
 
-        public void PreviewLight()
-        {
-            if (defeated || lightVfx != null) return;
-            lightVfx = LightSkillVfx.Spawn(transform, muzzleMaterial);
-            effects.RemoveAll(item => item == null);
-            effects.Add(lightVfx.gameObject);
-        }
-
-        public void StopLightPreview()
-        {
-            if (lightVfx == null || lightVfx.IsCasting) return;
-            effects.Remove(lightVfx.gameObject);
-            Destroy(lightVfx.gameObject);
-            lightVfx = null;
-        }
-
-        public void PlayLightCast()
-        {
-            if (defeated) return;
-            PreviewLight();
-            PlayTemporaryState("Charge", LightSkillVfx.Duration);
-            lightVfx.BeginCast();
-        }
-
-        public void PreviewDark()
-        {
-            if (defeated || darkVfx != null) return;
-            darkVfx = DarkSkillVfx.Spawn(transform, muzzleMaterial);
-            effects.RemoveAll(item => item == null);
-            effects.Add(darkVfx.gameObject);
-        }
-
-        public void StopDarkPreview()
-        {
-            if (darkVfx == null || darkVfx.IsCasting) return;
-            effects.Remove(darkVfx.gameObject);
-            Destroy(darkVfx.gameObject);
-            darkVfx = null;
-        }
-
-        public void PlayDarkCast(Vector3 target, bool fireRay)
-        {
-            if (defeated) return;
-            PreviewDark();
-            PlayTemporaryState("Charge", DarkSkillVfx.Duration);
-            darkVfx.BeginCast(target, fireRay);
-        }
-
-        public void PreviewLightning()
-        {
-            if (defeated || lightningVfx != null) return;
-            lightningVfx = LightningSkillVfx.Spawn(transform, muzzleMaterial);
-            effects.RemoveAll(item => item == null);
-            effects.Add(lightningVfx.gameObject);
-        }
-
-        public void StopLightningPreview()
-        {
-            if (lightningVfx == null || lightningVfx.IsCasting) return;
-            effects.Remove(lightningVfx.gameObject);
-            Destroy(lightningVfx.gameObject);
-            lightningVfx = null;
-        }
-
-        public void PlayLightningCast(Vector3 target, bool throwSpear)
-        {
-            if (defeated) return;
-            PreviewLightning();
-            PlayTemporaryState("Charge", LightningSkillVfx.Duration);
-            lightningVfx.BeginCast(target, throwSpear);
-        }
-
-        public void PreviewThunderbolt()
-        {
-            if (defeated || thunderboltVfx != null) return;
-            thunderboltVfx = ThunderboltSkillVfx.Spawn(transform, muzzleMaterial);
-            effects.RemoveAll(item => item == null);
-            effects.Add(thunderboltVfx.gameObject);
-        }
-
-        public void StopThunderboltPreview()
-        {
-            if (thunderboltVfx == null || thunderboltVfx.IsCasting) return;
-            effects.Remove(thunderboltVfx.gameObject);
-            Destroy(thunderboltVfx.gameObject);
-            thunderboltVfx = null;
-        }
-
-        public void PlayThunderboltCast(Vector3 target, bool hasTarget, SliceOutcome outcome)
-        {
-            if (defeated) return;
-            PreviewThunderbolt();
-            PlayTemporaryState("Charge", ThunderboltSkillVfx.Duration);
-            thunderboltVfx.BeginCast(target, hasTarget, outcome);
-        }
-
-        public void PreviewIce()
-        {
-            if (defeated || iceVfx != null) return;
-            iceVfx = IceSkillVfx.Spawn(transform, muzzleMaterial);
-            effects.RemoveAll(item => item == null);
-            effects.Add(iceVfx.gameObject);
-        }
-
-        public void StopIcePreview()
-        {
-            if (iceVfx == null || iceVfx.IsCasting) return;
-            effects.Remove(iceVfx.gameObject);
-            Destroy(iceVfx.gameObject);
-            iceVfx = null;
-        }
-
-        public void PlayIceCast(Vector3 target, bool hasTarget, bool reflected, bool blocked)
-        {
-            if (defeated) return;
-            PreviewIce();
-            PlayTemporaryState("Charge", IceSkillVfx.Duration);
-            iceVfx.BeginCast(target, hasTarget, reflected, blocked);
-        }
-
         public void SetFrozenFrost(bool frozen)
         {
             if (frozen)
@@ -417,37 +297,11 @@ namespace YuanQi3D.Battle
             }
         }
 
-        public TrapSkillVfx TrapVfx => trapVfx;
-
-        public void PreviewTrap()
-        {
-            if (defeated || trapVfx != null) return;
-            trapVfx = TrapSkillVfx.Spawn(transform);
-            effects.RemoveAll(item => item == null);
-            effects.Add(trapVfx.gameObject);
-        }
-
-        public void StopTrapPreview()
-        {
-            if (trapVfx == null || trapVfx.IsCasting) return;
-            effects.Remove(trapVfx.gameObject);
-            Destroy(trapVfx.gameObject);
-            trapVfx = null;
-        }
-
-        public void PlayTrapCast()
-        {
-            if (defeated) return;
-            PreviewTrap();
-            PlayTemporaryState("Charge", TrapSkillVfx.Duration);
-            trapVfx.BeginCast();
-        }
-
         public void PlayFire(Vector3 target)
         {
             if (defeated)
                 return;
-            if (mountedWeapon != null && mountedWeapon.parent != FindChild(transform, "WeaponSocket"))
+            if (mountedWeapon != null && mountedWeapon.parent != CharacterRig.For(transform).Get(RigPoint.WeaponSocket))
                 DrawGun();
             gunAimPoint = target;
             PlayTemporaryState("Fire", 0.58f);
@@ -467,7 +321,7 @@ namespace YuanQi3D.Battle
             // Calibrating during the crouch would carry that angle into aim.
             PlayState("Idle", 0f);
             if (animator != null) animator.Update(0f);
-            Transform socket = FindChild(transform, "WeaponSocket");
+            Transform socket = CharacterRig.For(transform).Get(RigPoint.WeaponSocket);
             if (socket != null && weaponPrefab != null)
                 drawnGripRotation = Quaternion.Inverse(socket.rotation) * transform.rotation * weaponPrefab.transform.localRotation;
             string state = animator != null && animator.HasState(0, Animator.StringToHash("GunDraw"))
@@ -516,12 +370,7 @@ namespace YuanQi3D.Battle
                 if (holding) twoHandPose?.Apply(supportWeight, gunAimPoint);
             }
             else supportWeight = 0f;
-            if (lightVfx != null) lightVfx.ApplyPose();
-            if (darkVfx != null) darkVfx.ApplyPose();
-            if (lightningVfx != null) lightningVfx.ApplyPose();
-            if (thunderboltVfx != null) thunderboltVfx.ApplyPose();
-            if (trapVfx != null) trapVfx.ApplyPose();
-            if (iceVfx != null) iceVfx.ApplyPose();
+            skills?.ApplyPose();
             if (frozenFrost != null) frozenFrost.ApplyPose();
         }
 
@@ -842,18 +691,13 @@ namespace YuanQi3D.Battle
 
         public void CancelEffects()
         {
+            skills?.Cancel();
             StopAllCoroutines();
             EndHandling();
             animationToken++;
             foreach (var effect in effects)
                 if (effect != null) Destroy(effect);
             effects.Clear();
-            lightVfx = null;
-            darkVfx = null;
-            lightningVfx = null;
-            thunderboltVfx = null;
-            trapVfx = null;
-            iceVfx = null;
             if (!defeated && ownedMaterials != null)
             {
                 RestoreBaseColors();
@@ -864,6 +708,7 @@ namespace YuanQi3D.Battle
 
         private void OnDestroy()
         {
+            skills?.Cancel();
             foreach (var material in bladeMaterials)
                 if (material != null) Destroy(material);
             foreach (var mesh in bladeMeshes)

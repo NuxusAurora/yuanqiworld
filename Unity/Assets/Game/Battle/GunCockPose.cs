@@ -1,3 +1,4 @@
+using YuanQi3D.Common;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -22,9 +23,9 @@ namespace YuanQi3D.Battle
             Vector3? aimPoint, Quaternion[] drawRotations)
         {
             this.actor = actor;
-            rightArm = Find(actor, "Arm.R"); rightForearm = Find(actor, "Forearm.R"); rightHand = Find(actor, "Hand.R");
-            leftArm = Find(actor, "Arm.L"); leftForearm = Find(actor, "Forearm.L"); leftHand = Find(actor, "Hand.L");
-            socket = Find(actor, "WeaponSocket"); muzzle = Find(weapon, "MuzzleAnchor"); grip = Find(weapon, "GripAnchor");
+            rightArm = CharacterRig.For(actor).Get(RigPoint.RightArm); rightForearm = CharacterRig.For(actor).Get(RigPoint.RightForearm); rightHand = CharacterRig.For(actor).Get(RigPoint.RightHand);
+            leftArm = CharacterRig.For(actor).Get(RigPoint.LeftArm); leftForearm = CharacterRig.For(actor).Get(RigPoint.LeftForearm); leftHand = CharacterRig.For(actor).Get(RigPoint.LeftHand);
+            socket = CharacterRig.For(actor).Get(RigPoint.WeaponSocket); muzzle = Find(weapon, "MuzzleAnchor"); grip = Find(weapon, "GripAnchor");
             Transform slideTransform = Find(weapon, "Slide");
             if (slideTransform != null) slide = slideTransform.GetComponent<Renderer>();
             joints = new[] { rightArm, rightForearm, rightHand, leftArm, leftForearm, leftHand };
@@ -52,7 +53,7 @@ namespace YuanQi3D.Battle
             float release = Mathf.SmoothStep(0, 1, (seconds - .57f) / .25f);
             float weight = reach * (1-release);
             Vector3 rightTarget = actor.TransformPoint(new Vector3(rightSign*.075f, 1.42f, .35f));
-            Solve(rightArm, rightForearm, rightHand, Vector3.Lerp(rightHand.position, rightTarget, weight),
+            TwoBonePose.Solve(rightArm, rightForearm, rightHand, Vector3.Lerp(rightHand.position, rightTarget, weight),
                 actor.right * rightSign + actor.forward * .2f, rightHand.rotation);
             Vector3 direction = (muzzle.position-grip.position).normalized;
             float pull = Mathf.SmoothStep(0, 1, (seconds-.20f)/.16f) * (1-Mathf.SmoothStep(0, 1, (seconds-.50f)/.07f));
@@ -60,7 +61,7 @@ namespace YuanQi3D.Battle
             Vector3 contact = slide.bounds.center-direction*.065f+actor.up*.015f;
             Quaternion palmRotation = Quaternion.Slerp(leftHand.rotation, rightHand.rotation, weight);
             Vector3 leftTarget = contact-palmRotation*palmOffset;
-            Solve(leftArm, leftForearm, leftHand, Vector3.Lerp(leftHand.position, leftTarget, weight),
+            TwoBonePose.Solve(leftArm, leftForearm, leftHand, Vector3.Lerp(leftHand.position, leftTarget, weight),
                 -actor.right*rightSign+actor.forward*.25f, palmRotation);
         }
 
@@ -82,19 +83,7 @@ namespace YuanQi3D.Battle
             return result;
         }
 
-        internal static void Solve(Transform upper, Transform lower, Transform hand, Vector3 target, Vector3 pole, Quaternion rotation)
-        {
-            Vector3 shoulder = upper.position;
-            float a = Vector3.Distance(shoulder, lower.position), b = Vector3.Distance(lower.position, hand.position);
-            Vector3 axis = (target-shoulder).normalized;
-            float distance = Mathf.Clamp(Vector3.Distance(target, shoulder), Mathf.Abs(a-b)+.001f, a+b-.001f);
-            float along = (a*a-b*b+distance*distance)/(2*distance);
-            Vector3 bend = Vector3.ProjectOnPlane(pole, axis).normalized;
-            Vector3 elbow = shoulder+axis*along+bend*Mathf.Sqrt(Mathf.Max(0,a*a-along*along));
-            upper.rotation = Quaternion.FromToRotation(lower.position-shoulder, elbow-shoulder)*upper.rotation;
-            lower.rotation = Quaternion.FromToRotation(hand.position-lower.position, shoulder+axis*distance-lower.position)*lower.rotation;
-            hand.rotation = rotation;
-        }
+
 
         private static Transform Find(Transform root, string name)
         {

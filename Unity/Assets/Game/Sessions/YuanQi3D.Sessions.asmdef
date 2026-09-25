@@ -1,0 +1,8 @@
+{
+  "name": "YuanQi3D.Sessions",
+  "rootNamespace": "YuanQi3D.Sessions",
+  "references": [
+    "YuanQi3D.Common"
+  ],
+  "autoReferenced": true
+}

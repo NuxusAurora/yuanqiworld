@@ -30,11 +30,9 @@ namespace YuanQi3D.World
         private Vector3 worldPosition;
         private BattleReturnResult result;
 
-        public static WorldBattleSession Shared { get; private set; } = new WorldBattleSession();
-        public static void StartNewGame() => Shared = new WorldBattleSession();
+        public static WorldBattleSession Shared => YuanQi3D.Sessions.GameSession.Shared.World;
+        public static void StartNewGame() => YuanQi3D.Sessions.GameSession.Reset();
 
-        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
-        private static void ResetOnApplicationStart() => StartNewGame();
 
         public string ActiveEventId => activeEventId;
         public string ReturnSceneName => worldSceneName;

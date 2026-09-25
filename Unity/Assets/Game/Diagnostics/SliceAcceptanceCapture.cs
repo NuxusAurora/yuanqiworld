@@ -93,7 +93,7 @@ namespace YuanQi3D.Diagnostics
                     catalog.CurrentBattle.Confirm(2, "Energy", 0);
                     catalog.CurrentBattle.Advance();
                 }
-                catalog.CurrentBattle.Classic.DebugAdjustEnergy(1, 50);
+                catalog.CurrentBattle.DebugAdjustEnergy(1, 50);
                 menu.ShowCategories();
                 menu.OpenCategory(BattleCardCategory.Physical);
                 yield return CaptureOpenedCardMenu("physical-groups");
@@ -691,11 +691,11 @@ namespace YuanQi3D.Diagnostics
                 yield return null;
                 var duel = FindFirstObjectByType<BattlePrototypeController>();
                 if (!DuelModeSession.Active || duel.CurrentBattle.ParticipantCount != 2 ||
-                    duel.CurrentBattle.Classic.State.Actions.Count != 0)
+                    duel.CurrentBattle.LockedActionCount != 0)
                     throw new InvalidOperationException("Duel did not start from an unlocked one-on-one state.");
                 yield return Capture("duel-start");
                 if (!duel.ConfirmPlayerAction(SliceSkill.Energy, 0) ||
-                    !duel.CurrentBattle.Classic.State.Actions.ContainsKey(2))
+                    !duel.CurrentBattle.HasLockedAction(2))
                     throw new InvalidOperationException("Duel AI did not submit its preselected action.");
                 yield return new WaitUntil(() => !duel.IsPresenting);
                 duel.ReturnToWorld();
@@ -727,7 +727,7 @@ namespace YuanQi3D.Diagnostics
                 yield return null;
                 var review = FindFirstObjectByType<BattlePrototypeController>();
                 review.View.ReleaseMouseControl();
-                review.CurrentBattle.Classic.DebugAdjustEnergy(1, 1);
+                review.CurrentBattle.DebugAdjustEnergy(1, 1);
                 review.Menu.OpenCategory(BattleCardCategory.Physical);
                 review.Menu.ChooseSlot(1); // 枪械
                 review.Menu.ChooseSlot(1);
@@ -1114,7 +1114,7 @@ namespace YuanQi3D.Diagnostics
         {
             deadline += 35f;
             if (battle.CurrentBattle.Energy(1) < 1)
-                battle.CurrentBattle.Classic.DebugAdjustEnergy(1, 1);
+                battle.CurrentBattle.DebugAdjustEnergy(1, 1);
             var playback = FindFirstObjectByType<BattlePresentationPlayer>();
             var actor = GameObject.Find("PlayerCombatant");
             var handling = actor.GetComponent<CombatantPresentation>();
@@ -1268,7 +1268,7 @@ namespace YuanQi3D.Diagnostics
                 yield return Capture("participants-" + count);
             }
             yield return Press(Key.F6);
-            battle.CurrentBattle.Classic.DebugAdjustEnergy(1, 1);
+            battle.CurrentBattle.DebugAdjustEnergy(1, 1);
             battle.Menu.ShowCategories();
             if (!battle.Menu.Cards.Select(card => card.Key).SequenceEqual(new[] { "category-0", "category-1", "category-3" }))
                 throw new InvalidOperationException("Physical category did not appear after gaining energy.");

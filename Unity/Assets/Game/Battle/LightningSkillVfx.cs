@@ -1,3 +1,4 @@
+using YuanQi3D.Common;
 using System;
 using System.Linq;
 using UnityEngine;
@@ -6,7 +7,7 @@ using UnityEngine.Rendering;
 namespace YuanQi3D.Battle
 {
     /// <summary>Electricity gathers from both hands into a spear, then flies at a chosen combatant.</summary>
-    public sealed class LightningSkillVfx : MonoBehaviour
+    public sealed class LightningSkillVfx : MonoBehaviour, ISkillVfx
     {
         public const float ReleaseDelay = .82f;
         public const float FlightDuration = .48f;
@@ -56,10 +57,9 @@ namespace YuanQi3D.Battle
         private void Build(Transform caster, Material particleMaterial)
         {
             actor = caster;
-            Transform Find(string name) => caster.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name);
-            leftArm = Find("Arm.L"); leftForearm = Find("Forearm.L"); leftHand = Find("Hand.L");
-            rightClavicle = Find("Clavicle.R");
-            rightArm = Find("Arm.R"); rightForearm = Find("Forearm.R"); rightHand = Find("Hand.R");
+            leftArm = CharacterRig.For(actor).Get(RigPoint.LeftArm); leftForearm = CharacterRig.For(actor).Get(RigPoint.LeftForearm); leftHand = CharacterRig.For(actor).Get(RigPoint.LeftHand);
+            rightClavicle = CharacterRig.For(actor).Get(RigPoint.RightClavicle);
+            rightArm = CharacterRig.For(actor).Get(RigPoint.RightArm); rightForearm = CharacterRig.For(actor).Get(RigPoint.RightForearm); rightHand = CharacterRig.For(actor).Get(RigPoint.RightHand);
             if (leftArm == null || rightArm == null)
                 throw new InvalidOperationException("Lightning needs both arm bones.");
             rightSide = Mathf.Sign(actor.InverseTransformPoint(rightArm.position).x);
@@ -169,7 +169,7 @@ namespace YuanQi3D.Battle
             Vector3 handTarget = Vector3.Lerp(rightHand.position, Vector3.Lerp(raised, extended, throwWeight), windup * weight);
             Quaternion handRotation = Quaternion.LookRotation(aim, actor.up);
             if (rightForearm != null)
-                GunCockPose.Solve(rightArm, rightForearm, rightHand, handTarget,
+                TwoBonePose.Solve(rightArm, rightForearm, rightHand, handTarget,
                     actor.right * rightSide + actor.forward * .3f, handRotation);
             else
             {

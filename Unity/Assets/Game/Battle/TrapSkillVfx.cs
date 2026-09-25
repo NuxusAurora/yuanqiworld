@@ -1,3 +1,4 @@
+using YuanQi3D.Common;
 using System;
 using System.Linq;
 using UnityEngine;
@@ -6,7 +7,7 @@ using UnityEngine.Rendering;
 namespace YuanQi3D.Battle
 {
     /// <summary>A hand-torn void with a restrained spatial ripple and a reflected dark ray.</summary>
-    public sealed class TrapSkillVfx : MonoBehaviour
+    public sealed class TrapSkillVfx : MonoBehaviour, ISkillVfx
     {
         public const float Duration = 2.55f;
         public const float ReflectionDuration = .38f;
@@ -55,8 +56,8 @@ namespace YuanQi3D.Battle
         {
             actor = caster;
             Transform Find(string name) => caster.GetComponentsInChildren<Transform>(true).FirstOrDefault(t => t.name == name);
-            leftArm = Find("Arm.L"); leftForearm = Find("Forearm.L"); leftHand = Find("Hand.L");
-            rightArm = Find("Arm.R"); rightForearm = Find("Forearm.R"); rightHand = Find("Hand.R");
+            leftArm = CharacterRig.For(actor).Get(RigPoint.LeftArm); leftForearm = CharacterRig.For(actor).Get(RigPoint.LeftForearm); leftHand = CharacterRig.For(actor).Get(RigPoint.LeftHand);
+            rightArm = CharacterRig.For(actor).Get(RigPoint.RightArm); rightForearm = CharacterRig.For(actor).Get(RigPoint.RightForearm); rightHand = CharacterRig.For(actor).Get(RigPoint.RightHand);
             if (leftArm == null || rightArm == null)
                 throw new InvalidOperationException("Trap needs both arm bones.");
             virtualHands = new Transform[2];
@@ -157,7 +158,7 @@ namespace YuanQi3D.Battle
             Vector3 target, Vector3 pole, Quaternion rotation, float weight)
         {
             Vector3 desired = Vector3.Lerp(hand.position, target, weight);
-            if (lower != null) GunCockPose.Solve(upper, lower, hand, desired, pole, rotation);
+            if (lower != null) TwoBonePose.Solve(upper, lower, hand, desired, pole, rotation);
             else
             {
                 Vector3 from = hand.position - upper.position;

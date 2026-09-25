@@ -1,12 +1,29 @@
 {
   "name": "YuanQi3D.Slice.EditModeTests",
   "rootNamespace": "YuanQi3D.Tests",
-  "references": ["YuanQi3D.Slice", "YuanQi3D.Editor", "Unity.InputSystem", "YuanQi.Battle"],
-  "includePlatforms": ["Editor"],
+  "references": [
+    "YuanQi3D.Slice",
+    "YuanQi3D.Editor",
+    "Unity.InputSystem",
+    "YuanQi.Battle",
+    "YuanQi3D.Common",
+    "YuanQi3D.Sessions",
+    "YuanQi3D.Audio",
+    "YuanQi3D.Battle",
+    "YuanQi3D.UI",
+    "YuanQi3D.World"
+  ],
+  "includePlatforms": [
+    "Editor"
+  ],
   "excludePlatforms": [],
-  "optionalUnityReferences": ["TestAssemblies"],
+  "optionalUnityReferences": [
+    "TestAssemblies"
+  ],
   "overrideReferences": true,
-  "precompiledReferences": ["nunit.framework.dll"],
+  "precompiledReferences": [
+    "nunit.framework.dll"
+  ],
   "autoReferenced": false,
   "defineConstraints": [],
   "versionDefines": [],
