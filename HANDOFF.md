@@ -1,5 +1,9 @@
 # 当前交接（2026-09-27）
 
+## 最新：EarthBuilder 使用说明
+
+已为本机 `D:\tool\earth-builder` 建立个人 `$earth-builder` skill，并在工具仓库与本项目 `AGENTS.md` 写入协作边界；本项目 `RUNBOOK.md` 已加入入口、接入范围和验证方式。该工具当前以 `WorldConfig` JSON/可选灰度 PNG 驱动独立 Unity 生成器，生成输出会替换工具工程的 `Assets/WorldBuilder/Generated/`。本次只更新使用说明，没有执行生成、修改既有场景或验收正在进行的 StowawayBeach/地形工作。后续实际接入时按各功能独立范围适配，并遵守 Unity 测试队列。工作记录：`WorkLogs/2026-09-27-02-earth-builder-guidance.md`。
+
 ## 最新：零风格树木与房屋可复用样品
 
 按用户要求参照主角零制作 `ZeroStyle` 独立环境资产包：Broadleaf、Pine、Sapling 三种树，Cottage、Lodge 两种房屋。保存一致四视图、可编辑 Blender、FBX、URP 材质、三档 LOD 和简化碰撞 Prefab。几何包含叶片/枝条、屋瓦/梁柱/窗格/石基；同风格复用 Prefab，新风格另建包。源码与输入 `Blender/Environment/ZeroStyle/`，工具 `Tools/EnvironmentSamples/`，Unity 资产 `Unity/Assets/Art/Environment/ZeroStyle/`。方案与边界见 `Design/ENVIRONMENT_SAMPLES.md`。

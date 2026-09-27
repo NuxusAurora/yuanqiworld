@@ -11,6 +11,12 @@
 
 本页给出可直接使用的入口。当前事实与下一步以 `HANDOFF.md` 和 `WorkLogs/` 最新记录为准；玩法内容见 `Design/CURRENT_STATE.md`，验证细节见 `Tools/Validation/README.md`。
 
+## EarthBuilder 世界生成工具
+
+- 个人 skill：`C:\Users\jacky\.codex\skills\earth-builder\SKILL.md`；本机独立工具：`D:\tool\earth-builder\`。工具入口是其 `UnityProject/`，配置样例在 `UnityProject/Assets/WorldBuilder/Configs/`，可选灰度 PNG 在 `Inputs/`；运行方法和输出以工具自己的 `RUNBOOK.md` 为准。
+- 本项目唯一 Unity 工程仍是下文的 `Unity/`。若使用 EarthBuilder 为本项目制作场景，先在当前工作树中确定功能专属的 Editor 适配器、配置和高度图路径，检查生成范围，再在 `Unity/` 内生成；不能把工具工程的 `Assets/WorldBuilder/Generated/` 当成本项目输出，也不能直接运行其演示生成器替换正式场景。
+- 验证时先校验 `WorldConfig`，然后按下文队列规则运行 Unity 编译、对应生成入口及场景检查；有视觉要求再查看实际场景或 Player。适配器的入口、输出与验证证据应随具体功能记录。本节是工具使用指引，不代表现有未提交的 EarthBuilder 接入或场景已通过验收。
+
 ## 工程入口
 
 - Git 仓库根目录是本目录 `YuanQi_3D/`；唯一 Unity 工程是 `Unity/`，不要把仓库根目录作为 Unity 项目打开。
