@@ -1,0 +1,7 @@
+{
+  "name": "YuanQi.StowawayBeach",
+  "references": [
+    "Unity.InputSystem"
+  ],
+  "autoReferenced": false
+}

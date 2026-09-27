@@ -1,5 +1,15 @@
 # 当前交接（2026-09-27）
 
+## 最新：偷渡海滩可探索场景
+
+已用本机 EarthBuilder 的实际高度图生成器制作独立 256 m 海滩，并在 Blender 制作小艇、两种礁石、吊机、货箱和木桶；六件资产保留可编辑源文件、一致四视图及 FBX。场景包含月夜海面、浅海雾、碎石草丛、码头、仓库、能源管线和哨所入口，复用 ZeroStyle 树木/房屋及零角色。旧项目保持只读，剧情两段直接核对旧源码；空间布局属于 3D 表现推断。当前完成环境与探索展示，未接入战斗、冒险进度、存档或环境音。
+
+入口：`Builds/StowawayBeach/StowawayBeach.exe`；Unity 场景为 `Unity/Assets/StowawayBeach/Generated/StowawayBeach.unity`。WASD 移动、右键转镜头、Shift 跑、空格跳、E 阅读、Tab 飞行、R 复位。源码与重建命令见 `Tools/StowawayBeach/README.md`，设计和边界见 `Design/STOWAWAY_BEACH.md`。生成器、输入与输出限定在 StowawayBeach；生成目录、构建和验证输出不提交，新检出先 Generate Level。游戏运行不依赖 EarthBuilder/Blender 服务。
+
+验证：六件 FBX 往返尺寸/UV/材质通过，证据 `Generated/Validation/stowaway-beach/fbx-roundtrip.json`。最终 Unity 队列 #116 编译、地形/URP/碰撞检查及 Windows 构建成功，日志 `Generated/Validation/stowaway-beach/build-06.log`。实际 Player 逐帧走通七段 CharacterController 路线，退出 0、写入 PASS；八张环境截图和一张中文游戏 UI 截图保存在 `Generated/Acceptance/stowaway-beach-release/`，已检查画面。没有声称真人手感、音频、性能预算或全项目玩法回归通过。
+
+解耦复核：独立 Runtime 仅引用 Input System；Editor 引用自身 Runtime 与 URP，不引入 Battle/Sessions 或旧项目运行时依赖。已有 Animator、Build Settings、Terrain/桥梁等未提交工作保留。下一步可根据试玩反馈细调观感，再单独接入港口哨所及冒险流程。工作记录：`WorkLogs/2026-09-27-03-stowaway-beach.md`。
+
 ## 最新：EarthBuilder 使用说明
 
 已为本机 `D:\tool\earth-builder` 建立个人 `$earth-builder` skill，并在工具仓库与本项目 `AGENTS.md` 写入协作边界；本项目 `RUNBOOK.md` 已加入入口、接入范围和验证方式。该工具当前以 `WorldConfig` JSON/可选灰度 PNG 驱动独立 Unity 生成器，生成输出会替换工具工程的 `Assets/WorldBuilder/Generated/`。本次只更新使用说明，没有执行生成、修改既有场景或验收正在进行的 StowawayBeach/地形工作。后续实际接入时按各功能独立范围适配，并遵守 Unity 测试队列。工作记录：`WorkLogs/2026-09-27-02-earth-builder-guidance.md`。

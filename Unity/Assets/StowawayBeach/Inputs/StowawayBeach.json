@@ -1,0 +1,74 @@
+{
+  "schemaVersion": 1,
+  "name": "StowawayBeach",
+  "seed": 92701,
+  "terrain": {
+    "size": 256,
+    "height": 32,
+    "resolution": 1025,
+    "waterHeight": 6,
+    "noiseScale": 0.01,
+    "islandRadius": 0.85,
+    "heightmapAssetPath": "Assets/StowawayBeach/Inputs/BeachHeight.png"
+  },
+  "road": {
+    "width": 3,
+    "points": [
+      {
+        "x": -48,
+        "z": -6
+      },
+      {
+        "x": -40,
+        "z": 7
+      },
+      {
+        "x": -26,
+        "z": 15
+      },
+      {
+        "x": -7,
+        "z": 19
+      },
+      {
+        "x": 13,
+        "z": 23
+      },
+      {
+        "x": 32,
+        "z": 32
+      },
+      {
+        "x": 48,
+        "z": 41
+      },
+      {
+        "x": 64,
+        "z": 48
+      }
+    ]
+  },
+  "river": {
+    "width": 1,
+    "points": [
+      {
+        "x": 500,
+        "z": 500
+      },
+      {
+        "x": 510,
+        "z": 510
+      }
+    ]
+  },
+  "lakes": [],
+  "buildings": {
+    "count": 0,
+    "width": 8,
+    "depth": 8,
+    "floors": 1
+  },
+  "vegetation": {
+    "treeCount": 0
+  }
+}

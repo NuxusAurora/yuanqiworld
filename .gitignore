@@ -26,3 +26,7 @@ Generated/LocalArchives/
 Generated/Audio/
 Generated/Quaternius/
 *.blend1
+
+# Reproducible StowawayBeach bakes; source models, inputs and builder are versioned.
+/Unity/Assets/StowawayBeach/Generated/
+/Unity/Assets/StowawayBeach/Generated.meta

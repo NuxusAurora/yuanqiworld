@@ -1,0 +1,13 @@
+{
+  "source": "D:\\tool\\earth-builder",
+  "source_sha256": {
+    "WorldConfig.cs": "9c973e908659850185031de6af366ec4e6dd0b6b9dc78fc58ef18499dc47286a",
+    "WorldBuilderGenerator.cs": "58941489d75c34194c9b391a7be02fc796c7c9e41a6c8ceb6900263cc3027462"
+  },
+  "adaptations": [
+    "Output and heightmap paths scoped to StowawayBeach",
+    "URP shader",
+    "Explorer provided by level runtime; remove old-input explorer and cube verification",
+    "Separate namespace and Editor-only assembly"
+  ]
+}

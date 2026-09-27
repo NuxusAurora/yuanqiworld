@@ -1,5 +1,12 @@
 # 新 Agent 运行指南
 
+## 偷渡海滩独立环境关卡（2026-09-27）
+
+- 查看：`Builds/StowawayBeach/StowawayBeach.exe`；Unity 场景：`Unity/Assets/StowawayBeach/Generated/StowawayBeach.unity`。WASD、右键转向、Shift 跑步、空格跳跃；E 阅读，Tab 飞行，Q/E 升降，R 回登陆点。
+- 源模型与四视图：`Blender/Environment/StowawayBeach/`；工具与完整重建/验证命令：`Tools/StowawayBeach/README.md`；输入：`Unity/Assets/StowawayBeach/Inputs/`；生成入口：`BeachLevelBuilder.Build`。
+- 通过项目内固定的 earth-builder Editor 适配版本生成；原工具只读。烘焙场景不提交，首次检出后用 `YuanQi3D > Stowaway Beach > Generate Level` 生成，重建替换本关 Generated 目录。永久编辑写回源文件。
+- 专用 Player 的 `-beachReview <绝对输出目录>` 逐帧走七段路线并捕获八视角；语义边界与旧版出处见 `Design/STOWAWAY_BEACH.md`。正式游戏入口及战斗/存档保持原状。
+
 ## 零风格环境样品（2026-09-27）
 
 - 直接查看：`Builds/EnvironmentSamples/ZeroStyleSamples.exe`。WASD 移动、右键转向、Shift 加速、空格跳跃；Tab 切换步行/飞行，Q/E 在飞行时升降，Esc 释放鼠标。
