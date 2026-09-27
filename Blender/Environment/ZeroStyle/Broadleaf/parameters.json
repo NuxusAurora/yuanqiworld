@@ -1,0 +1,15 @@
+{
+  "id": "Broadleaf",
+  "kind": "tree",
+  "height": 7.911,
+  "lodTriangles": [
+    40656,
+    8535,
+    1323
+  ],
+  "source": "Blender/Environment/ZeroStyle/Broadleaf",
+  "model": "Broadleaf.fbx",
+  "selectedGeometry": "editable_blender",
+  "hunyuanComparison": "reviewed_not_selected",
+  "hunyuanReview": "Blender/Environment/ZeroStyle/Broadleaf/hunyuan-review.json"
+}

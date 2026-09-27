@@ -1,0 +1,15 @@
+{
+  "id": "Pine",
+  "kind": "tree",
+  "height": 9.249,
+  "lodTriangles": [
+    50400,
+    10658,
+    1714
+  ],
+  "source": "Blender/Environment/ZeroStyle/Pine",
+  "model": "Pine.fbx",
+  "selectedGeometry": "editable_blender",
+  "hunyuanComparison": "reviewed_not_selected",
+  "hunyuanReview": "Blender/Environment/ZeroStyle/Pine/hunyuan-review.json"
+}

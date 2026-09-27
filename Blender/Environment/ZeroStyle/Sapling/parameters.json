@@ -1,0 +1,15 @@
+{
+  "id": "Sapling",
+  "kind": "tree",
+  "height": 4.403,
+  "lodTriangles": [
+    16176,
+    3754,
+    670
+  ],
+  "source": "Blender/Environment/ZeroStyle/Sapling",
+  "model": "Sapling.fbx",
+  "selectedGeometry": "editable_blender",
+  "hunyuanComparison": "reviewed_not_selected",
+  "hunyuanReview": "Blender/Environment/ZeroStyle/Sapling/hunyuan-review.json"
+}

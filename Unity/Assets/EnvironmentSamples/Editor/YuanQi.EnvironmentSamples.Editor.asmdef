@@ -1,0 +1,7 @@
+{
+  "name": "YuanQi.EnvironmentSamples.Editor",
+  "rootNamespace": "YuanQi.EnvironmentSamples.Editor",
+  "references": ["YuanQi.EnvironmentSamples"],
+  "includePlatforms": ["Editor"],
+  "autoReferenced": false
+}

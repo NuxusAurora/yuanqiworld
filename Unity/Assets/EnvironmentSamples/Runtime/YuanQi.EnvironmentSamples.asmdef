@@ -1,0 +1,6 @@
+{
+  "name": "YuanQi.EnvironmentSamples",
+  "rootNamespace": "YuanQi.EnvironmentSamples",
+  "references": ["Unity.InputSystem"],
+  "autoReferenced": false
+}

@@ -1,0 +1,82 @@
+{
+  "style": "ZeroStyle",
+  "version": 1,
+  "seed": 9272026,
+  "assets": [
+    {
+      "id": "Broadleaf",
+      "kind": "tree",
+      "height": 7.911,
+      "lodTriangles": [
+        40656,
+        8535,
+        1323
+      ],
+      "source": "Blender/Environment/ZeroStyle/Broadleaf",
+      "model": "Broadleaf.fbx",
+      "selectedGeometry": "editable_blender",
+      "hunyuanComparison": "reviewed_not_selected",
+      "hunyuanReview": "Blender/Environment/ZeroStyle/Broadleaf/hunyuan-review.json"
+    },
+    {
+      "id": "Pine",
+      "kind": "tree",
+      "height": 9.249,
+      "lodTriangles": [
+        50400,
+        10658,
+        1714
+      ],
+      "source": "Blender/Environment/ZeroStyle/Pine",
+      "model": "Pine.fbx",
+      "selectedGeometry": "editable_blender",
+      "hunyuanComparison": "reviewed_not_selected",
+      "hunyuanReview": "Blender/Environment/ZeroStyle/Pine/hunyuan-review.json"
+    },
+    {
+      "id": "Sapling",
+      "kind": "tree",
+      "height": 4.403,
+      "lodTriangles": [
+        16176,
+        3754,
+        670
+      ],
+      "source": "Blender/Environment/ZeroStyle/Sapling",
+      "model": "Sapling.fbx",
+      "selectedGeometry": "editable_blender",
+      "hunyuanComparison": "reviewed_not_selected",
+      "hunyuanReview": "Blender/Environment/ZeroStyle/Sapling/hunyuan-review.json"
+    },
+    {
+      "id": "Cottage",
+      "kind": "house",
+      "height": 5.252,
+      "lodTriangles": [
+        13452,
+        5472,
+        1662
+      ],
+      "source": "Blender/Environment/ZeroStyle/Cottage",
+      "model": "Cottage.fbx",
+      "selectedGeometry": "editable_blender",
+      "hunyuanComparison": "reviewed_not_selected",
+      "hunyuanReview": "Blender/Environment/ZeroStyle/Cottage/hunyuan-review.json"
+    },
+    {
+      "id": "Lodge",
+      "kind": "house",
+      "height": 7.452,
+      "lodTriangles": [
+        16608,
+        6644,
+        1961
+      ],
+      "source": "Blender/Environment/ZeroStyle/Lodge",
+      "model": "Lodge.fbx",
+      "selectedGeometry": "editable_blender",
+      "hunyuanComparison": "reviewed_not_selected",
+      "hunyuanReview": "Blender/Environment/ZeroStyle/Lodge/hunyuan-review.json"
+    }
+  ]
+}

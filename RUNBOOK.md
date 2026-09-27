@@ -1,5 +1,14 @@
 # 新 Agent 运行指南
 
+## 零风格环境样品（2026-09-27）
+
+- 直接查看：`Builds/EnvironmentSamples/ZeroStyleSamples.exe`。WASD 移动、右键转向、Shift 加速、空格跳跃；Tab 切换步行/飞行，Q/E 在飞行时升降，Esc 释放鼠标。
+- Unity 场景：`Unity/Assets/EnvironmentSamples/ZeroStyleSamples.unity`；五种可复用 Prefab：`Unity/Assets/Art/Environment/ZeroStyle/Prefabs/`。正式游戏入口未切换。
+- 源文件/四视图：`Blender/Environment/ZeroStyle/`；生成、混元对照及 FBX 检查：`Tools/EnvironmentSamples/README.md`。新增风格另建包，不覆盖 ZeroStyle v1。
+- 按本页队列规则，将 Unity 命令设为 `Unity.exe -batchmode -quit -projectPath <仓库>/Unity -executeMethod YuanQi.EnvironmentSamples.Editor.EnvironmentSampleBuilder.Build -logFile <日志>`，会重建样品 Prefab/场景并输出专用 Player；不修改 EditorBuildSettings。
+- 自动画面/碰撞验证：可见运行专用 Player，加 `-sampleReview <绝对输出目录>`；成功写 `result.txt`，输出八张截图并退出。当前最终结果为 `Generated/Acceptance/zero-style-release/`，构建日志 `Generated/Validation/environment-samples/unity-build-110.log`。
+- 混元未采用稿已归档至本机 `Generated/LocalArchives/ZeroStyle/HunyuanDrafts/`，不随 Git 分发；实际生成设置和评审在每件源资产的 `hunyuan-review.json`。房屋目前只做外观，树木无风摆。
+
 本页给出可直接使用的入口。当前事实与下一步以 `HANDOFF.md` 和 `WorkLogs/` 最新记录为准；玩法内容见 `Design/CURRENT_STATE.md`，验证细节见 `Tools/Validation/README.md`。
 
 ## 工程入口

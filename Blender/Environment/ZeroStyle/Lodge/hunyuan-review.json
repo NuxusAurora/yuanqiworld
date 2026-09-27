@@ -1,0 +1,64 @@
+{
+  "asset": "Lodge",
+  "model": "tencent/Hunyuan3D-2mv/hunyuan3d-dit-v2-mv-turbo",
+  "parameters": {
+    "steps": 5,
+    "guidance_scale": 5.0,
+    "seed": 92701,
+    "octree_resolution": 256,
+    "check_box_rembg": false,
+    "num_chunks": 8000,
+    "randomize_seed": false
+  },
+  "seed": 92701,
+  "stats": {
+    "model": {
+      "shapegen": "tencent/Hunyuan3D-2mv/hunyuan3d-dit-v2-mv-turbo",
+      "texgen": "D:\\tool\\hunyuan3d\\Hunyuan3D2_WinPortable\\HuggingFaceHub\\models--tencent--Hunyuan3D-2\\snapshots\\9cd649ba6913f7a852e3286bad86bfa9a2d83dcf"
+    },
+    "params": {
+      "caption": null,
+      "steps": 5,
+      "guidance_scale": 5.0,
+      "seed": 92701,
+      "octree_resolution": 256,
+      "check_box_rembg": false,
+      "num_chunks": 8000
+    },
+    "number_of_faces": 1267080,
+    "number_of_vertices": 390604,
+    "time": {
+      "remove background": 0.0,
+      "shape generation": 13.571171998977661,
+      "export to trimesh": 0.49949121475219727,
+      "face reduction": 21.396418571472168,
+      "texture generation": 39.54168462753296,
+      "total": 75.13046407699585
+    }
+  },
+  "seconds": 84.36658573150635,
+  "triangles": 40000,
+  "hasTexture": true,
+  "views": {
+    "front": {
+      "file": "front.png",
+      "sha256": "a8234f35d9f2f02c097a14755cd1ae20654e1de5f07fdd259d86ec748b80b332"
+    },
+    "back": {
+      "file": "back.png",
+      "sha256": "bfc4bcf1797e7e00633fde5782a4d2e75efdeb6cfd966a77418a1a3309cbf3b8"
+    },
+    "left": {
+      "file": "left.png",
+      "sha256": "51a0bbdba9633600b1e865fea75b1515ccf109eaccf58dc69643657c8264050f"
+    },
+    "right": {
+      "file": "right.png",
+      "sha256": "55776e0a71f69fe5c6b08fe149c13c406c5ff4a609d2bcbaab51fbf77e37ddac"
+    }
+  },
+  "selected": false,
+  "review": "窗格与檐口重建变形，纹理阴影偏重，未用于游戏 Prefab。",
+  "archive": "Generated/LocalArchives/ZeroStyle/HunyuanDrafts/Lodge",
+  "comparison": "Generated/Validation/environment-samples/Lodge-comparison.png"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "Lodge",
+  "kind": "house",
+  "height": 7.452,
+  "lodTriangles": [
+    16608,
+    6644,
+    1961
+  ],
+  "source": "Blender/Environment/ZeroStyle/Lodge",
+  "model": "Lodge.fbx",
+  "selectedGeometry": "editable_blender",
+  "hunyuanComparison": "reviewed_not_selected",
+  "hunyuanReview": "Blender/Environment/ZeroStyle/Lodge/hunyuan-review.json"
+}

@@ -1,0 +1,15 @@
+{
+  "id": "Cottage",
+  "kind": "house",
+  "height": 5.252,
+  "lodTriangles": [
+    13452,
+    5472,
+    1662
+  ],
+  "source": "Blender/Environment/ZeroStyle/Cottage",
+  "model": "Cottage.fbx",
+  "selectedGeometry": "editable_blender",
+  "hunyuanComparison": "reviewed_not_selected",
+  "hunyuanReview": "Blender/Environment/ZeroStyle/Cottage/hunyuan-review.json"
+}

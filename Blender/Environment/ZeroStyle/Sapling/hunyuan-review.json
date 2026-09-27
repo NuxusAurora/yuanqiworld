@@ -1,0 +1,64 @@
+{
+  "asset": "Sapling",
+  "model": "tencent/Hunyuan3D-2mv/hunyuan3d-dit-v2-mv-turbo",
+  "parameters": {
+    "steps": 5,
+    "guidance_scale": 5.0,
+    "seed": 92704,
+    "octree_resolution": 256,
+    "check_box_rembg": false,
+    "num_chunks": 8000,
+    "randomize_seed": false
+  },
+  "seed": 92704,
+  "stats": {
+    "model": {
+      "shapegen": "tencent/Hunyuan3D-2mv/hunyuan3d-dit-v2-mv-turbo",
+      "texgen": "D:\\tool\\hunyuan3d\\Hunyuan3D2_WinPortable\\HuggingFaceHub\\models--tencent--Hunyuan3D-2\\snapshots\\9cd649ba6913f7a852e3286bad86bfa9a2d83dcf"
+    },
+    "params": {
+      "caption": null,
+      "steps": 5,
+      "guidance_scale": 5.0,
+      "seed": 92704,
+      "octree_resolution": 256,
+      "check_box_rembg": false,
+      "num_chunks": 8000
+    },
+    "number_of_faces": 2073654,
+    "number_of_vertices": 1024695,
+    "time": {
+      "remove background": 0.0,
+      "shape generation": 15.128944396972656,
+      "export to trimesh": 0.9561645984649658,
+      "face reduction": 52.36311650276184,
+      "texture generation": 58.87135982513428,
+      "total": 127.61589980125427
+    }
+  },
+  "seconds": 135.43036699295044,
+  "triangles": 40000,
+  "hasTexture": true,
+  "views": {
+    "front": {
+      "file": "front.png",
+      "sha256": "c2ba60268937f1b4b66c8552060227e579d9574a60c21f4aca9d1c68180a7877"
+    },
+    "back": {
+      "file": "back.png",
+      "sha256": "4f6e6bfc0ccae8d9577eeb1cf20301b20107e450a16d180be3b1a7afd2667c81"
+    },
+    "left": {
+      "file": "left.png",
+      "sha256": "a981a478182986ff839f1861d4d2e818061cd5d2a6fd2f68e9b94a44b383735e"
+    },
+    "right": {
+      "file": "right.png",
+      "sha256": "bb6ef1d7bc4c25c39321a1fa9e5a47b06ceb1451862d7c77da2fec06f82f58dd"
+    }
+  },
+  "selected": false,
+  "review": "叶片粘连，枝条空间减少，树干色偏，未用于游戏 Prefab。",
+  "archive": "Generated/LocalArchives/ZeroStyle/HunyuanDrafts/Sapling",
+  "comparison": "Generated/Validation/environment-samples/Sapling-comparison.png"
+}

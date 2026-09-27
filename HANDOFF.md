@@ -1,4 +1,18 @@
-# 当前交接（2026-09-25）
+# 当前交接（2026-09-27）
+
+## 最新：零风格树木与房屋可复用样品
+
+按用户要求参照主角零制作 `ZeroStyle` 独立环境资产包：Broadleaf、Pine、Sapling 三种树，Cottage、Lodge 两种房屋。保存一致四视图、可编辑 Blender、FBX、URP 材质、三档 LOD 和简化碰撞 Prefab。几何包含叶片/枝条、屋瓦/梁柱/窗格/石基；同风格复用 Prefab，新风格另建包。源码与输入 `Blender/Environment/ZeroStyle/`，工具 `Tools/EnvironmentSamples/`，Unity 资产 `Unity/Assets/Art/Environment/ZeroStyle/`。方案与边界见 `Design/ENVIRONMENT_SAMPLES.md`。
+
+本机 Hunyuan3D MV Turbo 对五件资产均成功生成纹理 GLB（256 解码、5 steps），但窗格/檐口变形、树叶粘连及颜色偏移，因此游戏采用 Blender 几何。五套白模、纹理模型、输入与实际参数保存在本机 `Generated/LocalArchives/ZeroStyle/HunyuanDrafts/`；源目录中的 `hunyuan-review.json` 纳入版本控制。384 阔叶树首次尝试产生约 83 MB 白模，后续减面长时间未完成，已中止，不作为成功结果。本任务启动的混元服务已关闭释放显存。
+
+独立场景 `Unity/Assets/EnvironmentSamples/ZeroStyleSamples.unity` 有 64 m 样品地表、0.125 m 高度采样、分层地表纹理、18 个复用树实例及零的尺度参考。专用程序 `Builds/EnvironmentSamples/ZeroStyleSamples.exe` 支持步行/飞行查看，不改变正式游戏入口。房屋为外观，无室内/开门；树木静态，无风摆；完整元初岛尚未替换。
+
+验证：五件 FBX 往返尺寸、UV、材质和三档面数通过，证据 `Generated/Validation/environment-samples/fbx-roundtrip.json`。已生成修改前后四角度快照，核对背面与侧面；实际 Player 检查中修复叶片/屋瓦法线、房门朝向和地表图层保存。最终 Unity 队列 #110 编译、Prefab/LOD/URP/道路权重检查及 Windows 构建成功，日志 `Generated/Validation/environment-samples/unity-build-110.log`。可见 Player `Generated/Acceptance/zero-style-release/` 退出 0，五种碰撞射线检查通过，八张截图已查看。没有声称真人操作手感、完整岛屿性能或全项目玩法回归通过。
+
+解耦检查：本批 Runtime/Editor 独立程序集只通过资产和 Unity/Input System 接口交接，无 Battle、Sessions 或旧项目依赖；角色仅为 Editor 放入的可选尺度参考。游戏运行无需 Blender/混元服务。原有 Animator、Build Settings、Terrain/桥梁及 `Unity/Generated/` 未提交工作保持，不纳入本批提交。后续可先在正式地形的小范围内布置这些 Prefab，再按用户观感调整叶片密度、材质和风摆。
+
+工作记录：`WorkLogs/2026-09-27-01-zero-style-environment.md`。本批按仓库规则创建本地提交；不推送。
 
 ## 最新：主要功能解耦已实施
 
