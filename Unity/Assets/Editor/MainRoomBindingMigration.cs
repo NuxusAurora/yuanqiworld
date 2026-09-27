@@ -44,6 +44,16 @@ namespace YuanQi3D.Editor
             SceneManager.MoveGameObjectToScene(services, scene);
             var bindings = services.GetComponent<MainRoomBindings>() ?? services.AddComponent<MainRoomBindings>();
             bindings.Configure(camera, avatar, door, floor, ceiling, left, right, front);
+            var adventure = Find("MainRoomDoor_Adventure");
+            if (adventure == null || adventure.Find("Closed door leaf") == null)
+                throw new InvalidOperationException("Adventure door geometry is required.");
+            var adventureDoor = adventure.GetComponent<RoomDoor>() ?? adventure.gameObject.AddComponent<RoomDoor>();
+            adventureDoor.Configure(adventure.Find("Closed door leaf"), adventure.Find("Center seam"),
+                adventure.Find("Dark opening")?.GetComponent<Renderer>(),
+                adventure.Cast<Transform>().Where(part => part.name.StartsWith("Adventure rune left")).ToArray(),
+                adventure.Cast<Transform>().Where(part => part.name.StartsWith("Adventure rune right")).ToArray());
+            bindings.ConfigureAdventure(adventureDoor);
+            EditorUtility.SetDirty(adventureDoor);
             var controller = services.GetComponent<MainRoomModeController>() ?? services.AddComponent<MainRoomModeController>();
             controller.Configure(bindings);
             EditorUtility.SetDirty(door); EditorUtility.SetDirty(bindings); EditorUtility.SetDirty(controller);

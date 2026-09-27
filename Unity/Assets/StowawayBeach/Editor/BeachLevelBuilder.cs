@@ -19,6 +19,7 @@ namespace YuanQi.StowawayBeach.Editor
         const string Root = "Assets/StowawayBeach";
         const string Output = Root + "/Generated";
         const string ScenePath = Output + "/StowawayBeach.unity";
+        public const string AdventureScenePath = Output + "/StowawayBeachAdventure.unity";
         static Terrain ground;
         static Transform world;
         static readonly Vector2[] Route = { new(-48,-6),new(-40,7),new(-26,15),new(-7,19),new(13,23),new(32,32),new(48,41),new(64,48) };
@@ -55,6 +56,53 @@ namespace YuanQi.StowawayBeach.Editor
                 {camera.transform.position=positions[i];camera.transform.LookAt(targets[i]);camera.Render();RenderTexture.active=render;image.ReadPixels(new Rect(0,0,1440,900),0,0);image.Apply();File.WriteAllBytes(Path.Combine(folder,"view-"+i+".png"),image.EncodeToPNG());}
             }
             finally{camera.targetTexture=oldTarget;RenderTexture.active=oldActive;camera.transform.position=old;camera.transform.rotation=rotation;Object.DestroyImmediate(render);Object.DestroyImmediate(image);}
+        }
+
+        [MenuItem("YuanQi3D/Stowaway Beach/Prepare Adventure Scene")]
+        public static void PrepareAdventure()
+        {
+            for(int i=0;i<UnityEngine.SceneManagement.SceneManager.sceneCount;i++)
+                if(UnityEngine.SceneManagement.SceneManager.GetSceneAt(i).isDirty)
+                    throw new InvalidOperationException("Save open scenes before preparing the adventure.");
+            if(!File.Exists(ScenePath)) Generate();
+            var scene=EditorSceneManager.OpenScene(ScenePath);
+            var explorer=Object.FindFirstObjectByType<BeachExplorer>();
+            if(explorer==null)throw new InvalidOperationException("The source beach explorer is missing.");
+            var actor=explorer.gameObject;var camera=explorer.view;var spawn=explorer.spawn;
+            Object.DestroyImmediate(explorer);
+            actor.name="Adventure Player";
+            var controller=actor.AddComponent<YuanQi3D.World.WorldPrototypeController>();
+            controller.ConfigureArea("第一章 · 偷渡海滩",true,45);
+            var adventure=actor.AddComponent<YuanQi3D.World.BeachAdventure>();
+            adventure.player=controller;adventure.landing=spawn;
+            var arrival=actor.AddComponent<YuanQi3D.World.BeachArrivalSequence>();
+            arrival.player=controller;arrival.landing=spawn;arrival.view=camera;arrival.ground=Object.FindFirstObjectByType<Terrain>();
+            var boat=Object.FindFirstObjectByType<Terrain>().transform.parent.Find("LandingBoat");
+            if(boat==null)throw new InvalidOperationException("Landing boat placement is missing.");
+            arrival.boat=boat;adventure.arrival=arrival;
+            foreach(var part in boat.GetComponentsInChildren<Transform>(true)) GameObjectUtility.SetStaticEditorFlags(part.gameObject,0);
+            Material wood=AssetDatabase.LoadAssetAtPath<Material>(Output+"/WeatheredOak.mat");
+            Transform Oar(string name,float side)
+            {
+                var pivot=new GameObject(name).transform;pivot.SetParent(boat,false);pivot.localPosition=new Vector3(side*.65f,.92f,.25f);
+                void Part(string label,Vector3 position,Vector3 scale)
+                {
+                    var part=GameObject.CreatePrimitive(PrimitiveType.Cube);part.name=label;part.transform.SetParent(pivot,false);
+                    part.transform.localPosition=position;part.transform.localScale=scale;part.GetComponent<Renderer>().sharedMaterial=wood;
+                    Object.DestroyImmediate(part.GetComponent<Collider>());
+                }
+                Part("Oar shaft",new Vector3(side*.66f,0,0),new Vector3(2.3f,.045f,.045f));
+                Part("Oar blade",new Vector3(side*1.85f,0,0),new Vector3(.64f,.06f,.20f));
+                return pivot;
+            }
+            arrival.leftOar=Oar("Port rowing oar",-1);arrival.rightOar=Oar("Starboard rowing oar",1);
+            var fill=new GameObject("Arrival reflected moonlight").AddComponent<Light>();fill.transform.SetParent(boat,false);fill.transform.localPosition=new Vector3(0,2,-1);fill.type=LightType.Point;fill.color=new Color(.65f,.78f,1);fill.intensity=1.1f;fill.range=6;
+            EditorSceneManager.SaveScene(scene,AdventureScenePath);
+            var scenes=EditorBuildSettings.scenes.ToList();
+            if(!scenes.Any(s=>s.path==AdventureScenePath))scenes.Add(new EditorBuildSettingsScene(AdventureScenePath,true));
+            else scenes.First(s=>s.path==AdventureScenePath).enabled=true;
+            EditorBuildSettings.scenes=scenes.ToArray();AssetDatabase.SaveAssets();
+            Debug.Log("BEACH_ADVENTURE_PREPARED: existing world locomotion, original animator, arrival sequence");
         }
 
         [MenuItem("YuanQi3D/Stowaway Beach/Generate Level")]

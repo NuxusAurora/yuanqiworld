@@ -6162,6 +6162,7 @@ MonoBehaviour:
   roomCamera: {fileID: 1405190006}
   avatar: {fileID: 1141080661}
   door: {fileID: 40807079}
+  adventureDoor: {fileID: 2023329198}
   floor: {fileID: 425811987}
   ceiling: {fileID: 583741616}
   leftWall: {fileID: 952245715}
@@ -8078,6 +8079,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2023329197}
+  - component: {fileID: 2023329198}
   m_Layer: 0
   m_Name: MainRoomDoor_Adventure
   m_TagString: Untagged
@@ -8118,6 +8120,31 @@ Transform:
   - {fileID: 852451419}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &2023329198
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2023329196}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52b06a343c2644f88d3b6e257d633c7a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: YuanQi3D.Slice::YuanQi3D.Bootstrap.RoomDoor
+  leftLeaf: {fileID: 1614604029}
+  seam: {fileID: 1288241410}
+  darkOpening: {fileID: 1031874556}
+  leftDecorations:
+  - {fileID: 881767867}
+  - {fileID: 1586090348}
+  - {fileID: 1335938985}
+  - {fileID: 853851532}
+  rightDecorations:
+  - {fileID: 2107308079}
+  - {fileID: 1226192168}
+  - {fileID: 111456919}
+  - {fileID: 1789760425}
 --- !u!1 &2026626061
 GameObject:
   m_ObjectHideFlags: 0

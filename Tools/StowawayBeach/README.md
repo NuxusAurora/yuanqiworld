@@ -1,5 +1,13 @@
 # 偷渡海滩制作与查看
 
+## 正式冒险入口
+
+运行 `Builds/SingleGunSlice.exe`，进入游戏后靠近主房间右侧冒险门，按 E 开门再走入。场景 `StowawayBeachAdventure` 使用现有 WorldPrototypeController、YuanQiGameplay 输入资产和 ZeroV04Game 动作控制器；鼠标直接看、滚轮缩放，WASD 走、Shift 跑、空格跳。开场划船/上岸约 22 秒，连续按住 Space 1.2 秒跳过；松手会清零进度，跳过后需松开再按才能跳跃。E 阅读旧版海滩故事，B 返回主房间。每次从冒险门进入都会播放开场。
+
+准备正式接入：通过 Unity 队列调用 `YuanQi3D.Editor.YuanQi3DSliceScaffold.PrepareBeachAdventure`，会迁移主房间冒险门绑定，并从独立环境场景生成 `Assets/StowawayBeach/Generated/StowawayBeachAdventure.unity`，追加该场景到编辑器构建列表。随后使用项目标准 `validate.py build` 构建主程序。第一次检出或重新生成海滩后先准备接入；它不覆盖原世界测试区或动作资产。
+
+可见验收：正常主程序增加 `-adventureReview <绝对输出目录>` 和 `-logFile <日志>`，覆盖主房间进入、自然播放、原 Walk/Run、返回重入、短按/松手/长按跳过与恢复跳跃；检查退出码、`BEACH_ADVENTURE_PLAYER_PASS`、`result.txt` 和截图。脚本位于 `Assets/Game/Diagnostics/BeachAdventureAcceptance.cs`。划桨为现有骨骼上的附加姿势，上岸复用 Walk；没有替换角色动作模组。剧情/会话尚无新增持久化存档，港口战斗仍是后续内容。
+
 ## 直接查看
 
 本机程序：`Builds/StowawayBeach/StowawayBeach.exe`。

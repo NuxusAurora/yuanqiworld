@@ -14,8 +14,22 @@ namespace YuanQi3D.Editor
 {
     public static class YuanQi3DSliceScaffold
     {
+        private static void RequireAdventureScene()
+        {
+            if (!File.Exists(YuanQi.StowawayBeach.Editor.BeachLevelBuilder.AdventureScenePath))
+                throw new System.InvalidOperationException("Run YuanQi3D > Stowaway Beach > Prepare Adventure Scene before building.");
+        }
+
+        public static void PrepareBeachAdventure()
+        {
+            RequireSavedScenes();
+            MainRoomBindingMigration.Migrate();
+            YuanQi.StowawayBeach.Editor.BeachLevelBuilder.PrepareAdventure();
+        }
+
         public static void BuildPlayer()
         {
+            RequireAdventureScene();
             string output = Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds/SingleGunSlice.exe"));
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(output));
             var options = new BuildPlayerOptions
@@ -25,7 +39,8 @@ namespace YuanQi3D.Editor
                     "Assets/Scenes/Bootstrap.unity",
                     "Assets/Scenes/MainRoom.unity",
                     "Assets/Scenes/WorldPrototype.unity",
-                    "Assets/Scenes/BattlePrototype.unity"
+                    "Assets/Scenes/BattlePrototype.unity",
+                    YuanQi.StowawayBeach.Editor.BeachLevelBuilder.AdventureScenePath
                 },
                 locationPathName = output,
                 target = BuildTarget.StandaloneWindows64,
@@ -39,6 +54,7 @@ namespace YuanQi3D.Editor
 
         public static void BuildBattlePreviewPlayer()
         {
+            RequireAdventureScene();
             string output = Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds/Preview/SingleGunBattlePreview.exe"));
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(output));
             var options = new BuildPlayerOptions
@@ -48,7 +64,8 @@ namespace YuanQi3D.Editor
                     "Assets/Scenes/BattlePrototype.unity",
                     "Assets/Scenes/WorldPrototype.unity",
                     "Assets/Scenes/Bootstrap.unity",
-                    "Assets/Scenes/MainRoom.unity"
+                    "Assets/Scenes/MainRoom.unity",
+                    YuanQi.StowawayBeach.Editor.BeachLevelBuilder.AdventureScenePath
                 },
                 locationPathName = output,
                 target = BuildTarget.StandaloneWindows64,
@@ -95,6 +112,8 @@ namespace YuanQi3D.Editor
         public static void ConfigureExistingScenes()
         {
             RequireSavedScenes();
+            if (!File.Exists(YuanQi.StowawayBeach.Editor.BeachLevelBuilder.AdventureScenePath))
+                YuanQi.StowawayBeach.Editor.BeachLevelBuilder.PrepareAdventure();
             // Validate all dependencies before touching any scene.
             EnsureFighterController();
             GameObject zeroVisual = EnsureZeroV04Visual();

@@ -6,10 +6,13 @@ namespace YuanQi3D.Bootstrap
         [SerializeField] private Camera roomCamera;
         [SerializeField] private Transform avatar;
         [SerializeField] private RoomDoor door;
+        [SerializeField] private RoomDoor adventureDoor;
         [SerializeField] private Renderer floor, ceiling, leftWall, rightWall, frontWall;
         public Camera Camera => roomCamera;
         public Transform Avatar => avatar;
         public RoomDoor Door => door;
+        public RoomDoor AdventureDoor => adventureDoor;
+        public void ConfigureAdventure(RoomDoor entrance) => adventureDoor = entrance;
         public void Configure(Camera camera, Transform character, RoomDoor entrance, Renderer ground,
             Renderer top, Renderer left, Renderer right, Renderer front)
         { roomCamera = camera; avatar = character; door = entrance; floor = ground; ceiling = top; leftWall = left; rightWall = right; frontWall = front; }

@@ -55,7 +55,7 @@ def main():
     write(AREA / 'Runtime/YuanQi.StowawayBeach.asmdef', json.dumps({
         'name': 'YuanQi.StowawayBeach', 'references': ['Unity.InputSystem'], 'autoReferenced': False}, indent=2))
     write(AREA / 'Editor/YuanQi.StowawayBeach.Editor.asmdef', json.dumps({
-        'name': 'YuanQi.StowawayBeach.Editor', 'references': ['YuanQi.StowawayBeach','Unity.RenderPipelines.Core.Runtime','Unity.RenderPipelines.Universal.Runtime'],
+        'name': 'YuanQi.StowawayBeach.Editor', 'references': ['YuanQi.StowawayBeach','YuanQi3D.World','Unity.RenderPipelines.Core.Runtime','Unity.RenderPipelines.Universal.Runtime'],
         'includePlatforms': ['Editor'], 'autoReferenced': False}, indent=2))
     # PNG bottom is Unity -Z. Sloped crescent beach surrounding a sheltered bay.
     n = 1025

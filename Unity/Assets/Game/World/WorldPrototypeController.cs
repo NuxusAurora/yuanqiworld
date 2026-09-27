@@ -45,6 +45,20 @@ namespace YuanQi3D.World
         private bool loading;
         private bool jumpHeld;
         private float verticalVelocity;
+        [SerializeField] private string areaTitle = "元初岛 · 测试区";
+        [SerializeField] private bool avoidCameraObstacles;
+        private GameObject worldUi;
+        public bool ControlSuspended { get; private set; }
+        public void ConfigureArea(string title, bool obstacleCamera = false, float initialYaw = 0)
+        { areaTitle = title; avoidCameraObstacles = obstacleCamera; cameraSettings.initialAngles.x = initialYaw; }
+        public void SuspendControl(bool suspended)
+        {
+            ControlSuspended = suspended;
+            verticalVelocity = 0;
+            jumpHeld = true; // A held cinematic skip must be released before it can become a jump.
+            if (worldUi != null) worldUi.SetActive(!suspended);
+            SetCursorLocked(!suspended && MouseControlActive && Application.isFocused);
+        }
 
         public Vector3 PlayerPosition => transform.position;
         public bool MouseControlActive { get; private set; } = true;
@@ -64,7 +78,7 @@ namespace YuanQi3D.World
         public void CaptureMouseControl()
         {
             MouseControlActive = true;
-            SetCursorLocked(Application.isFocused && !loading);
+            SetCursorLocked(Application.isFocused && !loading && !ControlSuspended);
             if (status != null) status.text = WorldHint;
         }
 
@@ -107,7 +121,7 @@ namespace YuanQi3D.World
             zoomAction?.Enable();
             releaseMouseAction?.Enable();
             captureMouseAction?.Enable();
-            SetCursorLocked(MouseControlActive && Application.isFocused);
+            SetCursorLocked(MouseControlActive && Application.isFocused && !ControlSuspended);
         }
 
         private void OnDisable()
@@ -126,7 +140,7 @@ namespace YuanQi3D.World
         private void OnApplicationFocus(bool focused)
         {
             if (isActiveAndEnabled)
-                SetCursorLocked(focused && MouseControlActive && !loading);
+                SetCursorLocked(focused && MouseControlActive && !loading && !ControlSuspended);
         }
 
         private static void SetCursorLocked(bool locked)
@@ -159,21 +173,23 @@ namespace YuanQi3D.World
                 }
             }
 
-            if (worldCamera != null)
+            if (worldCamera != null && !ControlSuspended)
             {
                 Vector3 target = cameraSettings.Target(transform.position, orbitAngles);
                 worldCamera.transform.position = target + cameraSettings.Offset(orbitAngles, cameraDistance);
                 worldCamera.transform.LookAt(target);
             }
             var canvas = SliceUi.Canvas("World UI");
+            worldUi = canvas.gameObject;
             var panel = SliceUi.Panel(canvas, "World banner", new Vector2(0.02f, 0.84f), new Vector2(0.45f, 0.98f), new Color(0.04f, 0.12f, 0.16f, 0.78f));
-            SliceUi.Label(panel, "元初岛 · 测试区", 31, new Vector2(24, -10), new Vector2(600, 54));
+            SliceUi.Label(panel, areaTitle, 31, new Vector2(24, -10), new Vector2(600, 54));
             status = SliceUi.Label(panel, WorldHint, 21, new Vector2(24, -62), new Vector2(630, 52));
+            worldUi.SetActive(!ControlSuspended);
         }
 
         private void Update()
         {
-            if (loading || character == null || !character.enabled)
+            if (loading || ControlSuspended || character == null || !character.enabled)
                 return;
             if (Cursor.lockState == CursorLockMode.Locked && Application.isFocused)
             {
@@ -218,17 +234,27 @@ namespace YuanQi3D.World
 
         private void LateUpdate()
         {
+            if (ControlSuspended) return;
             headLook?.Apply(orbitAngles, Time.deltaTime);
             if (worldCamera == null)
                 return;
             Vector3 target = cameraSettings.Target(transform.position, orbitAngles);
             Vector3 desired = target + cameraSettings.Offset(orbitAngles, cameraDistance);
+            if (avoidCameraObstacles)
+            {
+                Vector3 delta = desired - target;
+                foreach (var hit in Physics.SphereCastAll(target, .18f, delta.normalized, delta.magnitude,
+                    Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    if (!hit.transform.IsChildOf(transform) && hit.distance < Vector3.Distance(target, desired))
+                        desired = target + delta.normalized * Mathf.Max(.25f, hit.distance - .1f);
+            }
             worldCamera.transform.position = Vector3.Lerp(worldCamera.transform.position, desired, 1f - Mathf.Exp(-5f * Time.deltaTime));
             worldCamera.transform.LookAt(target);
         }
 
         private void OnDestroy()
         {
+            if (worldUi != null) Destroy(worldUi);
             releaseMouseAction?.Dispose();
             captureMouseAction?.Dispose();
             if (ownedActions != null) Destroy(ownedActions);
@@ -238,7 +264,7 @@ namespace YuanQi3D.World
 
         public bool TryStartBattle(string eventId, string battleScene)
         {
-            if (loading) return false;
+            if (loading || ControlSuspended) return false;
             var navigation = new BattleNavigation(GameSession.Shared, new UnitySceneTransition());
             if (!navigation.EnterWorldBattle(eventId, SceneManager.GetActiveScene().name, PlayerPosition,
                 orbitAngles, cameraDistance, battleScene))

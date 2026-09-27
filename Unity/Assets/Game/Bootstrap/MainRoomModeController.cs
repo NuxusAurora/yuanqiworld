@@ -17,6 +17,7 @@ namespace YuanQi3D.Bootstrap
 
         [SerializeField] private MainRoomBindings bindings;
         private RoomDoor door;
+        private RoomDoor adventureDoor;
         private RoomLocomotion locomotion;
         private bool hasCameraBounds;
         public void Configure(MainRoomBindings sceneBindings) => bindings = sceneBindings;
@@ -115,6 +116,7 @@ namespace YuanQi3D.Bootstrap
             roomCamera = bindings != null ? bindings.Camera : null;
             avatar = bindings != null ? bindings.Avatar : null;
             door = bindings != null ? bindings.Door : null;
+            adventureDoor = bindings != null ? bindings.AdventureDoor : null;
             if (roomCamera == null || avatar == null)
             {
                 Debug.LogError("Main room character and camera bindings are required.");
@@ -124,6 +126,7 @@ namespace YuanQi3D.Bootstrap
             locomotion = new RoomLocomotion(avatar);
             hasCameraBounds = bindings.TryGetCameraBounds(CameraWallClearance, out cameraMin, out cameraMax);
             if (door != null) door.Initialize();
+            if (adventureDoor != null) adventureDoor.Initialize();
             UpdateCamera(1f);
             RoomRespawnVfx.Spawn(avatar);
         }
@@ -148,6 +151,8 @@ namespace YuanQi3D.Bootstrap
             }
             if (door != null && door.Passed(avatar.position))
                 EnterDuel();
+            else if (adventureDoor != null && adventureDoor.Passed(avatar.position))
+                EnterAdventure();
         }
 
         private void MoveAvatar(Keyboard keyboard)
@@ -161,7 +166,8 @@ namespace YuanQi3D.Bootstrap
         private Vector3 ConstrainMovement(Vector3 next)
         {
             float front = door != null ? door.transform.position.z : 4.12f;
-            bool passage = door != null && door.AllowsPassage(next);
+            bool passage = (door != null && door.AllowsPassage(next)) ||
+                (adventureDoor != null && adventureDoor.AllowsPassage(next));
             next.x = Mathf.Clamp(next.x, -7.4f, 7.4f);
             next.z = Mathf.Clamp(next.z, -5.8f, passage ? front + .3f : front - .4f);
             return next;
@@ -195,15 +201,19 @@ namespace YuanQi3D.Bootstrap
         }
 
         private bool NearAiDoor => avatar != null && door != null && door.Near(avatar.position);
-        public bool TryOpenDoor() => !loading && avatar != null && door != null && door.TryOpen(avatar.position);
+        public bool TryOpenDoor() => !loading && avatar != null &&
+            ((door != null && door.TryOpen(avatar.position)) ||
+             (adventureDoor != null && adventureDoor.TryOpen(avatar.position)));
 
         private void OnGUI()
         {
             if (loading || avatar == null) return;
+            bool nearAdventure = adventureDoor != null && adventureDoor.Near(avatar.position);
             string prompt = !MouseControlActive ? "鼠标已释放 · 点击画面恢复视角"
+                : nearAdventure ? (adventureDoor.Opening ? "冒险门已打开 · 走入偷渡海滩" : "按 E 打开冒险门 · 第一关：偷渡海滩")
                 : !(door != null && door.Opening) && NearAiDoor
                 ? "按 E 打开人机模式门，走入黑暗入口开始对战"
-                : door != null && door.Opening ? "门已打开 · 走入入口开始对战" : "WASD 移动 · Shift 跑步 · 空格跳跃 · 鼠标看 · 滚轮缩放 · Esc 释放 · 靠近人机门按 E";
+                : door != null && door.Opening ? "门已打开 · 走入入口开始对战" : "WASD 移动 · Shift 跑步 · 空格跳跃 · 鼠标看 · 滚轮缩放 · Esc 释放 · 靠近人机或冒险门按 E";
             GUI.Label(new Rect(24f, Screen.height - 48f, Screen.width - 48f, 32f), prompt);
         }
 
@@ -212,6 +222,13 @@ namespace YuanQi3D.Bootstrap
             if (loading) return;
             var navigation = new BattleNavigation(GameSession.Shared, new UnitySceneTransition());
             if (!navigation.EnterDuel()) return;
+            loading = true;
+            SetCursorLocked(false);
+        }
+
+        public void EnterAdventure()
+        {
+            if (loading || !new AdventureNavigation(new UnitySceneTransition()).Enter()) return;
             loading = true;
             SetCursorLocked(false);
         }

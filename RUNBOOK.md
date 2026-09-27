@@ -1,11 +1,19 @@
 # 新 Agent 运行指南
 
+## 偷渡海滩冒险与划船开场（2026-09-27）
+
+- 正式入口：`Builds/SingleGunSlice.exe` → 进入游戏 → 主房间右侧冒险门，靠近按 E 后走入。海滩复用原世界走/跑/跳与自由视角；E 阅读，B 返回主房间。
+- 划船靠岸和登岸约 22 秒，连续按住 Space 1.2 秒跳过，有进度条；松手清零，结束后松开再按恢复跳跃。每次进入播放；不新增存档或港口战斗。
+- 接入生成：按下文 Unity 队列方式调用 `YuanQi3D.Editor.YuanQi3DSliceScaffold.PrepareBeachAdventure`，然后标准 `validate.py build`。新检出或重建独立海滩后先生成；冒险场景为 `Unity/Assets/StowawayBeach/Generated/StowawayBeachAdventure.unity`。
+- 源码：`Game/World/BeachArrivalSequence.cs`、`BeachAdventure.cs`、原 `WorldPrototypeController.cs`；导航 `Game/Sessions/AdventureNavigation.cs`；主房间显式门绑定由 `Editor/MainRoomBindingMigration.cs` 更新。完整命令与边界见 `Tools/StowawayBeach/README.md`、`Design/BEACH_ADVENTURE_INTEGRATION.md`。
+- 实机验收参数：`-adventureReview <绝对输出目录>`，检查 `result.txt`、`BEACH_ADVENTURE_PLAYER_PASS` 和开场/跳过/走跑/返回截图。
+
 ## 偷渡海滩独立环境关卡（2026-09-27）
 
 - 查看：`Builds/StowawayBeach/StowawayBeach.exe`；Unity 场景：`Unity/Assets/StowawayBeach/Generated/StowawayBeach.unity`。WASD、右键转向、Shift 跑步、空格跳跃；E 阅读，Tab 飞行，Q/E 升降，R 回登陆点。
 - 源模型与四视图：`Blender/Environment/StowawayBeach/`；工具与完整重建/验证命令：`Tools/StowawayBeach/README.md`；输入：`Unity/Assets/StowawayBeach/Inputs/`；生成入口：`BeachLevelBuilder.Build`。
 - 通过项目内固定的 earth-builder Editor 适配版本生成；原工具只读。烘焙场景不提交，首次检出后用 `YuanQi3D > Stowaway Beach > Generate Level` 生成，重建替换本关 Generated 目录。永久编辑写回源文件。
-- 专用 Player 的 `-beachReview <绝对输出目录>` 逐帧走七段路线并捕获八视角；语义边界与旧版出处见 `Design/STOWAWAY_BEACH.md`。正式游戏入口及战斗/存档保持原状。
+- 专用 Player 的 `-beachReview <绝对输出目录>` 逐帧走七段路线并捕获八视角；语义边界与旧版出处见 `Design/STOWAWAY_BEACH.md`。该预览保持独立，正式冒险接入见上节；战斗/存档仍未扩展。
 
 ## 零风格环境样品（2026-09-27）
 
