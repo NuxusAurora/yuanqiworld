@@ -42,8 +42,8 @@ namespace YuanQi3D.Flow
                 CreateSign(doors[i].transform, i+1, summary, errors[i] != null);
             }
             var canvas = SliceUi.Canvas("Adventure save instructions"); overlay = canvas.gameObject;
-            var panel = SliceUi.Panel(canvas,"Instructions",new Vector2(.1f,.02f),new Vector2(.9f,.13f),new Color(.02f,.04f,.05f,.9f));
-            notice = SliceUi.Label(panel,"选择冒险存档 · 三扇门，三段独立旅程\n靠近按 E 开门，走入继续或新建 · B 返回主房间",22,new Vector2(24,-10),new Vector2(1230,90));
+            var panel = SliceUi.Panel(canvas,"Instructions",new Vector2(.1f,.02f),new Vector2(.9f,.13f),Color.clear);
+            notice = SliceUi.HudLabel(panel,"选择冒险存档 · 三扇门，三段独立旅程\n靠近按 E 开门，走入继续或新建 · B 返回主房间",22,new Vector2(24,-10),new Vector2(1230,90));
             notice.font = font;
         }
         private void CreateSign(Transform door, int slot, string summary, bool error)

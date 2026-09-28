@@ -21,6 +21,11 @@ namespace YuanQi3D.World
         private CharacterController character;
         private Camera worldCamera;
         private Text status;
+        private Text hudTitle, hudHelp, hudObjective;
+        private CanvasGroup chapter, help;
+        private float hudVisibleTime;
+        public string AdditionalHelp { get; set; } = "";
+        public string HudObjective { get; set; } = "";
         private InputAction moveAction;
         private InputAction runAction;
         private InputAction jumpAction;
@@ -41,7 +46,7 @@ namespace YuanQi3D.World
         private float cameraDistance = InitialCameraDistance;
         private static readonly int MoveSpeed = Animator.StringToHash("MoveSpeed");
         private static readonly int Running = Animator.StringToHash("Running");
-        private const string WorldHint = "WASD 走 · Shift 跑 · 空格跳跃 · 鼠标看 · 滚轮缩放 · Esc 释放";
+        private const string WorldHint = "按住 [H] 操作指南";
         private bool loading;
         private bool jumpHeld;
         private float verticalVelocity;
@@ -196,9 +201,25 @@ namespace YuanQi3D.World
             }
             var canvas = SliceUi.Canvas("World UI");
             worldUi = canvas.gameObject;
-            var panel = SliceUi.Panel(canvas, "World banner", new Vector2(0.02f, 0.84f), new Vector2(0.45f, 0.98f), new Color(0.04f, 0.12f, 0.16f, 0.78f));
-            SliceUi.Label(panel, areaTitle, 31, new Vector2(24, -10), new Vector2(600, 54));
-            status = SliceUi.Label(panel, WorldHint, 21, new Vector2(24, -62), new Vector2(630, 52));
+            var panel = SliceUi.HudGroup(canvas, "World banner", new Vector2(0, 1), new Vector2(0, 1),
+                new Vector2(36, -32), new Vector2(460, 110));
+            string[] titleParts = areaTitle.Split('·');
+            var chapterText = SliceUi.HudLabel(panel, titleParts.Length > 1 ? titleParts[0].Trim() : "", 15,
+                Vector2.zero, new Vector2(460, 24));
+            chapterText.color = SliceUi.HudGold;
+            chapter = chapterText.gameObject.AddComponent<CanvasGroup>();
+            hudTitle = SliceUi.HudLabel(panel, titleParts[titleParts.Length - 1].Trim(), 28,
+                new Vector2(0, -30), new Vector2(460, 42));
+            SliceUi.HudRule(panel, "Location accent", new Vector2(0, -83), new Vector2(42, 1), SliceUi.HudGold);
+            hudObjective = SliceUi.HudLabel(panel, HudObjective, 16, new Vector2(0, -97), new Vector2(460, 26));
+            hudObjective.color = SliceUi.HudMuted;
+            var guide = SliceUi.HudGroup(canvas, "World guide", new Vector2(1, 1), new Vector2(1, 1),
+                new Vector2(-36, -32), new Vector2(470, 390));
+            status = SliceUi.HudLabel(guide, WorldHint, 16, Vector2.zero, new Vector2(470, 32), TextAnchor.MiddleRight);
+            status.color = SliceUi.HudMuted;
+            hudHelp = SliceUi.HudLabel(guide, "", 18, new Vector2(0, -58), new Vector2(470, 320), TextAnchor.UpperRight);
+            hudHelp.lineSpacing = 1.45f;
+            help = hudHelp.gameObject.AddComponent<CanvasGroup>(); help.alpha = 0;
             worldUi.SetActive(!ControlSuspended);
         }
 
@@ -206,6 +227,14 @@ namespace YuanQi3D.World
         {
             if (loading || ControlSuspended || character == null || !character.enabled)
                 return;
+            hudVisibleTime += Time.unscaledDeltaTime;
+            hudObjective.text = HudObjective;
+            SliceUi.FadeHud(chapter, hudVisibleTime < 5f);
+            hudTitle.fontSize = hudVisibleTime < 5f ? 28 : 23;
+            bool showHelp = Application.isFocused && Keyboard.current != null && Keyboard.current.hKey.isPressed;
+            hudHelp.text = "WASD   行走     Shift   跑步\nSpace   跳跃\n鼠标   视角     滚轮   缩放\nEsc   释放鼠标" +
+                (string.IsNullOrEmpty(AdditionalHelp) ? "" : "\n" + AdditionalHelp);
+            SliceUi.FadeHud(help, showHelp);
             if (Cursor.lockState == CursorLockMode.Locked && Application.isFocused)
             {
                 orbitAngles = cameraSettings.Orbit(orbitAngles, lookAction != null ? lookAction.ReadValue<Vector2>() : Vector2.zero);

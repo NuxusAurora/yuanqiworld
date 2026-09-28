@@ -1,5 +1,14 @@
 # 新 Agent 运行指南
 
+## 轻量 HUD 与无黑框约定（2026-09-28）
+
+- 正式入口仍为 `Builds/SingleGunSlice.exe`。海滩左上显示地名/目标；左下生命、五段元气槽及恢复储备；右下射击资源和刀次数；底部中央为两行剧情字幕。章节在探索 5 秒后收起，地名字号缩小。
+- 按住 **H** 查看移动与冒险操作，松开收起。**E** 按原规则优先小船补给，离船后继续/读完/重读剧情；读完后字幕隐藏，**B** 返回失败仍重新显示错误。靠船/瞄准提示优先，普通操作提示在阅读剧情时收起。
+- 外观入口：`Unity/Assets/Game/Common/SliceUi.cs` 的 `HudGroup/HudLabel/HudRule/FadeHud`。HUD 容器无底图，字形轻描边/阴影保障对比度；禁止大面积黑色或近黑矩形底板，见 `AGENTS.md`。开场遮幅、选档提示、回合 HUD、启动页也移除了深色底板。
+- 场景接线：`Game/World/WorldPrototypeController.cs`（地名/按住 H 帮助）、`BeachAdventure.cs`（字幕与错误）、`BeachArrivalSequence.cs`（开场字幕）；`Game/Flow/AdventureHud.cs`（资源快照视图）、`AdventureCombatController.cs`（传入剧情可见性、帮助内容及目标）。不改变存档格式或战斗资源规则。
+- 实机界面检查：构建后运行 `Builds/SingleGunSlice.exe -adventureCombatReview <全新绝对输出目录> -hudReview -screen-width 1600 -screen-height 900 -screen-fullscreen 0`。诊断只用内存会话，检查 H 显隐、E 翻页/隐藏、保存失败提示、资源消耗/切换及大面积深色 Image；保存剧情/帮助/探索截图，并切换 1280×720、1600×1200、1920×1080。退出 0、`AIRY_HUD_PLAYER_PASS` 与 result.txt 仅证明流程检查；必须另看截图确认布局和文字。
+- 开场/跳过检查使用原 `-adventureReview <全新绝对输出目录>`；原地回合等整合检查使用不带 `-hudReview` 的 `-adventureCombatReview`。Unity 批处理仍通过下文队列；相关 PlayMode 筛选为 `BeachAdventureTests;SliceFlowTests;AdventureSpatialTests`。
+
 ## 下载跳跃动画（2026-09-27）
 
 - 同一 Quaternius FBX 的 `Jump_Start`、`Jump_Loop`、`Jump_Land` 分别导出为 `JumpStart`、`JumpLoop`、`JumpLand`，保留完整关键帧；使用与走跑相同的参考骨架校准和固定鞋底高度适配。Root 不移动，房间和世界的原物理跳跃负责高度与碰撞。

@@ -60,9 +60,10 @@ namespace YuanQi3D.World
             hullColliders = boat.GetComponentsInChildren<Collider>(); colliderStates = new bool[hullColliders.Length];
             for (int i = 0; i < hullColliders.Length; i++) { colliderStates[i] = hullColliders[i].enabled; hullColliders[i].enabled = false; }
             var canvas = SliceUi.Canvas("Arrival cinematic"); ui = canvas.gameObject;
-            SliceUi.Panel(canvas, "Upper letterbox", new Vector2(0,.90f), Vector2.one, Color.black);
-            var bottom = SliceUi.Panel(canvas, "Lower letterbox", Vector2.zero, new Vector2(1,.14f), Color.black);
-            caption = SliceUi.Label(bottom, "第一章 · 元初岛\n偷渡海滩", 25, new Vector2(44,-12), new Vector2(900,100));
+            var bottom = SliceUi.HudGroup(canvas, "Arrival caption", new Vector2(.5f, 0), new Vector2(.5f, 0),
+                new Vector2(0, 56), new Vector2(840, 100));
+            caption = SliceUi.HudLabel(bottom, "第一章 · 元初岛\n偷渡海滩", 25, Vector2.zero,
+                new Vector2(840,100), TextAnchor.MiddleCenter);
             // Keep cinematic glyphs independent of hidden world UI rebuilding the shared font atlas.
             cinematicFont = Font.CreateDynamicFontFromOSFont(new[]{"Microsoft YaHei","Arial"},25);
             const string glyphs = "第一章 · 元初岛偷渡海滩海雾贴着漆黑的礁石缓慢移动，潮水一次次淹没小艇留下的痕迹。长按 Space 跳过继续按住…";
@@ -71,9 +72,10 @@ namespace YuanQi3D.World
             caption.font = cinematicFont;
             var skipCanvas = SliceUi.Canvas("Arrival skip overlay"); skipUi=skipCanvas.gameObject;
             skipCanvas.GetComponent<Canvas>().sortingOrder=100;
-            var controls=SliceUi.Panel(skipCanvas,"Skip controls",Vector2.zero,new Vector2(1,.14f),Color.clear);
-            skip=SliceUi.Label(controls,"长按 Space 跳过",21,new Vector2(1240,-32),new Vector2(300,40));skip.font=cinematicFont;
-            var track=SliceUi.Panel(controls,"Skip track",new Vector2(.78f,.20f),new Vector2(.96f,.24f),new Color(.18f,.22f,.23f));
+            var controls=SliceUi.HudGroup(skipCanvas,"Skip controls",new Vector2(1,0),new Vector2(1,0),
+                new Vector2(-36,32),new Vector2(270,50));
+            skip=SliceUi.HudLabel(controls,"长按 Space 跳过",17,Vector2.zero,new Vector2(270,32),TextAnchor.MiddleRight);skip.font=cinematicFont;
+            var track=SliceUi.HudRule(controls,"Skip track",new Vector2(90,-42),new Vector2(180,2),SliceUi.HudMuted).rectTransform;
             progress=SliceUi.Panel(track,"Hold progress",Vector2.zero,Vector2.one,new Color(.8f,.7f,.45f)).GetComponent<Image>();
             progress.gameObject.SetActive(false);
             ready = true;

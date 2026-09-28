@@ -5,32 +5,75 @@ using YuanQi3D.UI;
 
 namespace YuanQi3D.Flow
 {
+    /// <summary>Read-only resource presentation; gameplay and input remain with the composition layer.</summary>
     internal sealed class AdventureHud : System.IDisposable
     {
         private readonly GameObject root;
-        private readonly GameObject noticePanel;
-        private readonly Text stats, controls, feedback, reticle;
+        private readonly Text health, energy, reserve, ammunition, blade, shotMode, controls, feedback, reticle;
+        private readonly CanvasGroup hints, notice;
+        private readonly Image[] energySlots = new Image[5];
+
         public AdventureHud()
         {
             var canvas = SliceUi.Canvas("Adventure combat HUD"); root = canvas.gameObject;
-            var panel = SliceUi.Panel(canvas, "Resources", new Vector2(.52f,.84f), new Vector2(.98f,.98f), new Color(.025f,.05f,.055f,.85f));
-            stats = SliceUi.Label(panel, "", 23, new Vector2(16,-10), new Vector2(650,105));
-            var hints = SliceUi.Panel(canvas, "Combat controls", new Vector2(.12f,.18f), new Vector2(.88f,.29f), new Color(.025f,.045f,.05f,.8f));
-            controls = SliceUi.Label(hints,"",19,new Vector2(18,-8),new Vector2(1150,70));
-            var toast = SliceUi.Panel(canvas,"Combat notice",new Vector2(.2f,.72f),new Vector2(.8f,.79f),new Color(.02f,.04f,.05f,.8f));
-            noticePanel = toast.gameObject;
-            feedback = SliceUi.Label(toast,"",22,new Vector2(15,-6),new Vector2(950,55));
-            var center = SliceUi.Panel(canvas,"Reticle",new Vector2(.485f,.48f),new Vector2(.515f,.52f),Color.clear);
-            reticle = SliceUi.Label(center,"+",25,new Vector2(5,0),new Vector2(35,40));
+            var resources = SliceUi.HudGroup(canvas, "Resources", Vector2.zero, Vector2.zero,
+                new Vector2(36, 36), new Vector2(270, 122));
+            health = SliceUi.HudLabel(resources, "", 22, Vector2.zero, new Vector2(270, 30));
+            energy = SliceUi.HudLabel(resources, "", 18, new Vector2(0, -37), new Vector2(270, 26));
+            energy.color = SliceUi.HudEnergy;
+            for (int i = 0; i < energySlots.Length; i++)
+            {
+                SliceUi.HudRule(resources, "Energy track " + i, new Vector2(i * 41, -75), new Vector2(35, 5),
+                    new Color(.38f, .49f, .48f, .65f));
+                energySlots[i] = SliceUi.HudRule(resources, "Energy fill " + i, new Vector2(i * 41, -75),
+                    new Vector2(35, 5), SliceUi.HudEnergy);
+            }
+            reserve = SliceUi.HudLabel(resources, "", 16, new Vector2(0, -91), new Vector2(270, 26));
+            reserve.color = SliceUi.HudMuted;
+            var weapons = SliceUi.HudGroup(canvas, "Weapons", new Vector2(1, 0), new Vector2(1, 0),
+                new Vector2(-36, 36), new Vector2(270, 122));
+            shotMode = SliceUi.HudLabel(weapons, "", 17, Vector2.zero, new Vector2(270, 28), TextAnchor.MiddleRight);
+            shotMode.color = SliceUi.HudGold;
+            ammunition = SliceUi.HudLabel(weapons, "", 26, new Vector2(0, -35), new Vector2(270, 38), TextAnchor.MiddleRight);
+            SliceUi.HudRule(weapons, "Weapon divider", new Vector2(210, -80), new Vector2(60, 1), SliceUi.HudGold);
+            blade = SliceUi.HudLabel(weapons, "", 17, new Vector2(0, -91), new Vector2(270, 26), TextAnchor.MiddleRight);
+            var hintRoot = SliceUi.HudGroup(canvas, "Combat controls", new Vector2(1, 0), new Vector2(1, 0),
+                new Vector2(-36, 183), new Vector2(360, 60));
+            hints = hintRoot.gameObject.AddComponent<CanvasGroup>(); hints.alpha = 0;
+            controls = SliceUi.HudLabel(hintRoot, "", 17, Vector2.zero, new Vector2(360, 60), TextAnchor.MiddleRight);
+            var toast = SliceUi.HudGroup(canvas, "Combat notice", new Vector2(.5f, 1), new Vector2(.5f, 1),
+                new Vector2(0, -116), new Vector2(700, 58));
+            notice = toast.gameObject.AddComponent<CanvasGroup>(); notice.alpha = 0;
+            feedback = SliceUi.HudLabel(toast, "", 20, Vector2.zero, new Vector2(700, 58), TextAnchor.MiddleCenter);
+            feedback.color = SliceUi.HudGold;
+            var center = SliceUi.HudGroup(canvas, "Reticle", new Vector2(.5f, .5f), new Vector2(.5f, .5f),
+                Vector2.zero, new Vector2(30, 30));
+            reticle = SliceUi.HudLabel(center, "+", 23, Vector2.zero, new Vector2(30, 30), TextAnchor.MiddleCenter);
+            root.SetActive(false);
         }
-        public void Render(AdventureResourceSnapshot state, string mode, bool aiming, bool nearBoat, string message, bool visible)
+
+        public void Render(AdventureResourceSnapshot state, string mode, bool aiming, bool nearBoat,
+            string message, bool visible, bool readingStory)
         {
             root.SetActive(visible); if (!visible) return;
-            stats.text = $"生命 {state.Health}     元气 {state.Energy}/{state.Capacity}     恢复储备 {state.Reserve}\n子弹 {state.Bullets}/6     刀 {state.BladeUses}/1     射击：{(state.ShotMode == ShotResource.Bullets ? "子弹" : "元气")}";
-            controls.text = mode == "探索" ? "F 拔刀 · 左键攻击 · 按住右键瞄准 / 死神之眼 · R 切换射击资源\nV 环视并进入回合 · " + (nearBoat ? "E 小船补满资源" : "小船可补给") : mode;
-            feedback.text = string.IsNullOrEmpty(message) && aiming ? "死神之眼 · 松开右键恢复时间" : message;
-            noticePanel.SetActive(!string.IsNullOrEmpty(feedback.text)); reticle.gameObject.SetActive(aiming);
+            health.text = "生命  " + state.Health;
+            energy.text = $"元气   {state.Energy} / {state.Capacity}";
+            reserve.text = "恢复储备  " + state.Reserve;
+            // Five segments represent capacity; the exact count remains explicit above.
+            for (int i = 0; i < energySlots.Length; i++)
+                energySlots[i].rectTransform.sizeDelta = new Vector2(35 * Mathf.Clamp01(
+                    state.Capacity > 0 ? (float)state.Energy / state.Capacity * 5 - i : 0), 5);
+            bool bullets = state.ShotMode == ShotResource.Bullets;
+            shotMode.text = bullets ? "实体弹  ·  [R] 切换" : "元气弹  ·  [R] 切换";
+            ammunition.text = bullets ? $"子弹  {state.Bullets} / 6" : $"元气  {state.Energy} / {state.Capacity}";
+            blade.text = $"刀  {state.BladeUses} / 1    ·    " + (bullets ? $"元气 {state.Energy}/{state.Capacity}" : $"子弹 {state.Bullets}/6");
+            controls.text = mode != "探索" ? mode : nearBoat ? "[E] 小船补给" : aiming ? "[左键] 射击\n松开右键恢复时间" : "[F] 拔刀    [V] 环视";
+            SliceUi.FadeHud(hints, !readingStory || nearBoat || aiming || mode != "探索");
+            if (!string.IsNullOrEmpty(message)) feedback.text = message;
+            SliceUi.FadeHud(notice, !string.IsNullOrEmpty(message));
+            reticle.gameObject.SetActive(aiming);
         }
+
         public void Dispose() { if (root != null) Object.Destroy(root); }
     }
 }

@@ -142,6 +142,8 @@ namespace YuanQi3D.Diagnostics
             var combat=FindFirstObjectByType<AdventureCombatController>();var resources=combat.ResourcesState;
             Check(resources.Energy==5&&resources.Reserve==5&&resources.Bullets==6,"Initial resource contract");
             yield return Capture("01-landing-resources");
+            if (Environment.GetCommandLineArgs().Contains("-hudReview"))
+            { yield return ReviewHud(combat); yield break; }
             Vector3 supply=Vector3.Lerp(combat.beach.landing,combat.boat.position,.4f);
             if(Physics.Raycast(supply+Vector3.up*8,Vector3.down,out var supplyFloor,20,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))supply.y=supplyFloor.point.y+.05f;
             Place(combat.world,supply,45);yield return Hold(.15f);
@@ -252,6 +254,56 @@ namespace YuanQi3D.Diagnostics
             yield return Capture("15-persistent-victory");
             File.WriteAllText(Path.Combine(directory,"result.txt"),"PASS: actual F/left/R/right/E/V/B input; finite world recovery, dead eye, boat refill, scan at real harbor patrol, unchanged positions, frozen world with unscaled round presentation, capacity/near-range rejection, locked exit prevention, physical inventory isolation, room persistence, guard projectile death, beach reset and camera snap, empty scan, round victory automatic exit, defeated guard persistence. Fixture placement is explicit; screenshots require visual review.");
             Debug.Log("ADVENTURE_COMBAT_PLAYER_PASS");finished=true;Application.logMessageReceived-=Log;Application.Quit(0);
+        }
+        private IEnumerator ReviewHud(AdventureCombatController combat)
+        {
+            // Scene fixtures are in-memory only; never load or write a user's save slot.
+            foreach (var guard in combat.guards) guard.gameObject.SetActive(false);
+            Place(combat.world, combat.beach.landing + new Vector3(9, 0, 0), 45);
+            yield return Hold(.4f);
+            Check(!combat.NearBoat, "HUD story fixture must be outside supply range");
+            Check(combat.beach.ReadingStory, "Initial story must be available");
+            yield return Capture("hud-01-story");
+            yield return Hold(.3f, Key.H);
+            var help = GameObject.Find("World guide").GetComponentsInChildren<CanvasGroup>().Single();
+            Check(help.alpha > .9f, "Holding H must reveal the help");
+            yield return Capture("hud-02-help");
+            yield return Hold(.3f);
+            Check(help.alpha < .01f, "Releasing H must hide the help");
+            yield return Hold(.08f, Key.E); yield return Hold(.3f);
+            yield return Capture("hud-03-long-story");
+            yield return Hold(.08f, Key.E); yield return Hold(.4f);
+            Check(!combat.beach.ReadingStory, "Completed story must stop occupying the subtitle area");
+            yield return Hold(5.2f);
+            yield return Capture("hud-04-exploration");
+            Func<bool> failedSave = () => false;
+            combat.beach.Returning += failedSave;
+            Check(!combat.beach.ReturnToRoom(), "Save failure must leave the player in the scene");
+            yield return Hold(.3f);
+            Check(combat.beach.ReadingStory, "A save error must be visible even after finishing the story");
+            yield return Capture("hud-05-save-error");
+            combat.beach.Returning -= failedSave;
+            yield return Hold(.08f, Key.E); yield return Hold(.3f);
+            combat.ResourcesState.TrySlash();
+            yield return Hold(.08f, Key.R); yield return Hold(.3f);
+            yield return Capture("hud-06-empty-energy");
+            foreach (var size in new[] { new Vector2Int(1280,720), new Vector2Int(1600,1200), new Vector2Int(1920,1080) })
+            {
+                Screen.SetResolution(size.x, size.y, false); yield return Hold(.6f);
+                yield return Capture($"hud-{size.x}x{size.y}");
+            }
+            foreach (var image in FindObjectsByType<UnityEngine.UI.Image>(FindObjectsSortMode.None))
+            {
+                var canvas = image.GetComponentInParent<Canvas>();
+                if (canvas == null || canvas.renderMode == RenderMode.WorldSpace) continue;
+                var rect = image.rectTransform.rect;
+                Check(!(rect.width > 400 && rect.height > 80 && image.color.a > .3f && Mathf.Max(image.color.r, Mathf.Max(image.color.g, image.color.b)) < .3f),
+                    "Large dark HUD rectangle: " + image.name);
+            }
+            File.WriteAllText(Path.Combine(directory,"result.txt"),
+                "PASS: H hold/release, story pagination/dismissal, visible save error after dismissal, resource depletion and switching, resolution captures, no large dark overlay images. Screenshots require visual review.");
+            Debug.Log("AIRY_HUD_PLAYER_PASS"); finished = true;
+            Application.logMessageReceived -= Log; Application.Quit(0);
         }
         private void OnDestroy(){Application.logMessageReceived-=Log;}
     }

@@ -70,6 +70,8 @@ namespace YuanQi3D.Flow
             weapons.Initialize(session.Resources, human, actor, guards, projectileMaterial, audioLibrary.Shot,
                 YuanQi3D.Audio.GeneratedAudioCatalog.Load().Resolve("SingleGun", "prepare", "battle.selection") ?? audioLibrary.Selection);
             weapons.Feedback += Notify; hud = new AdventureHud();
+            world.AdditionalHelp = "F   拔刀 / 收刀     左键   攻击\n按住右键   瞄准 / 死神之眼\nR   切换射击资源     V   环视\nE   补给 / 继续故事     B   返回主房间";
+            world.HudObjective = "沿海岸前往港口";
             beach.Returning += SaveProgress;
         }
         private void Update()
@@ -117,7 +119,7 @@ namespace YuanQi3D.Flow
             }
             hud.Render(session.Resources.Snapshot, Mode == AdventureMode.World ? "探索" : Mode == AdventureMode.Scanning ? "环视中 · 世界已冻结" : "倒下了 · 正在返回小船",
                 weapons.Aiming, NearBoat, Time.unscaledTime < noticeUntil ? notice : Mode == AdventureMode.Scanning ? "寻找环视中可见的敌人…" : "",
-                Mode != AdventureMode.Turn && Mode != AdventureMode.Arrival);
+                Mode != AdventureMode.Turn && Mode != AdventureMode.Arrival, beach.ReadingStory);
         }
         public void Notify(string text) { notice = text; noticeUntil = Time.unscaledTime + 3f; }
         public bool Refill()
