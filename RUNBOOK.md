@@ -1,5 +1,15 @@
 # 新 Agent 运行指南
 
+## 海崖训练场与环形竞技庭院（2026-09-28）
+
+- 正式入口：Builds/SingleGunSlice.exe → 主房间人机门进入海崖对战；联网模式门靠近按 E 并走入，只进入离线庭院场景预览。
+- 预览操作：WASD 移动、Shift 跑、Space 跳、鼠标环视、滚轮缩放、Tab 切换海崖/庭院、B 返回主房间、Esc 释放鼠标。当前没有在线对战功能。
+- 概念图与提示词：Design/Arenas/；四视图、混元永久 GLB、Blender 模型与重建说明：Blender/Environment/Arenas/README.md。Unity 资产：Unity/Assets/Art/Environment/Arenas/；场景：Assets/Scenes/SeaCliffArena.unity、RingCourtyard.unity，海崖 Prefab 同时用于 BattlePrototype。
+- 场景生成：按本页 Unity FIFO 规则运行 Unity -batchmode -quit -projectPath Unity -executeMethod YuanQi3D.Editor.ArenaEnvironmentBuilder.Build -logFile <绝对日志路径>。会重建两场景及环境资产、更新主房间预览门和人机环境；手工编辑前先保存版本。只核验用同类入口 ArenaEnvironmentBuilder.Verify。之后沿用标准 validate.py build。
+- 预览代码：Game/Flow/ArenaSceneExplorer.cs；定向 PlayMode -testFilter ArenaSceneTests;MainRoomDoorTests（shell 中作为一个带引号参数）。显式 Player 验收：-arenaReview <新的绝对输出目录>，成功写 result.txt 的 ARENA_PLAYER_PASS；截图必须另行查看。最终本地证据 Generated/Acceptance/arena-v2/，独立完整 Player 在其 Player/ 下。
+- 当前首版保留概念图主要构图，远景地形/植被简化、旗帜静态。不要把无联网的场景预览描述为在线功能完成。
+
+
 ## 守卫枪声与走跑脚步（2026-09-28）
 
 - 正式入口为 `Builds/SingleGunSlice.exe`：主房间、选档大厅及世界/海滩的主角走跑有脚步；冒险守卫巡逻/追击有脚步，实际三连发逐发播放守卫枪声。左右短音交替，跑步更响；空中、阻挡、传送、暂停、死亡/禁用不产生补播。当前为通用鞋底声音，没有地表材质区分。

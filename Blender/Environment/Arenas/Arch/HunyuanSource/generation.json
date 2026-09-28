@@ -1,0 +1,59 @@
+{
+  "asset": "ArenaArch",
+  "model": "tencent/Hunyuan3D-2mv/hunyuan3d-dit-v2-mv-turbo",
+  "parameters": {
+    "steps": 5,
+    "guidance_scale": 5.0,
+    "seed": 92801,
+    "octree_resolution": 256,
+    "check_box_rembg": true,
+    "num_chunks": 8000,
+    "randomize_seed": false
+  },
+  "seed": 92801,
+  "stats": {
+    "model": {
+      "shapegen": "tencent/Hunyuan3D-2mv/hunyuan3d-dit-v2-mv-turbo",
+      "texgen": "D:\\tool\\hunyuan3d\\Hunyuan3D2_WinPortable\\HuggingFaceHub\\models--tencent--Hunyuan3D-2\\snapshots\\9cd649ba6913f7a852e3286bad86bfa9a2d83dcf"
+    },
+    "params": {
+      "caption": null,
+      "steps": 5,
+      "guidance_scale": 5.0,
+      "seed": 92801,
+      "octree_resolution": 256,
+      "check_box_rembg": true,
+      "num_chunks": 8000
+    },
+    "number_of_faces": 360536,
+    "number_of_vertices": 103129,
+    "time": {
+      "remove background": 103.26577520370483,
+      "shape generation": 324.54514050483704,
+      "export to trimesh": 0.12504053115844727,
+      "face reduction": 5.082287788391113,
+      "texture generation": 59.149874210357666,
+      "total": 492.2151720523834
+    }
+  },
+  "seconds": 511.0368835926056,
+  "views": {
+    "front": {
+      "file": "References\\front.png",
+      "sha256": "0147eebeb44bc908775de3528db2a10d01079d589e93ca25328133db39255db8"
+    },
+    "back": {
+      "file": "References\\back.png",
+      "sha256": "c2e56b82f572281a1b5c42fe6e2a0a5fbd56e26e1dc4ceaa3d1ccdd8ee20b240"
+    },
+    "left": {
+      "file": "References\\left.png",
+      "sha256": "a9147289fb5ab010d85a1e2af990616c54e64851b981062a4ec2f79bf97a842f"
+    },
+    "right": {
+      "file": "References\\right.png",
+      "sha256": "aeca5bc665c9d2fa9c465420680b8db6454b0c8c6018ee4341d5546bebfa976f"
+    }
+  },
+  "status": "Generated source; Blender review required"
+}

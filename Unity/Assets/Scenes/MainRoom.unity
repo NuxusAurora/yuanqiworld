@@ -6147,6 +6147,7 @@ MonoBehaviour:
   jumpSpeed: 5.5
   jumpGravity: -18
   bindings: {fileID: 1351254483}
+  arenaPreviewDoor: {fileID: 1683112520}
 --- !u!114 &1351254483
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -7338,6 +7339,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1683112519}
+  - component: {fileID: 1683112520}
   m_Layer: 0
   m_Name: MainRoomDoor_Online
   m_TagString: Untagged
@@ -7378,6 +7380,31 @@ Transform:
   - {fileID: 1031519201}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1683112520
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1683112518}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 52b06a343c2644f88d3b6e257d633c7a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: YuanQi3D.Slice::YuanQi3D.Bootstrap.RoomDoor
+  leftLeaf: {fileID: 694543134}
+  seam: {fileID: 881335995}
+  darkOpening: {fileID: 654792171}
+  leftDecorations:
+  - {fileID: 1050095799}
+  - {fileID: 2123493942}
+  - {fileID: 412077136}
+  - {fileID: 251523047}
+  rightDecorations:
+  - {fileID: 1486643807}
+  - {fileID: 536001779}
+  - {fileID: 2026626062}
+  - {fileID: 989311414}
 --- !u!1 &1706722644
 GameObject:
   m_ObjectHideFlags: 0

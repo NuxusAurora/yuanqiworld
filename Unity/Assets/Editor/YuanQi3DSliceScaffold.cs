@@ -43,6 +43,8 @@ namespace YuanQi3D.Editor
                     AdventureSaveRoomBuilder.ScenePath,
                     "Assets/Scenes/WorldPrototype.unity",
                     "Assets/Scenes/BattlePrototype.unity",
+                    ArenaEnvironmentBuilder.SeaScene,
+                    ArenaEnvironmentBuilder.CourtScene,
                     YuanQi.StowawayBeach.Editor.BeachLevelBuilder.AdventureScenePath
                 },
                 locationPathName = output,
@@ -69,6 +71,8 @@ namespace YuanQi3D.Editor
                     "Assets/Scenes/Bootstrap.unity",
                     "Assets/Scenes/MainRoom.unity",
                     AdventureSaveRoomBuilder.ScenePath,
+                    ArenaEnvironmentBuilder.SeaScene,
+                    ArenaEnvironmentBuilder.CourtScene,
                     YuanQi.StowawayBeach.Editor.BeachLevelBuilder.AdventureScenePath
                 },
                 locationPathName = output,

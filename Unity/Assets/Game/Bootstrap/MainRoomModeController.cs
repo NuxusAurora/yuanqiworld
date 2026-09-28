@@ -19,6 +19,8 @@ namespace YuanQi3D.Bootstrap
         [SerializeField] private MainRoomBindings bindings;
         private RoomDoor door;
         private RoomDoor adventureDoor;
+        [SerializeField] private RoomDoor arenaPreviewDoor;
+        public void ConfigureArenaPreview(RoomDoor entrance) => arenaPreviewDoor = entrance;
         private RoomLocomotion locomotion;
         private FootstepAudio footsteps;
         private bool hasCameraBounds;
@@ -136,6 +138,7 @@ namespace YuanQi3D.Bootstrap
             hasCameraBounds = bindings.TryGetCameraBounds(CameraWallClearance, out cameraMin, out cameraMax);
             if (door != null) door.Initialize();
             if (adventureDoor != null) adventureDoor.Initialize();
+            if (arenaPreviewDoor != null) arenaPreviewDoor.Initialize();
             if (selectionDoors != null) foreach (var entrance in selectionDoors) entrance.Initialize();
             UpdateCamera(1f);
             RoomRespawnVfx.Spawn(avatar);
@@ -173,6 +176,8 @@ namespace YuanQi3D.Bootstrap
                 EnterDuel();
             else if (adventureDoor != null && adventureDoor.Passed(avatar.position))
                 EnterAdventure();
+            else if (arenaPreviewDoor != null && arenaPreviewDoor.Passed(avatar.position))
+                EnterArenaPreview();
         }
 
         private void MoveAvatar(Keyboard keyboard)
@@ -189,7 +194,8 @@ namespace YuanQi3D.Bootstrap
         {
             float front = door != null ? door.transform.position.z : 4.12f;
             bool passage = (door != null && door.AllowsPassage(next)) ||
-                (adventureDoor != null && adventureDoor.AllowsPassage(next));
+                (adventureDoor != null && adventureDoor.AllowsPassage(next)) ||
+                (arenaPreviewDoor != null && arenaPreviewDoor.AllowsPassage(next));
             if (selectionDoors != null)
             {
                 passage = false;
@@ -238,7 +244,8 @@ namespace YuanQi3D.Bootstrap
                 foreach (var entrance in selectionDoors) if (entrance.TryOpen(avatar.position)) return true;
                 return false;
             }
-            return (door != null && door.TryOpen(avatar.position)) || (adventureDoor != null && adventureDoor.TryOpen(avatar.position));
+            return (door != null && door.TryOpen(avatar.position)) || (adventureDoor != null && adventureDoor.TryOpen(avatar.position)) ||
+                (arenaPreviewDoor != null && arenaPreviewDoor.TryOpen(avatar.position));
         }
 
         private void OnGUI()
@@ -246,11 +253,13 @@ namespace YuanQi3D.Bootstrap
             if (loading || avatar == null) return;
             if (selectionDoors != null) return; // Selection presentation belongs to its scene controller.
             bool nearAdventure = adventureDoor != null && adventureDoor.Near(avatar.position);
+            bool nearArena = arenaPreviewDoor != null && arenaPreviewDoor.Near(avatar.position);
             string prompt = !MouseControlActive ? "鼠标已释放 · 点击画面恢复视角"
+                : nearArena ? (arenaPreviewDoor.Opening ? "走入竞技庭院 · 仅场景预览" : "按 E 打开联网模式门 · 当前仅场景预览")
                 : nearAdventure ? (adventureDoor.Opening ? "冒险门已打开 · 走入选择存档" : "按 E 打开冒险门 · 选择冒险存档")
                 : !(door != null && door.Opening) && NearAiDoor
                 ? "按 E 打开人机模式门，走入黑暗入口开始对战"
-                : door != null && door.Opening ? "门已打开 · 走入入口开始对战" : "WASD 移动 · Shift 跑步 · 空格跳跃 · 鼠标看 · 滚轮缩放 · Esc 释放 · 靠近人机或冒险门按 E";
+                : door != null && door.Opening ? "门已打开 · 走入入口开始对战" : "WASD 移动 · Shift 跑步 · 空格跳跃 · 鼠标看 · 滚轮缩放 · Esc 释放 · 靠近模式门按 E";
             GUI.Label(new Rect(24f, Screen.height - 48f, Screen.width - 48f, 32f), prompt);
         }
 
@@ -266,6 +275,15 @@ namespace YuanQi3D.Bootstrap
         public void EnterAdventure()
         {
             if (loading || !new AdventureNavigation(new UnitySceneTransition()).SelectSave()) return;
+            loading = true;
+            SetCursorLocked(false);
+        }
+
+        public void EnterArenaPreview()
+        {
+            if (loading) return;
+            var transition = new UnitySceneTransition();
+            if (!transition.CanLoad("RingCourtyard") || !transition.TryLoad("RingCourtyard")) return;
             loading = true;
             SetCursorLocked(false);
         }
