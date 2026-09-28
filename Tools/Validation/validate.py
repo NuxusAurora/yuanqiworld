@@ -116,10 +116,15 @@ def main():
             run_unity(editor, project, output, "build", ["-quit", "-executeMethod",
                 "YuanQi3D.Editor.YuanQi3DSliceScaffold.BuildPlayer"], args.timeout)
             after = source_digest(project)
-            if before != after:
-                raise RuntimeError("Source files changed during build. Re-run after imports settle; no success receipt was written.")
+            player = ROOT / "Builds/SingleGunSlice.exe"
+            if not player.is_file():
+                raise FileNotFoundError(f"Build completed without the expected Player: {player}")
             summary["build"] = {"git_revision": git_value("rev-parse", "HEAD"),
                 "working_tree_dirty": bool(git_value("status", "--porcelain")), "source_sha256": after,
+                "source_sha256_before": before, "source_sha256_after": after,
+                "source_changed_during_build": before != after,
+                "source_provenance": "Unconfirmed" if before != after else "Matched",
+                "player_sha256": hashlib.sha256(player.read_bytes()).hexdigest(),
                 "unity_version": version, "completed_utc": datetime.now(timezone.utc).isoformat(),
                 "player": "Builds/SingleGunSlice.exe", "result": "Succeeded"}
             receipt.write_text(json.dumps(summary["build"], ensure_ascii=False, indent=2), encoding="utf-8")

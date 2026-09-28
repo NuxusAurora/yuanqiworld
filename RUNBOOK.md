@@ -132,7 +132,8 @@ rtk proxy powershell -NoProfile -Command '$py="C:/Users/jacky/.cache/codex-runti
 - 单独运行 `configure` 或 `build` 时，沿用上面的排队命令，只替换末尾的 `test` / `all`。Unity 编辑器安装位置不同时，在末尾追加 `--editor <Unity.exe绝对路径>`；`validate.py` 固定定位 `Unity/`。
 - 入队后会显示号码和排队位置；用 `rtk proxy powershell -NoProfile -Command '$py="C:/Users/jacky/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe"; & $py "C:/Users/jacky/.codex/skills/unity-test-queue/scripts/queue.py" status --project Unity'` 查队列。手动打开的 Editor 不领号，其 `Unity/Temp/UnityLockfile` 会让队首继续等待。若运行中的排队进程异常退出，按 skill 指引确认其验证子进程和 Unity Editor 都已退出、锁文件不存在后，再恢复该号码；不要因为等待时间长就删除锁文件或绕过队列。
 - Codex 隔离终端中的 Unity 子进程可能无法连接本机 Unity Licensing Client，即使 Hub 显示 Personal 许可证已激活，也会以 198 和 `No valid Unity Editor license found` 退出。遇到此情况先核对 Hub 许可与日志，再通过获准的非隔离命令运行 Unity BatchMode；不要直接判定许可证失效。确认没有 Editor 进程后，才清理失败进程遗留的 `Unity/Temp/UnityLockfile`。
-- 每次验证写入新的 `Generated/Validation/<UTC时间>/`，查看其中 `summary.json`、日志和测试 XML。构建成功后查看 `Builds/build-receipt.json`，可见程序是 `Builds/SingleGunSlice.exe`。源码改动后重新构建，不把旧 EXE 当成当前工作树的结果。
+- 每次验证写入新的 `Generated/Validation/<UTC时间>/`，查看其中 `summary.json`、日志和测试 XML。构建成功后查看 `Builds/build-receipt.json`，可见程序是 `Builds/SingleGunSlice.exe`。源码变化默认不退出、不强制重建，继续验证已有产物，最终报告简述版本差异；不把旧 EXE 的结果称为后续源码已通过。构建期间变化会记录 `source_changed_during_build=true`、前后摘要及 `source_provenance=Unconfirmed`；构建成功仍写回执。构建完成后的变化不改写原回执。共享输出可能被覆盖时先复制完整 Player 目录和回执到独立位置；明确需要验证最新源码时再构建。
+- 验证工具回归（不启动 Unity）：`rtk proxy python -X utf8 -m unittest discover -s Tools/Validation -p 'test_*.py' -v`，覆盖源码变化继续成功、真实构建失败与缺少 Player 仍失败。
 
 运行 `Builds/SingleGunSlice.exe` 时使用可见窗口，检查实际玩法、画面和声音。自动可见验收的 `-acceptanceCapture -acceptanceOutput <绝对输出目录>` 参数、结果文件和截图检查方式见 `Tools/Validation/README.md` 的“AI 运行验收”；无图形测试通过不等于视听验收。
 

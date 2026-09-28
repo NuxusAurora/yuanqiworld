@@ -19,7 +19,9 @@ rtk proxy python Tools/Validation/validate.py all
 
 每次日志与 XML 写入独立的 `Generated/Validation/<UTC时间>/`。退出码非零、缺少结果、无测试、失败/跳过/未确定用例均视为验证失败。独立输出目录防止误读旧 XML。无图形测试不替代实际画面检查。
 
-构建回执包括 Git 提交、工作区是否有未提交内容、Assets/Packages/ProjectSettings 的 SHA256 汇总、Unity 版本和完成时间。构建失败或源码在构建期间发生变化时不留下成功回执。文件内容摘要包含未跟踪资产，不能仅靠 Git HEAD 或 EXE 时间戳判断构建来源。
+构建回执包括 Git 提交、工作区是否有未提交内容、Assets/Packages/ProjectSettings 的构建前后 SHA256 汇总、Player EXE 摘要、Unity 版本和完成时间。真实构建失败或缺少 Player 不留下成功回执；源码在构建期间变化默认不阻断，构建成功仍生成回执，记录 `source_changed_during_build=true` 和 `source_provenance=Unconfirmed`。兼容字段 `source_sha256` 表示构建后的源码摘要，此时不能当作产物的精确源码版本；`player_sha256` 标识 EXE，不涵盖整个运行目录。文件内容摘要包含未跟踪资产，不能仅靠 Git HEAD 或 EXE 时间戳判断构建来源。
+
+构建完成后源码继续变化，也不因摘要不同退出或强制重建。使用已有产物完成验证，保留原回执，在最终报告简述“测试对应该产物，后续源码未验证”；若变化发生在构建期间，说明精确源码版本未确认。共享 Builds 可能被覆盖时复制完整 Player 目录和回执到任务独立位置。Unity 排队、真实构建错误及测试失败处理保持生效；用户明确要求验证最新源码时再安排构建。
 
 ## AI 运行验收
 

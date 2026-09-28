@@ -6,6 +6,8 @@
 
 新 Agent 随后读 `RUNBOOK.md`，直接取得唯一 Unity 工程入口、当前环境的验证与构建命令、Windows Player 路径、结果位置和常见启动限制；更细的验收步骤再查 `Tools/Validation/README.md`。
 
+并发验证默认约定（用户 2026-09-28 明确要求）：本项目停用“源码摘要改变就退出、拒绝回执或强制重建”的规则。构建期间或构建完成后源码变化，继续验证已有产物，仅记录差异并在最终人类报告中简短说明；不得把该结果称为后续源码已通过。构建期间变化时，产物的精确源码对应关系标为未确认。真实编译失败、缺少产物、崩溃和测试断言失败仍正常报错，Unity 队列规则继续执行。共享输出可能被覆盖时使用完整独立 Player 副本；用户明确要求验证最新源码时再构建。个人技能 `C:/Users/jacky/.codex/skills/continue-testing-on-source-change/SKILL.md` 提供执行细节，本段即项目默认规则，无须显式调用技能。
+
 对 `Unity/` 运行 Unity Editor 批处理测试、配置或构建时，默认先使用个人 skill `unity-test-queue` 的 `queue.py run --project Unity -- <原命令>` 领号；`Tools/Validation/validate.py` 的 `test`、`configure`、`build`、`all` 都遵守此规则。即使当前没有 `UnityLockfile` 也先入队，确保并发任务按号执行。完整命令、查号和异常恢复见 `RUNBOOK.md`。
 
 普通任务直接从本文件、`RUNBOOK.md`、交接和相关设计/参考文档确认约束；不需要运行 RuleResolver、组合 Tag 或输出 Effective Rules。`Rules/` 中非音频条目保留为历史参考。音效制作例外：`Tools/AudioPipeline/audio_pipeline.py` 仍读取 `Rules/Audio/` 和配方引用的 Tag，经 RuleResolver 生成声音参数与来源记录；修改这些输入时按 `Tools/AudioPipeline/README.md` 验证。

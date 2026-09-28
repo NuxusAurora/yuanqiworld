@@ -1,6 +1,7 @@
 import importlib.util
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 
@@ -52,6 +53,63 @@ class ValidationRunnerTests(unittest.TestCase):
         self.assertEqual(self.runner.source_digest(project), initial)
         asset.write_text("after")
         self.assertNotEqual(self.runner.source_digest(project), initial)
+
+    def run_build(self, *, change_source=False, fail=False, missing_player=False):
+        editor = self.root / "Unity.exe"
+        editor.write_bytes(b"fake editor")
+        asset = self.root / "Unity/Assets/example.txt"
+        asset.write_text("before")
+        (self.root / "Builds").mkdir()
+        receipt = self.root / "Builds/build-receipt.json"
+        receipt.write_text('{"result":"Succeeded","old":true}')
+
+        def fake_unity(*args):
+            if fail:
+                raise RuntimeError("Unity build failed")
+            if change_source:
+                asset.write_text("after")
+            if not missing_player:
+                (self.root / "Builds/SingleGunSlice.exe").write_bytes(b"new player")
+
+        with patch.object(self.runner, "ROOT", self.root), \
+                patch.object(self.runner, "run_unity", side_effect=fake_unity), \
+                patch.object(self.runner, "git_value", return_value="test-revision"), \
+                patch("sys.argv", ["validate.py", "build", "--editor", str(editor)]):
+            result = self.runner.main()
+        return result, receipt
+
+    def test_build_with_source_changes_succeeds_and_preserves_provenance(self):
+        import json
+        result, path = self.run_build(change_source=True)
+        self.assertEqual(result, 0)
+        receipt = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(receipt["result"], "Succeeded")
+        self.assertTrue(receipt["source_changed_during_build"])
+        self.assertEqual(receipt["source_provenance"], "Unconfirmed")
+        self.assertNotEqual(receipt["source_sha256_before"], receipt["source_sha256_after"])
+        self.assertEqual(receipt["source_sha256"], receipt["source_sha256_after"])
+        original = path.read_bytes()
+        (self.root / "Unity/Assets/example.txt").write_text("later change")
+        self.assertNotEqual(self.runner.source_digest(self.root / "Unity"), receipt["source_sha256"])
+        self.assertEqual(path.read_bytes(), original)
+
+    def test_stable_build_writes_matched_receipt(self):
+        import json
+        result, path = self.run_build()
+        self.assertEqual(result, 0)
+        receipt = json.loads(path.read_text(encoding="utf-8"))
+        self.assertFalse(receipt["source_changed_during_build"])
+        self.assertEqual(receipt["source_provenance"], "Matched")
+
+    def test_real_build_failure_removes_old_success_receipt(self):
+        result, path = self.run_build(fail=True)
+        self.assertEqual(result, 1)
+        self.assertFalse(path.exists())
+
+    def test_missing_player_still_fails_without_success_receipt(self):
+        result, path = self.run_build(missing_player=True)
+        self.assertEqual(result, 1)
+        self.assertFalse(path.exists())
 
 
 if __name__ == "__main__":
