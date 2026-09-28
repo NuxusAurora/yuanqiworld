@@ -76,6 +76,12 @@ namespace YuanQi3D.Diagnostics
         private IEnumerator Run()
         {
             yield return new WaitForSecondsRealtime(.7f);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-jumpReview") >= 0)
+            {
+                yield return CaptureJumpReview();
+                Application.Quit(0);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-cardCatalogReview") >= 0)
             {
                 WorldBattleSession.StartNewGame();
@@ -967,6 +973,43 @@ namespace YuanQi3D.Diagnostics
             foreach (var canvas in canvases) canvas.gameObject.SetActive(true);
             Destroy(fillObject);
             yield return new WaitForSecondsRealtime(.5f);
+        }
+
+        private IEnumerator CaptureJumpReview()
+        {
+            deadline += 180f;
+            WorldBattleSession.StartNewGame();
+            yield return SceneManager.LoadSceneAsync("WorldPrototype");
+            yield return new WaitForSecondsRealtime(.5f);
+            var player = FindFirstObjectByType<WorldPrototypeController>();
+            player.ReleaseMouseControl();
+            player.RestoreView(new Vector2(65f, 8f), 4.5f, true);
+            var animator = player.GetComponentInChildren<Animator>();
+            acceptanceKeyboard = InputSystem.AddDevice<Keyboard>();
+            float previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 60f;
+            string timing = "frame,height,state,normalizedTime,grounded\n";
+            var observed = new System.Collections.Generic.HashSet<string>();
+            for (int frame = 0; frame < 90; frame++)
+            {
+                InputSystem.QueueStateEvent(acceptanceKeyboard,
+                    frame >= 6 && frame < 18 ? new KeyboardState(Key.Space) : new KeyboardState());
+                yield return null;
+                var state = animator.GetCurrentAnimatorStateInfo(0);
+                string name = new[] { "Idle", "JumpStart", "JumpLoop", "JumpLand" }.FirstOrDefault(state.IsName) ?? "Other";
+                observed.Add(name);
+                timing += FormattableString.Invariant($"{frame},{player.PlayerPosition.y},{name},{state.normalizedTime},{animator.GetBool("Grounded")}\n");
+                yield return Capture($"jump-live-{frame:000}");
+            }
+            Time.captureDeltaTime = previousDelta;
+            InputSystem.RemoveDevice(acceptanceKeyboard);
+            acceptanceKeyboard = null;
+            File.WriteAllText(Path.Combine(directory, "jump-timing.csv"), timing);
+            if (!new[] { "JumpStart", "JumpLoop", "JumpLand" }.All(observed.Contains) ||
+                !animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"))
+                throw new InvalidOperationException("Downloaded jump stages did not play and recover in the Player.");
+            File.WriteAllText(Path.Combine(directory, "result.txt"),
+                "JUMP_PLAYER_PASS: real Space input played JumpStart, JumpLoop, JumpLand, then Idle. Frames require visual review.");
         }
 
         private IEnumerator CaptureWalkReview()

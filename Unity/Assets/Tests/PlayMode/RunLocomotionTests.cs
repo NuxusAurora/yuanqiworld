@@ -36,7 +36,8 @@ namespace YuanQi3D.Tests
             {
                 yield return Hold(keyboard, Key.LeftShift);
                 Assert.That(character.velocity.magnitude, Is.LessThan(.1f));
-                Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"), Is.True);
+                Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"), Is.True,
+                    $"At rest: state={animator.GetCurrentAnimatorStateInfo(0).shortNameHash}, phase={animator.GetCurrentAnimatorStateInfo(0).normalizedTime}, next={animator.GetNextAnimatorStateInfo(0).shortNameHash}, grounded={character.isGrounded}, vertical={animator.GetFloat("VerticalSpeed")}, y={player.transform.position.y}");
                 yield return Hold(keyboard, Key.W);
                 Assert.That(keyboard.wKey.isPressed, Is.True, "Virtual W must reach the runtime input buffer.");
                 var move = (InputAction)typeof(WorldPrototypeController).GetField("moveAction", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).GetValue(player);

@@ -31,6 +31,7 @@ def check_wrist_weights():
 def check_retargeted_motions(rig):
     expected_frames = {
         'Idle': 76, 'Walk': 41, 'Run': 21,
+        'JumpStart': 41, 'JumpLoop': 76, 'JumpLand': 39,
         'ArmedIdle': 51, 'ArmedWalk': 41, 'ArmedRun': 21,
         'Fire': 20, 'Hit': 11, 'Defeat': 73,
     }
@@ -48,7 +49,7 @@ def check_retargeted_motions(rig):
         if name in {'Walk', 'Run', 'ArmedWalk', 'ArmedRun'}:
             travel = max(point.y for point in positions) - min(point.y for point in positions)
             assert travel > .2, f'{name} has no meaningful gait: {travel}'
-    for name in ('Walk', 'Run', 'ArmedWalk', 'ArmedRun'):
+    for name in ('Walk', 'Run', 'ArmedWalk', 'ArmedRun', 'JumpLoop'):
         rig.animation_data.action = bpy.data.actions[name]
         bpy.context.scene.frame_set(1)
         first = rig.pose.bones['Leg.L'].rotation_euler.copy()

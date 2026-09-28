@@ -31,6 +31,8 @@ namespace YuanQi3D.Common
             {
                 animator.SetFloat(MoveSpeed, direction.sqrMagnitude > .01f ? speed / .8f : 0f);
                 animator.SetBool(Running, run && direction.sqrMagnitude > .01f);
+                animator.SetBool("Grounded", actor.position.y <= floor + .001f);
+                animator.SetFloat("VerticalSpeed", verticalVelocity);
             }
         }
     }

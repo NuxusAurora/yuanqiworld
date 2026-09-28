@@ -30,7 +30,8 @@ def check_source_locomotion(target):
     max_angle = 0
     source_symmetry = {}
     try:
-        for name, suffix in [('Walk','Walk_Loop'), ('Run','Sprint_Loop')]:
+        for name, suffix in [('Walk','Walk_Loop'), ('Run','Sprint_Loop'),
+                             ('JumpStart','Jump_Start'), ('JumpLoop','Jump_Loop'), ('JumpLand','Jump_Land')]:
             target.animation_data.action = bpy.data.actions[name]
             source.animation_data.action = next(a for a in imported_actions if a.name.endswith('|'+suffix))
             source_poses = []
@@ -46,6 +47,9 @@ def check_source_locomotion(target):
                     max_angle = max(max_angle, angle)
                     assert angle < .002, (name, frame, ours, 'source direction lost', angle)
                 assert target.pose.bones['Root'].location.length < .0001, 'Root motion leaked into code-driven locomotion'
+            if name.startswith('Jump'):
+                print('SOURCE_JUMP_POSE_PASS', name, flush=True)
+                continue
             # Diagnose natural source asymmetry rather than requiring a
             # downloaded sprint to match a procedural half-cycle mirror.
             for i in range(40):

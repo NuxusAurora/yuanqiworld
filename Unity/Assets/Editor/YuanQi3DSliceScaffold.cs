@@ -451,7 +451,7 @@ namespace YuanQi3D.Editor
                     changed = true;
                 }
             }
-            foreach (var clip in clips.Where(clip => clip.name.EndsWith("Walk") || clip.name.EndsWith("Run") || clip.name.EndsWith("Idle")))
+            foreach (var clip in clips.Where(clip => clip.name.EndsWith("Walk") || clip.name.EndsWith("Run") || clip.name.EndsWith("Idle") || clip.name.EndsWith("JumpLoop")))
             {
                 if (!clip.loopTime) { clip.loopTime = true; changed = true; }
             }
@@ -590,6 +590,7 @@ namespace YuanQi3D.Editor
 
         public static void RefreshZeroLocomotion()
         {
+            EnsureWalkLoop("Assets/Art/Characters/ZeroV04Game.fbx");
             EnsureController("Assets/Art/Characters/ZeroV04Game.fbx", "Assets/Art/Characters/ZeroV04Game.controller", true);
             AssetDatabase.SaveAssets();
         }
@@ -604,7 +605,7 @@ namespace YuanQi3D.Editor
                 throw new System.InvalidOperationException($"No animation clips imported from {modelPath}.");
 
             string[] names = includeWalk
-                ? new[] { "Idle", "Walk", "Run", "Charge", "GunDraw", "Fire", "Hit", "Defeat" }
+                ? new[] { "Idle", "Walk", "Run", "JumpStart", "JumpLoop", "JumpLand", "Charge", "GunDraw", "Fire", "Hit", "Defeat" }
                 : new[] { "Idle", "Charge", "Fire", "Hit", "Defeat" };
             var requiredClips = names.ToDictionary(name => name, name => clips.FirstOrDefault(c => c.name == name || c.name.EndsWith("|" + name)));
             foreach (var entry in requiredClips)
@@ -650,6 +651,10 @@ namespace YuanQi3D.Editor
                     controller.AddParameter("MoveSpeed", AnimatorControllerParameterType.Float);
                 if (!controller.parameters.Any(parameter => parameter.name == "Running"))
                     controller.AddParameter("Running", AnimatorControllerParameterType.Bool);
+                if (!controller.parameters.Any(parameter => parameter.name == "Grounded"))
+                    controller.AddParameter(new AnimatorControllerParameter { name = "Grounded", type = AnimatorControllerParameterType.Bool, defaultBool = true });
+                if (!controller.parameters.Any(parameter => parameter.name == "VerticalSpeed"))
+                    controller.AddParameter("VerticalSpeed", AnimatorControllerParameterType.Float);
                 AnimatorState idle = stateMachine.states.Select(child => child.state).First(state => state.name == "Idle");
                 AnimatorState walk = stateMachine.states.Select(child => child.state).First(state => state.name == "Walk");
                 AnimatorState run = stateMachine.states.Select(child => child.state).First(state => state.name == "Run");
@@ -673,9 +678,69 @@ namespace YuanQi3D.Editor
                 AddLocomotionTransition(walk, run, true, true);
                 AddLocomotionTransition(run, idle, false, null);
                 AddLocomotionTransition(run, walk, true, false);
+                ConfigureJumpTransitions(stateMachine, requiredClips, idle, walk, run);
             }
             EditorUtility.SetDirty(controller);
             return controller;
+        }
+
+        private static void ConfigureJumpTransitions(AnimatorStateMachine machine,
+            System.Collections.Generic.Dictionary<string, AnimationClip> clips,
+            AnimatorState idle, AnimatorState walk, AnimatorState run)
+        {
+            AnimatorState Find(string name) => machine.states.Select(child => child.state).First(state => state.name == name);
+            var start = Find("JumpStart");
+            var loop = Find("JumpLoop");
+            var land = Find("JumpLand");
+            var jumps = new[] { start, loop, land };
+            // Retain every downloaded key, fitting takeoff/recovery to the
+            // existing physical arc. Only the airborne hold loops.
+            start.speed = clips["JumpStart"].length / .24f;
+            land.speed = clips["JumpLand"].length / .24f;
+            loop.speed = 1f;
+            foreach (var state in jumps)
+            {
+                state.speedParameterActive = false;
+                foreach (var transition in state.transitions) state.RemoveTransition(transition);
+            }
+            foreach (var state in new[] { idle, walk, run })
+                foreach (var transition in state.transitions.Where(t => jumps.Contains(t.destinationState)).ToArray())
+                    state.RemoveTransition(transition);
+            foreach (var state in new[] { idle, walk, run, land })
+            {
+                var rising = JumpTransition(state, start);
+                rising.AddCondition(AnimatorConditionMode.IfNot, 0f, "Grounded");
+                rising.AddCondition(AnimatorConditionMode.Greater, 0f, "VerticalSpeed");
+                var falling = JumpTransition(state, loop);
+                falling.AddCondition(AnimatorConditionMode.IfNot, 0f, "Grounded");
+                // Initial CharacterController contact may take a frame to
+                // settle. Tiny startup gravity must not play a false landing.
+                falling.AddCondition(AnimatorConditionMode.Less, -1f, "VerticalSpeed");
+            }
+            foreach (var state in new[] { start, loop })
+                JumpTransition(state, land).AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
+            var airborne = JumpTransition(start, loop);
+            airborne.hasExitTime = true;
+            airborne.exitTime = 1f;
+            airborne.AddCondition(AnimatorConditionMode.IfNot, 0f, "Grounded");
+            AddLocomotionTransition(land, idle, false, null);
+            AddLocomotionTransition(land, walk, true, false);
+            AddLocomotionTransition(land, run, true, true);
+            foreach (var transition in land.transitions.Where(t => !jumps.Contains(t.destinationState)))
+            {
+                transition.hasExitTime = true;
+                transition.exitTime = 1f;
+                transition.duration = .08f;
+            }
+        }
+
+        private static AnimatorStateTransition JumpTransition(AnimatorState from, AnimatorState to)
+        {
+            var transition = from.AddTransition(to);
+            transition.hasExitTime = false;
+            transition.hasFixedDuration = true;
+            transition.duration = .04f;
+            return transition;
         }
 
         private static void AddLocomotionTransition(AnimatorState from, AnimatorState to, bool moving, bool? running)
@@ -684,6 +749,7 @@ namespace YuanQi3D.Editor
             transition.hasExitTime = false;
             transition.hasFixedDuration = true;
             transition.duration = .16f;
+            transition.AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
             transition.AddCondition(moving ? AnimatorConditionMode.Greater : AnimatorConditionMode.Less, .1f, "MoveSpeed");
             if (running.HasValue)
                 transition.AddCondition(running.Value ? AnimatorConditionMode.If : AnimatorConditionMode.IfNot, 0f, "Running");

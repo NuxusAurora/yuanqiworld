@@ -20,6 +20,9 @@ MOTIONS = {
     "Idle": "Idle_Loop",
     "Walk": "Walk_Loop",
     "Run": "Sprint_Loop",
+    "JumpStart": "Jump_Start",
+    "JumpLoop": "Jump_Loop",
+    "JumpLand": "Jump_Land",
     "ArmedIdle": "Pistol_Idle_Loop",
     "ArmedWalk": "Walk_Loop",
     "ArmedRun": "Sprint_Loop",
@@ -29,6 +32,7 @@ MOTIONS = {
 }
 ARMED_LOCOMOTION = {"ArmedWalk", "ArmedRun"}
 SOURCE_LOCOMOTION = {"Walk", "Run", "ArmedWalk", "ArmedRun"}
+SOURCE_BODY_MOTIONS = SOURCE_LOCOMOTION | {"JumpStart", "JumpLoop", "JumpLand"}
 GRIP_MOTIONS = {"ArmedIdle", "ArmedWalk", "ArmedRun", "Fire"}
 
 
@@ -152,8 +156,8 @@ def bake(target, source_path=SOURCE_FILE):
     baked = {}
     for name, suffix in MOTIONS.items():
         source_action = _source_action(imported_actions, suffix)
-        source_reference = source_rest if name in SOURCE_LOCOMOTION else source_idle
-        target_reference = target_rest if name in SOURCE_LOCOMOTION else target_idle
+        source_reference = source_rest if name in SOURCE_BODY_MOTIONS else source_idle
+        target_reference = target_rest if name in SOURCE_BODY_MOTIONS else target_idle
         original = bpy.data.actions.get(name)
         native_action = original if name == "ArmedIdle" else None
         if native_action is not None:
@@ -215,7 +219,7 @@ def bake(target, source_path=SOURCE_FILE):
                     target_displacement = MIRROR_Y @ displacement * height_scale
                     # Constant bind-height correction for Zero's boots; retain
                     # the source's full pelvis bob, sway and flight phase.
-                    if name in SOURCE_LOCOMOTION:
+                    if name in SOURCE_BODY_MOTIONS:
                         target_displacement.z -= .03
                     pose_bone.location = target_basis[target_name][0] + rest.inverted() @ target_displacement
                     pose_bone.keyframe_insert(data_path="location", frame=frame, group=target_name)

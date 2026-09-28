@@ -1,4 +1,14 @@
-# 当前交接（2026-09-27）
+# 当前交接（2026-09-28）
+
+## 最新：跳跃也使用下载动作
+
+已将 Quaternius `Jump_Start`/`Jump_Loop`/`Jump_Land` 完整重定向为主角 `JumpStart`/`JumpLoop`/`JumpLand`。主房间和世界根据实际离地、垂直速度、触地驱动，起跳和落地各 0.24 秒，空中循环；保留原跳跃高度、重力和移动规则，Root 无位移。落地可继续走跑或再次起跳；世界控制暂停时清除空中动画条件，保留物理状态的恢复路径。初始化极小下落速度不再误播落地。
+
+验证：#203 新回归先失败 3/3；接入后 #205 3/3。完整 Blender 模型/导出回读测试通过，逐帧来源方向对照包含三段跳跃。#206 EditMode **188/188**、PlayMode **125/126**，暴露初始站立误播落地；#208 定向复现后修正下降动画阈值，#210 相关 PlayMode **57/57**（`Generated/Validation/source-jump/final.xml`），未再次全跑 126 项。#211 最终构建成功：`Generated/Validation/20260928T065924057018Z/`；源摘要与回执一致 `61942b33ae6274b62b5c12414acb357f8b835f9b77aa1cd7ee00a9106e7d68d4`。独立 Player `Generated/Acceptance/source-jump-final-v2/` 退出 0、JUMP_PLAYER_PASS；90 帧/60 Hz 输入驱动截图和 CSV、`jump-preview.mp4`，已查看关键帧。未代替真人手感验收。
+
+解耦复核通过（本次范围）：物理控制器拥有位移，Animator 仅消费 Grounded/VerticalSpeed；Common 不反向依赖 World/Battle，跳跃没有 AnyState 转场接管战斗。离线转换/Editor 配置/显式 Diagnostics 保持各自职责。控制器原预存差异仅为走跑 transition ID 重排，本次因给这些转场加入 Grounded 条件而一并重新生成，原行为和战斗节点保留；材质测试副作用已还原，无其他未提交事项。操作见 RUNBOOK；记录 `WorkLogs/2026-09-28-01-source-jump.md`。
+
+下一步：运行 `Builds/SingleGunSlice.exe` 体验站立跳跃、跑跳和接战后的恢复；后续若调整手感，应单独评估起跳时长与物理参数，不以视觉动作代替玩法位移。
 
 ## 最新：走跑保留完整下载动作
 

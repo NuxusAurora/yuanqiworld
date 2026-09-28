@@ -13,6 +13,8 @@ The game export is 30 fps. Its Quaternius clips keep the source sampling rate; t
 
 ## Source locomotion (2026-09-27)
 
+JumpStart, JumpLoop and JumpLand now preserve the full Jump_Start, Jump_Loop and Jump_Land source poses using the same calibrated rest mapping. They retain 41, 76 and 39 frames at 30 fps. Unity retimes start/landing to 0.24 seconds and loops only the airborne clip; physics remains responsible for world displacement. The source comparison test checks each jump frame as well as walking/running.
+
 Walk and Run now transfer the complete Walk_Loop / Sprint_Loop motion, calibrated from the source T-pose to Zero's A-pose. No procedural leg/arm cycle or amplitude reduction replaces those motions. Bone lengths remain Zero's; pelvis translation uses character-height scaling and a constant -0.03 m boot-height adjustment. Root stays stationary because game code owns movement.
 
 Standard has no separate pistol locomotion clips. ArmedWalk/ArmedRun therefore combine the downloaded gait with Pistol_Idle_Loop on the arms, phase-normalized to close each cycle, and retain the fitted finger grip. ArmedIdle, Charge, GunDraw and runtime weapon handling retain their existing fitted behavior; this is not a replacement of every combat/jump animation.

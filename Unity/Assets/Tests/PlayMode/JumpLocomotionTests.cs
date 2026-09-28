@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -57,7 +58,11 @@ namespace YuanQi3D.Tests
                 float floor = actor.position.y;
                 float cameraHeight = Camera.main.transform.position.y;
                 float restingCameraPitch = CameraPitch(Camera.main);
+                var animator = actor.GetComponentInChildren<Animator>();
+                var observed = new HashSet<string>();
                 yield return Hold(keyboard, true, 12);
+                ObserveJump(animator, observed);
+                Assert.That(observed, Does.Contain("JumpStart"), "A physical jump must play the downloaded takeoff.");
                 Assert.That(actor.position.y, Is.GreaterThan(floor + .25f), "Space should lift the actor.");
                 Assert.That(CameraPitch(Camera.main), Is.EqualTo(restingCameraPitch).Within(.5f),
                     "Jumping must not pull the camera pitch away from the player's chosen view.");
@@ -74,6 +79,7 @@ namespace YuanQi3D.Tests
                 for (int frame = 0; frame < 65; frame++)
                 {
                     yield return Hold(keyboard, false, 1);
+                    ObserveJump(animator, observed);
                     largestPitchChange = Mathf.Max(largestPitchChange, Mathf.Abs(CameraPitch(Camera.main) - restingCameraPitch));
                 }
                 Assert.That(largestPitchChange, Is.LessThan(.05f),
@@ -87,8 +93,32 @@ namespace YuanQi3D.Tests
                         "Stable pitch must not freeze vertical follow when the landing ground is higher.");
                 if (character != null)
                     Assert.That(character.isGrounded, Is.True);
+                Assert.That(observed, Does.Contain("JumpLoop"), "Air time needs the downloaded loop.");
+                Assert.That(observed, Does.Contain("JumpLand"), "Contact must play the downloaded landing.");
+                Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"), Is.True, "Landing must return to locomotion.");
                 yield return Hold(keyboard, true, 10);
                 Assert.That(actor.position.y, Is.GreaterThan(floor + .2f), "A new press after landing should jump again.");
+                var world = actor.GetComponent<WorldPrototypeController>();
+                if (world != null)
+                {
+                    world.SuspendControl(true, true);
+                    Assert.That(animator.GetBool("Grounded"), Is.True, "Battle takeover must clear airborne animation conditions.");
+                    Assert.That(animator.GetFloat("VerticalSpeed"), Is.Zero);
+                    animator.Play("Idle", 0, 0f);
+                    yield return Hold(keyboard, false, 3);
+                    Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"), Is.True);
+                    world.SuspendControl(false, true);
+                }
+                // Keep moving through contact; recovery must select Run rather
+                // than sticking in the landing clip or forcing an idle stop.
+                for (int frame = 0; frame < 80; frame++)
+                {
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.A, Key.LeftShift));
+                    InputSystem.Update();
+                    yield return null;
+                }
+                Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Run"), Is.True,
+                    "Landing while moving must restore the running animation.");
             }
             finally
             {
@@ -102,6 +132,14 @@ namespace YuanQi3D.Tests
 
         private static float CameraPitch(Camera camera) =>
             Mathf.Asin(camera.transform.forward.y) * Mathf.Rad2Deg;
+
+        private static void ObserveJump(Animator animator, HashSet<string> observed)
+        {
+            foreach (string name in new[] { "JumpStart", "JumpLoop", "JumpLand" })
+                if (animator.GetCurrentAnimatorStateInfo(0).IsName(name) ||
+                    animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).IsName(name))
+                    observed.Add(name);
+        }
 
         private static IEnumerator Hold(Keyboard keyboard, bool jumping, int frames)
         {

@@ -64,6 +64,11 @@ namespace YuanQi3D.World
         {
             ControlSuspended = suspended;
             if (!preserveMotion) verticalVelocity = 0;
+            if (suspended && animator != null)
+            {
+                animator.SetBool("Grounded", true);
+                animator.SetFloat("VerticalSpeed", 0f);
+            }
             jumpHeld = true; // A held cinematic skip must be released before it can become a jump.
             if (worldUi != null) worldUi.SetActive(!suspended);
             SetCursorLocked(!suspended && MouseControlActive && Application.isFocused);
@@ -228,6 +233,8 @@ namespace YuanQi3D.World
             {
                 animator.SetFloat(MoveSpeed, new Vector2(character.velocity.x, character.velocity.z).magnitude / WalkSpeed);
                 animator.SetBool(Running, running && character.velocity.sqrMagnitude > .01f);
+                animator.SetBool("Grounded", character.isGrounded);
+                animator.SetFloat("VerticalSpeed", verticalVelocity);
             }
         }
 

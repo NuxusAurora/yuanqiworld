@@ -1,5 +1,13 @@
 # 新 Agent 运行指南
 
+## 下载跳跃动画（2026-09-27）
+
+- 同一 Quaternius FBX 的 `Jump_Start`、`Jump_Loop`、`Jump_Land` 分别导出为 `JumpStart`、`JumpLoop`、`JumpLand`，保留完整关键帧；使用与走跑相同的参考骨架校准和固定鞋底高度适配。Root 不移动，房间和世界的原物理跳跃负责高度与碰撞。
+- `RoomLocomotion` 和 `WorldPrototypeController` 向 Animator 写入 `Grounded`/`VerticalSpeed`。Editor 的 `RefreshZeroLocomotion` 现也同步 FBX 片段导入，建立三段跳跃及走跑恢复；起跳/落地各播放 0.24 秒，空中循环自然速度。战斗暂停控制时清除探索用的空中参数，恢复后按实际物理状态继续。
+- 离地上升立即进入起跳；从走跑掉下平台时，下降速度低于 -1 m/s 才进入空中循环，避免 CharacterController 首帧尚未建立地面接触时的微小重力误播落地。物理运动本身不使用该视觉阈值。
+- 生成与队列命令沿用下节。`test_source_locomotion.py` 同时对照三段跳跃的逐帧骨骼方向和静止 Root；`JumpLocomotionTests` 验证房间/世界/较高平台、再次跳跃、落地跑步和世界暂停交接。
+- 游戏内采样：`Builds/SingleGunSlice.exe -acceptanceCapture -jumpReview -acceptanceOutput <绝对输出目录>`。从 WorldPrototype 注入真实 Space 输入，以固定 60 Hz 输出 `jump-live-000.png` 等连续帧、`jump-timing.csv` 与结果；需查看图像，不能仅凭 PASS 判断视觉质量。
+
 ## 完整来源走跑动画（2026-09-27）
 
 - 来源：`Blender/ThirdParty/Quaternius/UAL1_Standard.fbx`；转换：`Tools/BlenderAutomation/quaternius_retarget.py`；正式派生资产：`Blender/Characters/ZeroV04Game.blend`、`Unity/Assets/Art/Characters/ZeroV04Game.fbx`。走跑采用校准 A/T 参考姿势的完整源动作，持枪走跑叠加来源持枪姿势并保留握指适配；战斗专用动作仍沿用既有实现。
