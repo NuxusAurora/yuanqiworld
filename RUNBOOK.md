@@ -1,5 +1,13 @@
 # 新 Agent 运行指南
 
+## 元初地形切片（遗留工作检查，2026-09-27）
+
+- 场景：`Unity/Assets/Scenes/YuanChuTerrainSlice.unity`；可编辑地形、输入与桥梁 FBX：`Unity/Assets/Art/Terrain/YuanChuSlice/`。这是独立原型，不是已验收的正式关卡。
+- 输入生成：`rtk proxy C:/Users/jacky/miniconda3/envs/face_servo/python.exe Tools/TerrainLayout/build_slice.py`；读取 `Design/TerrainLayout/` 的布局和蒙版，覆盖派生高度、权重与 JSON，执行前保存现有输入。
+- 桥梁源文件：`Blender/Environment/PortBridgeModule.blend`；重建脚本 `Tools/BlenderAutomation/build_port_bridge_module.py`，用 Blender background 模式执行会覆盖 Blend/FBX。
+- Unity 入口：`YuanQi3D.Editor.YuanChuTerrainSliceBuilder.ValidateScene`；按下文队列执行 Unity batchmode。`Create` 拒绝覆盖已有场景/地形；`BuildPreviewPlayer` 输出 `Builds/TerrainPreview/YuanChuTerrainPreview.exe`，本次未执行该预览构建。
+- 本次检查：队列 #163 验证 257×257、四层、九段桥梁及 M01–M03 高度；日志 `Generated/Validation/terrain-submit-check.log`。两条路线实走、桥梁接缝、山体镜头遮挡和战斗返回仍待专项验收。
+
 ## 第一关港口守卫模型（2026-09-27）
 
 - 模型与四视图：`Blender/Characters/PortGuard/`，包含可编辑 `PortGuard.blend`、便携 `PortGuard.glb`、原始混元 GLB、提示词和参数。完整命令与限制见该目录 `README.md`。

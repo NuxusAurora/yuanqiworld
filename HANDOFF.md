@@ -1,5 +1,13 @@
 # 当前交接（2026-09-27）
 
+## 最新：遗留未提交工作检查与补交
+
+已检查并整理此前反复保留的元初地形切片、港口桥梁、角色 Animator 序列化和 Build Settings 改动，纳入本次本地提交。Unity 队列 #163 的 `ValidateScene` 退出 0，确认 257×257 地形、四层、九段桥梁和 M01–M03 高度；当前完整 Unity 源摘要与最近成功构建回执一致（`d0cb1ab9a1f391a16bb2f1c209aad66c5f7ba6e029f766ddad0675a7ad60fbe7`）。未重新运行全套测试，未声称地形实机观感或完整路线验收通过。
+
+结构复查：地形生成器在 Editor 组合层复用既有 World 移动与事件组件，输入和输出限定在地形目录及独立场景；没有修改 Battle/Sessions 规则。源码中 Create 会追加本场景至构建列表且拒绝覆盖既有地形，重建需显式保存/归档现有资产。`Unity/Generated/Validation/` 为历史本地验证输出，新增忽略规则，不提交、不删除。
+
+下一步：按 RUNBOOK 的 `BuildPreviewPlayer` 入口构建独立预览，实走两条路线，检查桥梁碰撞/接缝、山体镜头遮挡与战斗返回。首段尺寸和高度仍是推断，不代表整岛参数获确认。记录：`WorkLogs/2026-09-27-07-uncommitted-review.md`。
+
 ## 最新：第一关港口守卫骨骼与港湾巡逻
 
 港口守卫现已绑定与 `ZeroV04Game` 一致的 52 骨 Generic Rig，Prefab 直接复用项目已有 `ZeroV04Game.controller`、Idle 和 Walk；守卫 FBX 没有复制动作。Blender 导出采用 `FBX_SCALE_UNITS`，修复了首次 Unity 导入时骨架根缩放导致的蒙皮塌缩。Unity 资产检查验证 52 骨、现有 Walk 曲线路径、腿部约 24.68° 的实际变形和稳定包围盒；两帧 Walk 图像覆盖检查通过。最终仍为 14,998 三角面、约 1.8 米、开放边 0。
