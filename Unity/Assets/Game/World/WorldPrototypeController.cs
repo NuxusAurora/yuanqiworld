@@ -245,8 +245,6 @@ namespace YuanQi3D.World
         private void LateUpdate()
         {
             if (ControlSuspended) return;
-            if (character != null && character.isGrounded)
-                cameraFollowHeight = transform.position.y;
             headLook?.Apply(orbitAngles, Time.deltaTime);
             UpdateCamera(false);
         }
@@ -255,6 +253,16 @@ namespace YuanQi3D.World
         {
             if (worldCamera == null)
                 return;
+            float cameraDelta = ResponsiveCamera ? Time.unscaledDeltaTime : Time.deltaTime;
+            float followBlend = 1f - Mathf.Exp(-5f * cameraDelta);
+            float previousHeight = cameraFollowHeight;
+            if (snap)
+                cameraFollowHeight = transform.position.y;
+            else if (character != null && character.isGrounded)
+                cameraFollowHeight = Mathf.Lerp(cameraFollowHeight, transform.position.y, followBlend);
+            // Move the camera and its pivot together as the ground height changes.
+            // Independently easing only the camera makes landing kick the pitch.
+            worldCamera.transform.position += Vector3.up * (cameraFollowHeight - previousHeight);
             Vector3 followPosition = transform.position;
             followPosition.y = cameraFollowHeight;
             Vector3 target = cameraSettings.Target(followPosition, orbitAngles);
@@ -267,8 +275,7 @@ namespace YuanQi3D.World
                     if (!hit.transform.IsChildOf(transform) && hit.distance < Vector3.Distance(target, desired))
                         desired = target + delta.normalized * Mathf.Max(.25f, hit.distance - .1f);
             }
-            float cameraDelta = ResponsiveCamera ? Time.unscaledDeltaTime : Time.deltaTime;
-            worldCamera.transform.position = snap ? desired : Vector3.Lerp(worldCamera.transform.position, desired, 1f - Mathf.Exp(-5f * cameraDelta));
+            worldCamera.transform.position = snap ? desired : Vector3.Lerp(worldCamera.transform.position, desired, followBlend);
             worldCamera.transform.LookAt(target);
         }
 

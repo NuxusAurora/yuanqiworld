@@ -23,6 +23,15 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
+        public IEnumerator WorldLandingOnHigherGroundFollowsHeightWithoutPitchKick()
+        {
+            WorldBattleSession.StartNewGame();
+            yield return SceneManager.LoadSceneAsync("WorldPrototype");
+            yield return null;
+            yield return CheckJumpArc(Object.FindFirstObjectByType<WorldPrototypeController>().transform, .25f);
+        }
+
+        [UnityTest]
         public IEnumerator MainRoomJumpRisesLandsAndCanJumpAgain()
         {
             yield return SceneManager.LoadSceneAsync("MainRoom");
@@ -31,7 +40,7 @@ namespace YuanQi3D.Tests
             yield return CheckJumpArc(actor);
         }
 
-        private static IEnumerator CheckJumpArc(Transform actor)
+        private static IEnumerator CheckJumpArc(Transform actor, float landingRise = 0)
         {
             var previousBackground = InputSystem.settings.backgroundBehavior;
             var previousEditorInput = InputSystem.settings.editorInputBehaviorInPlayMode;
@@ -41,22 +50,41 @@ namespace YuanQi3D.Tests
             InputSystem.settings.editorInputBehaviorInPlayMode =
                 InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
             var keyboard = InputSystem.AddDevice<Keyboard>();
+            GameObject platform = null;
             try
             {
                 yield return Hold(keyboard, false, 10);
                 float floor = actor.position.y;
+                float cameraHeight = Camera.main.transform.position.y;
                 float restingCameraPitch = CameraPitch(Camera.main);
                 yield return Hold(keyboard, true, 12);
                 Assert.That(actor.position.y, Is.GreaterThan(floor + .25f), "Space should lift the actor.");
                 Assert.That(CameraPitch(Camera.main), Is.EqualTo(restingCameraPitch).Within(.5f),
                     "Jumping must not pull the camera pitch away from the player's chosen view.");
+                if (landingRise > 0)
+                {
+                    platform = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                    platform.transform.position = new Vector3(actor.position.x, floor + landingRise - .1f, actor.position.z);
+                    platform.transform.localScale = new Vector3(2, .2f, 2);
+                    Physics.SyncTransforms();
+                }
                 yield return Hold(keyboard, false, 2);
                 yield return Hold(keyboard, true, 1); // A second press in the air cannot reset the jump.
-                yield return Hold(keyboard, false, 65);
+                float largestPitchChange = 0;
+                for (int frame = 0; frame < 65; frame++)
+                {
+                    yield return Hold(keyboard, false, 1);
+                    largestPitchChange = Mathf.Max(largestPitchChange, Mathf.Abs(CameraPitch(Camera.main) - restingCameraPitch));
+                }
+                Assert.That(largestPitchChange, Is.LessThan(.05f),
+                    "Landing must preserve pitch throughout contact and settling, not just after the camera catches up.");
                 var character = actor.GetComponent<CharacterController>();
                 float landingAllowance = character != null ? character.skinWidth + .03f : .02f;
-                Assert.That(actor.position.y, Is.EqualTo(floor).Within(landingAllowance),
+                Assert.That(actor.position.y, Is.EqualTo(floor + landingRise).Within(landingAllowance),
                     "The actor should land on the floor, allowing the controller's skin width.");
+                if (landingRise > 0)
+                    Assert.That(Camera.main.transform.position.y - cameraHeight, Is.GreaterThan(landingRise * .8f),
+                        "Stable pitch must not freeze vertical follow when the landing ground is higher.");
                 if (character != null)
                     Assert.That(character.isGrounded, Is.True);
                 yield return Hold(keyboard, true, 10);
@@ -64,6 +92,7 @@ namespace YuanQi3D.Tests
             }
             finally
             {
+                if (platform != null) Object.Destroy(platform);
                 InputSystem.RemoveDevice(keyboard);
                 InputSystem.settings.backgroundBehavior = previousBackground;
                 InputSystem.settings.editorInputBehaviorInPlayMode = previousEditorInput;

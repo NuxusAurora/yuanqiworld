@@ -366,6 +366,9 @@ namespace YuanQi3D.Battle
                 yield return null;
             }
             EndHandling();
+            // Cocking already ends in the full two-hand aim pose. Starting the
+            // support blend from zero would lower the gun and raise it again.
+            supportWeight = 1f;
             SetWeaponBlend(1f);
             PlayState("Idle", 0f);
         }

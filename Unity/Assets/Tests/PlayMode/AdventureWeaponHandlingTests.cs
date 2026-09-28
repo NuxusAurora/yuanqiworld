@@ -37,6 +37,32 @@ namespace YuanQi3D.Tests
             Time.timeScale = 1; Time.captureDeltaTime = captureDelta;
             yield return SceneManager.LoadSceneAsync("Bootstrap");
         }
+        [UnityTest] public IEnumerator HeldAimDrawsOnlyOnceWithoutReturningToTheBoot()
+        {
+            var sample = actor.gameObject.AddComponent<RenderedGunHeight>();
+            sample.Grip = Find("GripAnchor");
+            weapons.SetAim(true, aim);
+            float deadline = Time.realtimeSinceStartup + 3f;
+            bool raised = false;
+            int draws = 0;
+            bool wasDrawing = false;
+            float previousPhase = 0;
+            while (Time.realtimeSinceStartup < deadline)
+            {
+                weapons.SetAim(true, aim);
+                yield return null;
+                var state = animator.GetCurrentAnimatorStateInfo(0);
+                bool drawing = state.IsName("GunDraw");
+                if (drawing && (!wasDrawing || state.normalizedTime < previousPhase)) draws++;
+                previousPhase = state.normalizedTime; wasDrawing = drawing;
+                float height = sample.Height;
+                if (actor.IsGunDrawn && height > 1.35f) raised = true;
+                if (raised) Assert.That(height, Is.GreaterThan(1.3f), "Cocking must hand off to the raised aim pose without lowering and raising the gun again.");
+            }
+            Assert.That(draws, Is.EqualTo(1));
+            Assert.That(weapons.GunReady, Is.True);
+        }
+
         [UnityTest] public IEnumerator DrawThenDeadEyeCockThenFireAndAnimatedHolster()
         {
             Vector3 slide = Find("Slide").localPosition;
@@ -116,5 +142,14 @@ namespace YuanQi3D.Tests
             yield return new WaitForSecondsRealtime(1.8f);
             Assert.That(weapons.BladeDrawn || actor.AreBladesDrawn || actor.IsHandlingBlades, Is.False);
         }
+    }
+
+    // Sample after all pose solvers, not coroutine-time intermediate skeletons.
+    [DefaultExecutionOrder(10000)]
+    public sealed class RenderedGunHeight : MonoBehaviour
+    {
+        public Transform Grip;
+        public float Height { get; private set; }
+        private void LateUpdate() => Height = Grip.position.y - transform.position.y;
     }
 }

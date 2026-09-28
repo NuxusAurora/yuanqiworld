@@ -92,6 +92,47 @@ namespace YuanQi3D.Diagnostics
             world.transform.SetPositionAndRotation(position,Quaternion.Euler(0,yaw,0));body.enabled=true;
             world.RestoreView(new Vector2(yaw,10),3f,true);
         }
+        private IEnumerator ReviewLanding(AdventureCombatController combat)
+        {
+            yield return Hold(.8f);
+            float floor = combat.world.transform.position.y;
+            float pitch = Camera.main.transform.eulerAngles.x;
+            float largestPitchChange = 0, rise = 0;
+            yield return Hold(.08f, Key.Space);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            float until = Time.realtimeSinceStartup + 1.5f;
+            while (Time.realtimeSinceStartup < until)
+            {
+                yield return new WaitForEndOfFrame();
+                rise = Mathf.Max(rise, combat.world.transform.position.y - floor);
+                largestPitchChange = Mathf.Max(largestPitchChange,
+                    Mathf.Abs(Mathf.DeltaAngle(pitch, Camera.main.transform.eulerAngles.x)));
+            }
+            Check(rise > .25f && combat.world.GetComponent<CharacterController>().isGrounded,
+                "Landing review must complete a real jump");
+            Check(largestPitchChange < .1f, $"Landing pitch kicked by {largestPitchChange:F3} degrees");
+            Debug.Log($"LANDING_STABILITY_PASS pitch={largestPitchChange:F4} rise={rise:F3}");
+            yield return Capture("landing-stable");
+        }
+        private IEnumerator ReviewGunHandoff(AdventureCombatController combat)
+        {
+            var grip = combat.actor.GetComponentsInChildren<Transform>(true).First(t => t.name == "GripAnchor");
+            float until = Time.realtimeSinceStartup + .9f;
+            float lowest = float.MaxValue;
+            bool captured = false;
+            while (Time.realtimeSinceStartup < until)
+            {
+                InputSystem.QueueStateEvent(mouse, new MouseState().WithButton(MouseButton.Right, true));
+                yield return new WaitForEndOfFrame();
+                float height = grip.position.y - combat.actor.transform.position.y;
+                lowest = Mathf.Min(lowest, height);
+                Check(height > 1.3f, $"Gun lowered again at cock-to-aim handoff: {height:F3}");
+                if (combat.Weapons.GunReady && !captured)
+                { captured = true; yield return Capture("handling-08a-first-ready"); }
+            }
+            Check(captured, "Gun preparation did not finish");
+            Debug.Log($"GUN_HANDOFF_PASS lowestGrip={lowest:F3}");
+        }
         private IEnumerator Run()
         {
             yield return new WaitForSecondsRealtime(.5f);
@@ -105,6 +146,7 @@ namespace YuanQi3D.Diagnostics
             if(Physics.Raycast(supply+Vector3.up*8,Vector3.down,out var supplyFloor,20,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))supply.y=supplyFloor.point.y+.05f;
             Place(combat.world,supply,45);yield return Hold(.15f);
             Check(combat.NearBoat,"Boat approach must be within supply range");
+            yield return ReviewLanding(combat);
             // Side view makes the hands, sheaths and gun slide readable in the review.
             combat.world.RestoreView(new Vector2(145,10),2.5f,true);
             yield return Hold(.12f,Key.F);yield return Hold(.12f);
@@ -129,7 +171,7 @@ namespace YuanQi3D.Diagnostics
             yield return MouseHold(.7f,true);
             Check(Time.timeScale<.1f&&combat.actor.IsCocking,"Draw must lead into dead eye and cocking");
             yield return Capture("handling-07-gun-cock");
-            yield return MouseHold(.75f,true);Check(combat.Weapons.GunReady,"Gun preparation did not finish");
+            yield return ReviewGunHandoff(combat);
             yield return Capture("handling-08-gun-ready");
             yield return MouseHold(.07f,true,true);yield return MouseHold(.06f,true);
             Check(resources.Energy==0&&resources.Bullets==6,"Energy firing used incorrect resource");

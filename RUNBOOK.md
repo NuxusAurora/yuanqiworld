@@ -1,5 +1,11 @@
 # 新 Agent 运行指南
 
+## 拔枪交接与落地相机回归（2026-09-27）
+
+- 源码：`Unity/Assets/Game/Battle/CombatantPresentation.cs` 的 `CockGun` 保持瞄准权重；`Unity/Assets/Game/World/WorldPrototypeController.cs` 的 `UpdateCamera` 同步平滑相机/注视点高度。
+- 按下方 Unity 队列运行 PlayMode，参数 `-testFilter "AdventureWeaponHandlingTests;GunSelectionTests;JumpLocomotionTests"`。覆盖持续右键只拔一次、拉栓后不下沉、原选枪/取消/攻击行为、主房间与世界落地、更高平台高度跟随。武器高度在 LateUpdate 后取最终姿态，不用协程中的临时骨骼值判定可见跳变。
+- 构建后运行正式 Player 的 `-adventureCombatReview <全新绝对输出目录>`。原冒险验收新增海滩实际跳跃与拉栓交接逐帧检查，日志应有 `LANDING_STABILITY_PASS`、`GUN_HANDOFF_PASS` 及总验收 PASS；新增 `landing-stable.png`、`handling-08a-first-ready.png`。检查图像与真实操作，不用单张截图证明动态稳定。
+
 ## 冒险三扇存档门（2026-09-27）
 
 - 正式入口：`Builds/SingleGunSlice.exe` → 主房间冒险门 → 三门选档大厅。从左到右为存档 1、2、3；靠近按 E 开门并走入，空槽新建，已有槽继续，B 返回主房间。
