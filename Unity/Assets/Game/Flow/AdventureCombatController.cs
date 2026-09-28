@@ -63,7 +63,8 @@ namespace YuanQi3D.Flow
                 guard.Suspended = true;
             }
             weapons = world.gameObject.AddComponent<AdventureWeapons>();
-            weapons.Initialize(session.Resources, human, actor, guards, projectileMaterial, audioLibrary.Shot);
+            weapons.Initialize(session.Resources, human, actor, guards, projectileMaterial, audioLibrary.Shot,
+                YuanQi3D.Audio.GeneratedAudioCatalog.Load().Resolve("SingleGun", "prepare", "battle.selection") ?? audioLibrary.Selection);
             weapons.Feedback += Notify; hud = new AdventureHud();
             beach.Returning += SaveProgress;
         }
@@ -86,14 +87,14 @@ namespace YuanQi3D.Flow
                 var mouse = Mouse.current; var keyboard = Keyboard.current;
                 if (keyboard == null || !keyboard.vKey.isPressed) waitForVRelease = false;
                 bool aiming = input && mouse != null && mouse.rightButton.isPressed;
-                clock.SetScale(aiming ? deadEyeScale : 1f);
-                world.ResponsiveCamera = aiming;
-                view.fieldOfView = Mathf.Lerp(view.fieldOfView, aiming ? 42f : normalFov, 1f - Mathf.Exp(-10 * Time.unscaledDeltaTime));
                 var ray = view.ViewportPointToRay(new Vector3(.5f,.5f));
                 Vector3 aim = ray.GetPoint(150);
                 foreach (var hit in Physics.RaycastAll(ray, 150, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore).OrderBy(h=>h.distance))
                     if (!hit.transform.IsChildOf(world.transform) && hit.transform != world.transform) { aim = hit.point; break; }
                 weapons.SetAim(aiming, aim);
+                clock.SetScale(weapons.Aiming ? deadEyeScale : 1f);
+                world.ResponsiveCamera = weapons.Aiming;
+                view.fieldOfView = Mathf.Lerp(view.fieldOfView, weapons.Aiming ? 42f : normalFov, 1f - Mathf.Exp(-10 * Time.unscaledDeltaTime));
                 if (aiming)
                 {
                     Vector3 forward = Vector3.ProjectOnPlane(ray.direction, Vector3.up);

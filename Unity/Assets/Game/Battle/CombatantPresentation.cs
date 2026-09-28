@@ -33,6 +33,12 @@ namespace YuanQi3D.Battle
         private int animationToken;
         private bool defeated;
         public const float GunDrawDuration = 23f / 24f;
+        public const float BladeHandlingDuration = .8f;
+        public bool KeepWeaponsEquipped { get; set; }
+        public bool IsHandlingBlades { get; private set; }
+        public bool AreBladesDrawn => leftBlade != null && leftBlade.parent != leftWaist;
+        private BladeHandlingPose bladePose;
+        private float bladePhase;
         private Quaternion drawnGripRotation;
         private Quaternion stowedGripRotation;
         private GunCockPose cockPose;
@@ -366,6 +372,7 @@ namespace YuanQi3D.Battle
 
         private void LateUpdate()
         {
+            if (IsHandlingBlades) bladePose?.Apply(bladePhase);
             if (IsCocking) cockPose?.Apply(cockTime);
             else if (animator != null && IsGunDrawn && !IsHolstering && !defeated)
             {
@@ -389,6 +396,7 @@ namespace YuanQi3D.Battle
 
         private void EndHandling()
         {
+            bladePose?.Reset(); bladePose = null; IsHandlingBlades = false;
             cockPose?.Reset(); cockPose = null;
             IsCocking = false; IsHolstering = false;
             if (animator != null && handlingPaused) animator.speed = handlingAnimatorSpeed;
@@ -461,6 +469,40 @@ namespace YuanQi3D.Battle
             PlayTemporaryState("Charge", .72f);
         }
 
+        public void PlayBladeHandling(bool draw)
+        {
+            if (defeated || leftBlade == null) return;
+            StopAllCoroutines(); animationToken++; EndHandling();
+            PlayState("Idle", 0f);
+            if (animator != null) animator.Update(0f);
+            if (draw) StowWeapons(); else DrawDoubleBlades();
+            bladePose = new BladeHandlingPose(transform, leftWaist, rightWaist, leftBlade, rightBlade);
+            PauseHandlingAnimation(); IsHandlingBlades = true;
+            StartCoroutine(HandleBlades(draw, animationToken));
+        }
+
+        private IEnumerator HandleBlades(bool draw, int token)
+        {
+            bool transferred = false;
+            for (float t = 0; t < BladeHandlingDuration; t += FrameDelta)
+            {
+                if (token != animationToken || bladePose == null) yield break;
+                bladePhase = draw ? t / BladeHandlingDuration : 1 - t / BladeHandlingDuration;
+                bladePose.Apply(bladePhase);
+                if (!transferred && (draw ? bladePhase >= .3f : bladePhase <= .3f))
+                {
+                    if (draw) DrawDoubleBlades(); else StowWeapons();
+                    transferred = true;
+                    bladePose.Apply(bladePhase);
+                }
+                yield return null;
+            }
+            if (token != animationToken) yield break;
+            EndHandling();
+            if (draw) DrawDoubleBlades(); else StowWeapons();
+            PlayState("Idle", 0f);
+        }
+
         public void PlayHit(bool isDefeated)
         {
             if (defeated)
@@ -499,7 +541,7 @@ namespace YuanQi3D.Battle
             if (!defeated && token == animationToken)
             {
                 PlayState("Idle", 0f);
-                StowWeapons();
+                if (!KeepWeaponsEquipped) StowWeapons();
             }
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using YuanQi3D.Battle;
@@ -15,6 +16,14 @@ namespace YuanQi3D.Adventure
         private Material projectile;
         private AudioSource audioSource;
         private AudioClip shot;
+        private AudioClip preparation;
+        private bool aimRequested, bladeRequested, suspended;
+        private Coroutine handling;
+        private Animator animator;
+        private bool clockOverridden, previousUnscaled;
+        private AnimatorUpdateMode previousMode;
+        public bool IsPreparing => handling != null;
+        public bool GunReady { get; private set; }
         private float nextShot, nextSlash;
         private Vector3 aimPoint;
         private LineRenderer slashArc;
@@ -23,35 +32,95 @@ namespace YuanQi3D.Adventure
         public bool BladeDrawn { get; private set; }
         public event Action<string> Feedback;
         public void Initialize(AdventureResources inventory, AdventureTarget target, CombatantPresentation presentation,
-            IReadOnlyList<AdventureGuard> guards, Material bullets, AudioClip firing)
+            IReadOnlyList<AdventureGuard> guards, Material bullets, AudioClip firing, AudioClip selection = null)
         {
             resources = inventory; owner = target; actor = presentation; enemies = guards; projectile = bullets; shot = firing;
             audioSource = gameObject.AddComponent<AudioSource>(); audioSource.playOnAwake = false;
+            preparation = selection; animator = actor.GetComponentInChildren<Animator>();
         }
         public void SetAim(bool aim, Vector3 point)
         {
+            suspended = false;
             aimPoint = point;
-            if (Aiming != aim)
-            {
-                Aiming = aim;
-                if (aim) { BladeDrawn = false; actor.CancelEffects(); actor.DrawGun(); }
-                else { actor.CancelEffects(); actor.StowWeapons(); }
-            }
-            if (aim)
-            {
-                if (!actor.IsGunDrawn) actor.DrawGun();
-                actor.SetGunAimPoint(point);
-            }
+            aimRequested = aim;
+            if (aim) bladeRequested = false;
+            else { Aiming = false; GunReady = false; }
+            if (aim && actor.IsGunDrawn) actor.SetGunAimPoint(point);
+            Reconcile();
         }
         public void ToggleBlade()
         {
-            if (Aiming) return;
-            BladeDrawn = !BladeDrawn; actor.CancelEffects();
-            if (BladeDrawn) actor.DrawDoubleBlades();
-            else actor.StowWeapons();
+            suspended = false;
+            if (aimRequested) return;
+            bladeRequested = !bladeRequested;
+            Reconcile();
+        }
+        private void Reconcile()
+        {
+            if (suspended || handling != null || actor.IsDefeated) return;
+            if (aimRequested && !GunReady || !aimRequested && actor.IsGunDrawn || bladeRequested != BladeDrawn)
+                handling = StartCoroutine(ChangeEquipment());
+        }
+        private void UseHandlingClock()
+        {
+            if (clockOverridden) return;
+            clockOverridden = true; previousUnscaled = actor.UseUnscaledTime;
+            actor.UseUnscaledTime = true;
+            if (animator != null) { previousMode = animator.updateMode; animator.updateMode = AnimatorUpdateMode.UnscaledTime; }
+        }
+        private void RestoreClock()
+        {
+            if (!clockOverridden) return;
+            actor.UseUnscaledTime = previousUnscaled;
+            if (animator != null) animator.updateMode = previousMode;
+            clockOverridden = false;
+        }
+        private IEnumerator ChangeEquipment()
+        {
+            actor.KeepWeaponsEquipped = true;
+            UseHandlingClock();
+            if (BladeDrawn)
+            {
+                BladeDrawn = false;
+                actor.PlayBladeHandling(false);
+                yield return new WaitUntil(() => !actor.IsHandlingBlades);
+            }
+            if (actor.IsGunDrawn)
+            {
+                Aiming = GunReady = false; audioSource.Stop();
+                actor.PlayGunHolster();
+                yield return new WaitUntil(() => !actor.IsHolstering);
+            }
+            if (aimRequested)
+            {
+                actor.CancelEffects(); actor.PlayGunDraw(true);
+                yield return new WaitForSecondsRealtime(CombatantPresentation.GunDrawDuration);
+                if (aimRequested)
+                {
+                    Aiming = true;
+                    actor.SetGunAimPoint(aimPoint);
+                    actor.PlayGunCock(() => { if (aimRequested && preparation != null) audioSource.PlayOneShot(preparation); });
+                    while (actor.IsCocking && aimRequested) yield return null;
+                    if (aimRequested) GunReady = true;
+                }
+                if (!aimRequested)
+                {
+                    Aiming = GunReady = false; audioSource.Stop();
+                    actor.PlayGunHolster();
+                    yield return new WaitUntil(() => !actor.IsHolstering);
+                }
+            }
+            else if (bladeRequested)
+            {
+                actor.PlayBladeHandling(true);
+                yield return new WaitUntil(() => !actor.IsHandlingBlades);
+                BladeDrawn = true;
+            }
+            RestoreClock(); handling = null;
         }
         public bool Attack()
         {
+            if (suspended || IsPreparing || aimRequested && !GunReady) return false;
             if (Aiming)
             {
                 if (Time.unscaledTime < nextShot) return false;
@@ -94,14 +163,21 @@ namespace YuanQi3D.Adventure
         }
         private void Update()
         {
+            if (actor != null) Reconcile();
             if (slashArc != null && arcLife > 0)
             { arcLife -= Time.deltaTime; if (arcLife <= 0) slashArc.gameObject.SetActive(false); }
         }
         public void Suspend()
         {
+            suspended = true;
+            StopAllCoroutines(); handling = null;
+            aimRequested = bladeRequested = GunReady = false;
+            if (actor == null) return;
             Aiming = BladeDrawn = false; actor.CancelEffects();
+            actor.KeepWeaponsEquipped = false; RestoreClock();
             if (slashArc != null) slashArc.gameObject.SetActive(false);
-            audioSource.Stop();
+            if (audioSource != null) audioSource.Stop();
         }
+        private void OnDisable() => Suspend();
     }
 }

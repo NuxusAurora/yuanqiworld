@@ -10,6 +10,12 @@
 - 实际 Player 验收参数：`-adventureCombatReview <绝对输出目录>`。成功为 `result.txt` 中 PASS 与日志 `ADVENTURE_COMBAT_PLAYER_PASS`；输出资源、刀、慢动作、环视、原地回合、蓄气、返回、死亡等截图。验收明确使用临时角色摆放进入港口测试距离，不替代海滩完整路线或真人手感验收。
 - 最新验证结果见 HANDOFF 与最新 WorkLog；此处只记录入口和操作，不以命令存在表示验收通过。
 
+## 冒险拔收武器动画
+
+- F 播放双刀拔出/入鞘；从刀切枪先收刀，再拔枪、拉栓。右键拔枪完成后进入死神之眼，拉栓完成可射击，松开恢复时间并收枪。准备期间不响应攻击，不消耗资源。
+- 源码：`Unity/Assets/Game/Adventure/AdventureWeapons.cs` 管理输入与顺序；`Game/Battle/CombatantPresentation.cs` 复用 GunDraw/拉栓/收枪，`Game/Battle/BladeHandlingPose.cs` 按实际刀鞘求解手臂拔收动作。现有模型和动画资产直接复用，无须重建 Blender。
+- 按 Unity 队列运行 PlayMode `-testFilter "AdventureWeaponHandlingTests;GunSelectionTests"`，读取结果 XML；修改后执行 `validate.py build`。`-adventureCombatReview <绝对目录>` 输出 `handling-01` 至 `handling-09` 动作阶段图，并验证射击门控与松键收枪。
+
 ## 音频循环时长回归（2026-09-27）
 
 - 处理入口：`Tools/AudioPipeline/ffmpeg_audio.py` 的 `mix_layers`；管线命令入口与素材目录见 `Tools/AudioPipeline/README.md`。

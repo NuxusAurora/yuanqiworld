@@ -58,8 +58,26 @@ namespace YuanQi3D.Diagnostics
         }
         private IEnumerator Capture(string name)
         {
+            var combat = name.StartsWith("handling-") ? FindFirstObjectByType<AdventureCombatController>() : null;
+            var view = Camera.main;
+            Vector3 position = view.transform.position; Quaternion rotation = view.transform.rotation;
+            float fov = view.fieldOfView;
+            if (combat != null)
+            {
+                // Explicit inspection camera only; gameplay and input checks use the real world camera.
+                combat.enabled = false; combat.world.enabled = false;
+                var root = combat.actor.transform;
+                view.transform.position = root.position + root.right * 2.5f + root.forward * .9f + Vector3.up * 1.4f;
+                view.transform.LookAt(root.position + Vector3.up * .95f); view.fieldOfView = 50;
+            }
             yield return new WaitForEndOfFrame();var image=ScreenCapture.CaptureScreenshotAsTexture();
             File.WriteAllBytes(Path.Combine(directory,name+".png"),image.EncodeToPNG());Destroy(image);
+            if (combat != null)
+            {
+                view.transform.SetPositionAndRotation(position,rotation); view.fieldOfView = fov;
+                combat.world.enabled = true; combat.enabled = true;
+                combat.world.CaptureMouseControl();
+            }
         }
         private IEnumerator EnterBeach()
         {
@@ -87,17 +105,38 @@ namespace YuanQi3D.Diagnostics
             if(Physics.Raycast(supply+Vector3.up*8,Vector3.down,out var supplyFloor,20,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))supply.y=supplyFloor.point.y+.05f;
             Place(combat.world,supply,45);yield return Hold(.15f);
             Check(combat.NearBoat,"Boat approach must be within supply range");
-            yield return Hold(.12f,Key.F);yield return Hold(.1f);
+            // Side view makes the hands, sheaths and gun slide readable in the review.
+            combat.world.RestoreView(new Vector2(145,10),2.5f,true);
+            yield return Hold(.12f,Key.F);yield return Hold(.12f);
+            yield return Capture("handling-01-blade-contact");
+            Check(combat.Weapons.IsPreparing&&!combat.Weapons.Attack(),"Blade preparation must block attacks");
+            yield return Hold(.30f);yield return Capture("handling-02-blade-extract");
+            yield return Hold(.4f);yield return Capture("handling-03-blade-ready");
             yield return MouseHold(.08f,false,true);yield return MouseHold(.08f,false);
             Check(resources.Energy==0&&resources.BladeUses==0,"F + left-click slash did not consume world resources");
             yield return Capture("02-world-blade");
+            yield return Hold(.9f);
+            Check(combat.actor.AreBladesDrawn,"Slash recovery must retain the equipped blades");
+            yield return Hold(.12f,Key.F);yield return Hold(.25f);
+            yield return Capture("handling-04-blade-stow");yield return Hold(.6f);
+            Check(!combat.actor.AreBladesDrawn,"F must complete the blade holster");
             yield return Hold(10.2f);Check(resources.Energy==1&&resources.Reserve==4,"World recovery did not transfer reserve after 10 game seconds");
             yield return Hold(.12f,Key.R);yield return Hold(.1f);
-            yield return MouseHold(.2f,true);Check(Time.timeScale<.1f,$"Right mouse did not enter dead eye: focus={Application.isFocused}, cursor={Cursor.lockState}, mouseControl={combat.world.MouseControlActive}, mouse={Mouse.current?.deviceId}/{mouse.deviceId}, right={Mouse.current?.rightButton.isPressed}, mode={combat.Mode}");
+            yield return MouseHold(.2f,true);
+            Check(Time.timeScale==1&&!combat.Weapons.GunReady,"Dead eye must wait for gun draw");
+            yield return Capture("handling-05-gun-reach");
+            yield return MouseHold(.35f,true);yield return Capture("handling-06-gun-draw");
+            yield return MouseHold(.7f,true);
+            Check(Time.timeScale<.1f&&combat.actor.IsCocking,"Draw must lead into dead eye and cocking");
+            yield return Capture("handling-07-gun-cock");
+            yield return MouseHold(.75f,true);Check(combat.Weapons.GunReady,"Gun preparation did not finish");
+            yield return Capture("handling-08-gun-ready");
             yield return MouseHold(.07f,true,true);yield return MouseHold(.06f,true);
             Check(resources.Energy==0&&resources.Bullets==6,"Energy firing used incorrect resource");
             yield return Capture("03-dead-eye-energy-shot");
             yield return MouseHold(.1f,false);Check(Mathf.Approximately(Time.timeScale,1),"Dead eye did not release");
+            yield return MouseHold(.25f,false);yield return Capture("handling-09-gun-holster");
+            yield return MouseHold(.5f,false);Check(!combat.actor.IsGunDrawn,"Release must holster the gun");
             yield return Hold(.12f,Key.E);yield return Hold(.15f);
             Check(resources.Energy==5&&resources.Reserve==5&&resources.Bullets==6&&resources.BladeUses==1,"Boat refill failed");
             yield return Capture("04-boat-refill");
