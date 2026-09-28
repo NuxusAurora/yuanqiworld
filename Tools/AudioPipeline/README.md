@@ -63,7 +63,7 @@ rtk proxy python -X utf8 Tools/AudioPipeline/audio_pipeline.py enable --cue batt
 - 原始 `raw.wav` 是浮点 WAV，保留模型未归一化输出。
 - 每层：裁切 → 时间归零 → 44.1 kHz → 高/低通与 EQ → 增益 → 淡入淡出 → 延迟补偿限幅 → PCM16。
 - 混音：每层独立增益/延时 → amix → 最终峰值限幅；SFX 默认上限 -3 dBFS，音乐/环境 -9 dBFS。这是峰值余量，**不是 LUFS 响度归一化**。
-- 循环：尾与头交叉淡化并旋转接缝；成品长度减少一个 crossfade 时长。不保证和声/节拍自然，仍需试听。
+- 循环：按 44.1 kHz 采样点裁取尾与头，分别线性淡出/淡入后重叠混合，再旋转接缝；成品长度减少一个 crossfade 时长（舍入到采样点）。避免等长短片段经 acrossfade 产生空接缝。不保证和声/节拍自然，仍需试听。
 - 静音、无效时长、越界裁切、削波、源哈希变化会报错。模型与 FFmpeg 日志留在对应目录。
 
 ```text

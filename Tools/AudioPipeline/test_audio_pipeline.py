@@ -80,6 +80,33 @@ class AudioPipelineTests(unittest.TestCase):
         self.assertLess(mixed["peak_dbfs"], -2.9)
         self.assertLess(mixed["loop_boundary_delta"], .03)
 
+    def test_loop_retains_blended_seam_and_exact_sample_count(self):
+        rate, frames = 44100, 26460
+        for channels in (1, 2):
+            source = self.root / f"ramp-{channels}.wav"
+            # Opposite signed head/tail make a missing or unmixed seam visible.
+            samples = array.array("h", (round((-6000 + 12000*i/(frames-1)) * (1 if c == 0 else -.5))
+                                       for i in range(frames) for c in range(channels)))
+            with wave.open(str(source), "wb") as stream:
+                stream.setparams((channels, 2, rate, 0, "NONE", "not compressed"))
+                stream.writeframes(samples.tobytes())
+            for crossfade in (0, .1, .07321):
+                with self.subTest(channels=channels, crossfade=crossfade):
+                    output = self.root / "loop.wav"
+                    mixed = mix_layers([{"path":source}], output, -3, crossfade, self.root / "log")
+                    overlap = round(crossfade * rate)
+                    with wave.open(str(output), "rb") as stream:
+                        self.assertEqual(channels, stream.getnchannels())
+                        self.assertEqual(frames-overlap, stream.getnframes())
+                        result = array.array("h", stream.readframes(stream.getnframes()))
+                    if overlap:
+                        midpoint = (frames-2*overlap + overlap//2) * channels
+                        for c in range(channels):
+                            self.assertLess(abs(result[midpoint+c]), 10)
+                        self.assertGreater(result[(frames-2*overlap)*channels], 3000)
+                        self.assertLess(result[-channels], -3000)
+                        self.assertLess(mixed["loop_boundary_delta"], .001)
+
     def test_silence_and_invalid_trim_rejected(self):
         source, output = self.root / "raw.wav", self.root / "out.wav"
         tone(source, silent=True)

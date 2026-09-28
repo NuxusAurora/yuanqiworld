@@ -1,5 +1,13 @@
 # 当前交接（2026-09-27）
 
+## 最新：音频循环时长断言修复
+
+已复现并修复 `test_ffmpeg_trim_eq_gain_and_loop_have_real_audio` 的 1 秒/0.9 秒失败。输入混音为 1.1 秒，约定淡化 0.1 秒后应为 1 秒；当前 FFmpeg 对恰好各 0.1 秒的头尾执行 acrossfade 输出空片段，使成品只剩 0.9 秒中段。`Tools/AudioPipeline/ffmpeg_audio.py` 改为采样点裁切、头尾互补线性淡化与 amix 重叠混合，保留整个接缝。
+
+验证：`rtk proxy python -X utf8 -m unittest discover -s Tools/AudioPipeline -p 'test_*.py' -v` **14/14 通过**。新增 mono/stereo、零淡化、两种淡化长度、准确帧数与接缝混合采样回归；原断言未放宽。改动仅在离线音频工具及文档，无新增依赖。历史记录中的 AudioPipeline 12/13 为修复前结果。本次未改已有音频素材、Unity 或 Player，未做主观音色验收。
+
+下一步：需要更新已有循环候选时，按 `Tools/AudioPipeline/README.md` 重新 mix/review/import 并试听，再构建 Player。本次代码、测试与文档纳入本地提交；记录 `WorkLogs/2026-09-27-09-audio-loop-assertion.md`。
+
 ## 最新：冒险即时战斗与原地回合
 
 仅扩展正式海滩冒险。生命 1、当前元气 5/5 与恢复储备 5；探索按游戏时间每 10 秒转入 1 点，回合元气招式免费 +1 且封顶，不消耗储备。F/左键刀、按住右键死神之眼、R 切换子弹/元气、可贯穿敌人的实体弹丸、守卫追击/三连发/九发后五秒换弹、小船 E 补给均已接入。V 冻结并环视收集无遮挡敌人，原位置使用既有单机统一结算；全敌死亡自动退出，未锁定时可 V 退出。回合不消耗实体子弹/刀，死亡重置海滩，B 返回房间再进入保留资源、敌人死亡、巡逻与射击进度。无跨程序存档。

@@ -102,11 +102,14 @@ def mix_layers(layers, output, peak_dbfs, crossfade, log):
     if crossfade:
         original = Path(output).with_name("mix-before-loop.wav")
         Path(output).replace(original)
-        duration = report["duration"]
-        graph = (f"[0:a]asplit=3[m][t][h];[m]atrim=start={crossfade}:end={duration-crossfade},asetpts=PTS-STARTPTS[mid];"
-                 f"[t]atrim=start={duration-crossfade},asetpts=PTS-STARTPTS[tail];"
-                 f"[h]atrim=end={crossfade},asetpts=PTS-STARTPTS[head];"
-                 f"[tail][head]acrossfade=d={crossfade}:c1=tri:c2=tri[blend];"
+        frames = round(report["duration"] * report["sample_rate"])
+        overlap = max(1, round(crossfade * report["sample_rate"]))
+        # acrossfade can emit no frames when both inputs are exactly its overlap
+        # length. Mix complementary fades instead, retaining the entire seam.
+        graph = (f"[0:a]asplit=3[m][t][h];[m]atrim=start_sample={overlap}:end_sample={frames-overlap},asetpts=PTS-STARTPTS[mid];"
+                 f"[t]atrim=start_sample={frames-overlap},asetpts=PTS-STARTPTS,afade=t=out:ss=0:ns={overlap}[tail];"
+                 f"[h]atrim=end_sample={overlap},asetpts=PTS-STARTPTS,afade=t=in:ss=0:ns={overlap}[head];"
+                 "[tail][head]amix=inputs=2:duration=longest:normalize=0[blend];"
                  "[mid][blend]concat=n=2:v=0:a=1[out]")
         ffmpeg(["-i", original, "-filter_complex", graph, "-map", "[out]", "-c:a", "pcm_s16le", output], log)
         report = inspect_wave(output)

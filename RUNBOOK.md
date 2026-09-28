@@ -6,9 +6,16 @@
 - F 拔/收刀，左键攻击；按住右键拔枪并进入死神之眼，松开恢复时间；R 切换子弹/元气射击。V 冻结并环视收集敌人，在原位置进入回合。回合沿用全息卡、左键选目标、右键确认，Q 取消；未锁定行动时 V 返回探索。靠近小船按 E 补给，B 返回房间。敌人压力下死亡会重置本次海滩。
 - 当前元气初始/容量 5，恢复储备 5；探索中每 10 秒游戏时间转入 1 点，回合内的元气招式不消耗储备。实体弹药 6、刀 1 次只用于即时战斗。内存进度保留到返回房间/重新进入；退出程序后不保存。
 - 规则与解耦约定：`Design/ADVENTURE_COMBAT_2026-09-28.md`。独立运行时：`Unity/Assets/Game/Adventure/`；场景组合入口：`Game/Flow/AdventureCombatController.cs`；HUD：`Game/Flow/AdventureHud.cs`；生成接线：`StowawayBeach/Editor/BeachLevelBuilder.cs`。世界控制器不依赖冒险模块，经典对战通过可选配置支持元气容量和原地名单。
-- 定向测试：队列内 Unity `-runTests -testPlatform EditMode -testFilter Adventure` 与 `PlayMode`，必须读取 `-testResults` XML。完整验证沿用下文命令；音频管线既有时长失败单独记录，不将其省略后声称全套工具通过。
+- 定向测试：队列内 Unity `-runTests -testPlatform EditMode -testFilter Adventure` 与 `PlayMode`，必须读取 `-testResults` XML。完整验证沿用下文命令；音频管线时长失败已于 2026-09-27 修复，独立验证入口见下节。
 - 实际 Player 验收参数：`-adventureCombatReview <绝对输出目录>`。成功为 `result.txt` 中 PASS 与日志 `ADVENTURE_COMBAT_PLAYER_PASS`；输出资源、刀、慢动作、环视、原地回合、蓄气、返回、死亡等截图。验收明确使用临时角色摆放进入港口测试距离，不替代海滩完整路线或真人手感验收。
 - 最新验证结果见 HANDOFF 与最新 WorkLog；此处只记录入口和操作，不以命令存在表示验收通过。
+
+## 音频循环时长回归（2026-09-27）
+
+- 处理入口：`Tools/AudioPipeline/ffmpeg_audio.py` 的 `mix_layers`；管线命令入口与素材目录见 `Tools/AudioPipeline/README.md`。
+- 在仓库根运行 `rtk proxy python -X utf8 -m unittest discover -s Tools/AudioPipeline -p 'test_*.py' -v`。本次当前 PATH 的 Python 与 FFmpeg 可用；其他环境按下文使用捆绑 Python 或设置 `YUANQI_FFMPEG`。
+- 循环输出长度为最长延时层的混音长度减去一次交叉淡化长度，淡化长度舍入到 44.1 kHz 采样点。测试覆盖 mono/stereo、零淡化、整数/非整数采样点长度及接缝混合采样。
+- 本次 14/14 通过；未重混已有候选、重新导入声音或重建 Player。已有成品若需采用修复，应按音频 README 执行 mix/review/import，再试听并重新构建。
 
 ## 元初地形切片（遗留工作检查，2026-09-27）
 
