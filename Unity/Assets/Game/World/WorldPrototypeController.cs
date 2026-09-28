@@ -45,6 +45,7 @@ namespace YuanQi3D.World
         private bool loading;
         private bool jumpHeld;
         private float verticalVelocity;
+        private float cameraFollowHeight;
         [SerializeField] private string areaTitle = "元初岛 · 测试区";
         [SerializeField] private bool avoidCameraObstacles;
         private GameObject worldUi;
@@ -161,6 +162,7 @@ namespace YuanQi3D.World
         {
             character = GetComponent<CharacterController>();
             worldCamera = Camera.main;
+            cameraFollowHeight = transform.position.y;
             animator = GetComponentInChildren<Animator>(true);
             headLook = new HeadLookPose(transform);
             if (worldCamera != null)
@@ -243,6 +245,8 @@ namespace YuanQi3D.World
         private void LateUpdate()
         {
             if (ControlSuspended) return;
+            if (character != null && character.isGrounded)
+                cameraFollowHeight = transform.position.y;
             headLook?.Apply(orbitAngles, Time.deltaTime);
             UpdateCamera(false);
         }
@@ -251,7 +255,9 @@ namespace YuanQi3D.World
         {
             if (worldCamera == null)
                 return;
-            Vector3 target = cameraSettings.Target(transform.position, orbitAngles);
+            Vector3 followPosition = transform.position;
+            followPosition.y = cameraFollowHeight;
+            Vector3 target = cameraSettings.Target(followPosition, orbitAngles);
             Vector3 desired = target + cameraSettings.Offset(orbitAngles, cameraDistance);
             if (avoidCameraObstacles)
             {

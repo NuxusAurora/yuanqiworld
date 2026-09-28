@@ -33,6 +33,7 @@ namespace YuanQi3D.Bootstrap
         private float cameraDistance = InitialCameraDistance;
         private Vector3 cameraMin;
         private Vector3 cameraMax;
+        private float cameraFollowHeight;
         private bool eHeld;
         private bool loading;
         public bool MouseControlActive { get; private set; } = true;
@@ -124,6 +125,7 @@ namespace YuanQi3D.Bootstrap
                 return;
             }
             locomotion = new RoomLocomotion(avatar);
+            cameraFollowHeight = avatar.position.y;
             hasCameraBounds = bindings.TryGetCameraBounds(CameraWallClearance, out cameraMin, out cameraMax);
             if (door != null) door.Initialize();
             if (adventureDoor != null) adventureDoor.Initialize();
@@ -183,7 +185,9 @@ namespace YuanQi3D.Bootstrap
 
         private void UpdateCamera(float blend)
         {
-            Vector3 target = avatar.position + Vector3.up * 1.5f;
+            Vector3 followPosition = avatar.position;
+            followPosition.y = cameraFollowHeight;
+            Vector3 target = followPosition + Vector3.up * 1.5f;
             Vector3 offset = cameraSettings.Offset(orbitAngles, cameraDistance);
             float limit = Mathf.Min(AxisLimit(target.x, offset.x, cameraMin.x, cameraMax.x),
                 AxisLimit(target.y, offset.y, cameraMin.y, cameraMax.y));

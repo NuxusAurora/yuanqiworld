@@ -1,5 +1,13 @@
 # 当前交接（2026-09-27）
 
+## 最新：跳跃相机俯仰晃动修复
+
+世界场景与主房间的第三人称相机现将垂直跟随锚点保持在角色起跳前的地面高度；空中仍持续水平跟随，但不再因角色高度立即改变 `LookAt` 目标而先俯仰、再回弹。世界场景只在 `CharacterController.isGrounded` 时更新锚点，以保留不同地面高度的跟随；主房间地面高度固定。相机输入、缩放、障碍避让和跳跃物理未改。
+
+验证：修复前队列 #174 的 `JumpLocomotionTests` 2/2 均因相机俯仰漂移失败；修复后队列 #175 为 2/2 通过。完整队列 #177：EditMode 179/179，PlayMode 122/123；唯一失败为并行未提交冒险持刀工作中的 `AdventureWeaponHandlingTests.BladesReachSheathsAndStayDrawnAfterSlashThenReverse`，与本次相机文件和断言无关。未进行真人 Player 手感验收或重新构建。
+
+解耦复查：相机锚点状态仍分别由 `WorldPrototypeController` 与 `MainRoomModeController` 持有，没有新增程序集依赖、共享可变状态或反向引用。记录：`WorkLogs/2026-09-27-10-jump-camera-stability.md`。
+
 ## 最新：音频循环时长断言修复
 
 已复现并修复 `test_ffmpeg_trim_eq_gain_and_loop_have_real_audio` 的 1 秒/0.9 秒失败。输入混音为 1.1 秒，约定淡化 0.1 秒后应为 1 秒；当前 FFmpeg 对恰好各 0.1 秒的头尾执行 acrossfade 输出空片段，使成品只剩 0.9 秒中段。`Tools/AudioPipeline/ffmpeg_audio.py` 改为采样点裁切、头尾互补线性淡化与 amix 重叠混合，保留整个接缝。

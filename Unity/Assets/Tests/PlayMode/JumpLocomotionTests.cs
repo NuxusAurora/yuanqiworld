@@ -45,8 +45,11 @@ namespace YuanQi3D.Tests
             {
                 yield return Hold(keyboard, false, 10);
                 float floor = actor.position.y;
+                float restingCameraPitch = CameraPitch(Camera.main);
                 yield return Hold(keyboard, true, 12);
                 Assert.That(actor.position.y, Is.GreaterThan(floor + .25f), "Space should lift the actor.");
+                Assert.That(CameraPitch(Camera.main), Is.EqualTo(restingCameraPitch).Within(.5f),
+                    "Jumping must not pull the camera pitch away from the player's chosen view.");
                 yield return Hold(keyboard, false, 2);
                 yield return Hold(keyboard, true, 1); // A second press in the air cannot reset the jump.
                 yield return Hold(keyboard, false, 65);
@@ -67,6 +70,9 @@ namespace YuanQi3D.Tests
                 Time.captureDeltaTime = previousDelta;
             }
         }
+
+        private static float CameraPitch(Camera camera) =>
+            Mathf.Asin(camera.transform.forward.y) * Mathf.Rad2Deg;
 
         private static IEnumerator Hold(Keyboard keyboard, bool jumping, int frames)
         {
