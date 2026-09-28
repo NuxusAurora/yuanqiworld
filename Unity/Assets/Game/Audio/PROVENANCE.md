@@ -1,5 +1,13 @@
 # 战斗音频来源
 
+## 守卫枪声与脚步（2026-09-28）
+
+`Resources/Audio/Locomotion/GuardShot.wav` 由当前项目继承的 `YuanQi/Battle/Audio/Resolution/YuanQi_GunFire.mp3` 制作：65～14000 Hz 主体叠加低电平、延后 40 ms 的 110～2400 Hz 尾音，最终峰值上限 -3 dBFS，0.74 秒。原 MP3、主角及经典回合使用的枪声均保留。继承音频的独立许可凭据仍为 `[UNKNOWN]`，只供本项目使用，不把派生混音标为可自由商用。
+
+`FootstepLeft.wav` 与 `FootstepRight.wav` 是固定种子 48301/48401 的原创鞋跟低频短冲击及鞋底颗粒噪声合成，各 0.24 秒、峰值约 -11.06 dBFS，没有第三方采样或模型输出；随本项目许可使用，项目许可未确定时只限本项目。
+
+三段均为 44.1 kHz、单声道 PCM16。可复现入口为 `Tools/AudioPipeline/build_locomotion_audio.py` 与 `foley-recipes.json`；每段 `.provenance.json` 保存实际来源、配方、RuleResolver 结果、加载规则与各 SHA256。使用 `GunshotAudio` 和 `FootstepAudio` 绑定守卫发射与实际接地移动。最初离线 TangoFlux 生成失败，未采用其输出。技术验证/扬声器回环不代表真人听感验收，`listening` 保持 pending。
+
 ## 主房间复活音效（2026-09-23）
 
 `Resources/Audio/RoomRespawn.wav` 由本仓库 `Tools/AudioPipeline/build_room_respawn_audio.py` 确定性合成，没有使用第三方采样、旧项目音频或外部生成服务。44.1 kHz、单声道、16-bit PCM、1.2 秒；SHA256 为 `aba26a8a074371d868736c1f96e1ef2b3145922f46b93a62c6c93195a10b2706`。跟随 `RoomRespawnVfx` 在进入游戏和战斗返回主房间时播放，并随 1.25 秒特效销毁。随本项目采用相同许可证；在项目许可证确定前仅限本项目使用。

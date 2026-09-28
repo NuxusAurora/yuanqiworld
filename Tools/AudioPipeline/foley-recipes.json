@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "description": "Inherited gun body with a quiet filtered outdoor tail; deterministic boot heel and sole foley.",
+  "cues": [
+    {"id": "guard.shot", "file": "GuardShot", "target": "Rules/Audio/SFX/Combat", "tags": [],
+     "source": "Unity/Assets/Resources/YuanQi/Battle/Audio/Resolution/YuanQi_GunFire.mp3",
+     "duration": 0.7, "layers": [
+       {"id": "body", "processing": {"highpass": 65, "lowpass": 14000, "eq": {"frequency": 150, "gain_db": 1}}, "mix_gain_db": -1},
+       {"id": "air-tail", "processing": {"highpass": 110, "lowpass": 2400}, "mix_gain_db": -12, "offset": 0.04}
+     ], "license": "Inherited project audio; independent license evidence UNKNOWN; project use only."},
+    {"id": "footstep.left", "file": "FootstepLeft", "target": "Rules/Audio/SFX", "tags": [],
+     "seed": 48301, "duration": 0.24, "heel_hz": 108, "noise_smoothing": 0.12,
+     "layers": ["damped-heel", "dry-sole-grains"], "license": "Original deterministic synthesis; same terms as this project; project use only until a project license is defined."},
+    {"id": "footstep.right", "file": "FootstepRight", "target": "Rules/Audio/SFX", "tags": [],
+     "seed": 48401, "duration": 0.24, "heel_hz": 97, "noise_smoothing": 0.10,
+     "layers": ["damped-heel", "dry-sole-grains"], "license": "Original deterministic synthesis; same terms as this project; project use only until a project license is defined."}
+  ]
+}

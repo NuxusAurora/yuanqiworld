@@ -9,6 +9,7 @@ namespace YuanQi3D.Common
         private readonly float floor;
         private float verticalVelocity;
         private bool jumpHeld;
+        public bool Grounded => actor.position.y <= floor + .001f;
         private static readonly int MoveSpeed = Animator.StringToHash("MoveSpeed");
         private static readonly int Running = Animator.StringToHash("Running");
         public RoomLocomotion(Transform actor)

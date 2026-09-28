@@ -1,5 +1,17 @@
 # 当前交接（2026-09-28）
 
+## 最新：敌方枪声与走跑脚步
+
+冒险守卫每发真实子弹播放独立枪声；由已有 YuanQi_GunFire.mp3 加工主体和低电平尾音。三维距离曲线从 8 米开始缓慢减弱，180 米淡出，避免原 1 米对数衰减使 24 米交战距离几乎无声。主房间/选档大厅、世界/海滩主角及守卫巡逻/追击接入原创左右鞋底短音；按实际接地位移累计半步长，跑步更响，空中、阻挡、传送、暂停和死亡/禁用停止并清除积累。当前为通用地面音色；真人听感仍待确认。
+
+验证：音频 Python **16/16**；最终音频 PlayMode **5/5**（#236，Generated/Validation/enemy-audio-release.xml）。#245 正式 Windows 构建成功，Generated/Validation/20260928T083746300354Z/；构建前后源摘要一致 844c8b5403ecfe48f2b38176b24590fd3608eb85aaecb3048b9679e3717ce207。完整独立副本 Generated/Acceptance/enemy-audio-release/Player/ 退出 0、LOCOMOTION_AUDIO_PLAYER_PASS，录到 8 次真实走跑脚步及 8/24/60/120 米的 4 发守卫枪声；跳跃/暂停无脚步。扬声器回环模板相似度均 >0.998；相对 8 米降低约 2.93/9.99/17.54 dB，峰值 -0.92 dBFS。来源、计时、波形报告及截图保存在同目录 recording/，已查看场景截图；技术录音不冒充真人试听。
+
+完整 #227 EditMode **188/188**、PlayMode **131/133**：HeadLookTests.WorldHeadFollowsVerticalView 及同期移动落地回归失败。头部视角在 #231 仍失败；移动落地已由独立任务 #232 的相关 59/59 覆盖，未再次全跑。曾有两轮旧验收报世界走路静音；新运动 CSV 未发现接地抖动，复核按模拟时间累计输入区间，避免加载卡顿提前消耗短行走检查，最终正式 Player 通过。无据此修改物理或隐藏真实失败。
+
+解耦复核通过（本次音频范围）：Audio 仅负责音色/距离/步频，业务控制器消费音频接口；Common 只暴露接地，不引用 Audio；无业务反向依赖、玩法随机数、存档或射击周期改变。配方/脚本/规则/源音频哈希均记录，TangoFlux 缺少离线权重的失败尝试未采用。同期竞技场、跳跃、HUD 修改保留，MainRoomModeController/RUNBOOK 仅提交音频片段。操作见 RUNBOOK 与 Tools/AudioPipeline/README.md；记录 WorkLogs/2026-09-28-05-enemy-footsteps.md。
+
+下一步：运行 Builds/SingleGunSlice.exe 在海滩不同距离试听守卫枪声及走跑脚步，按实际听感微调音色/比例；头部视角回归单独定位。
+
 ## 最新：起跳过渡与移动落地恢复
 
 Idle/Walk/Run/JumpLand 到 JumpStart 的固定混合从 0.04 秒改为 0.16 秒，缓和下载动作首帧蹲伏造成的跳变。触地且继续移动时，JumpStart/JumpLoop 直接用 0.08 秒混合回 Walk/Run；已经进入 JumpLand 后开始移动也无需等待片段结束。停止移动仍播放完整原地落地动作。只修改 Animator 转场和显式诊断，不改跳跃物理、模型蒙皮、源动作或战斗时序。

@@ -15,7 +15,7 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--player", type=Path, required=True)
     parser.add_argument("--output", type=Path, required=True)
-    parser.add_argument("--mode", choices=["audio", "gameplay"], default="audio")
+    parser.add_argument("--mode", choices=["audio", "gameplay", "locomotion"], default="audio")
     parser.add_argument("--timeout", type=float, default=150)
     args = parser.parse_args()
     directory = args.output.resolve()
@@ -33,7 +33,9 @@ def main():
             with device.open(format=audio.paInt16, channels=channels, rate=rate, input=True,
                              input_device_index=loopback["index"], frames_per_buffer=1024,
                              stream_callback=capture) as stream:
-                flag = ["-audioReviewOutput", str(directory)] if args.mode == "audio" else ["-acceptanceCapture", "-acceptanceOutput", str(directory)]
+                flag = (["-audioReviewOutput", str(directory)] if args.mode == "audio" else
+                    ["-locomotionAudioReview", str(directory)] if args.mode == "locomotion" else
+                    ["-acceptanceCapture", "-acceptanceOutput", str(directory)])
                 process = subprocess.Popen([str(args.player.resolve()), *flag, "-logFile", str(directory / "player.log"),
                     "-screen-width", "1280", "-screen-height", "720", "-screen-fullscreen", "0"])
                 try:

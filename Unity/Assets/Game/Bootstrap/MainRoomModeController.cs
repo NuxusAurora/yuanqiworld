@@ -2,6 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using YuanQi3D.Sessions;
 using YuanQi3D.Common;
+using YuanQi3D.Audio;
 
 namespace YuanQi3D.Bootstrap
 {
@@ -19,6 +20,7 @@ namespace YuanQi3D.Bootstrap
         private RoomDoor door;
         private RoomDoor adventureDoor;
         private RoomLocomotion locomotion;
+        private FootstepAudio footsteps;
         private bool hasCameraBounds;
         public void Configure(MainRoomBindings sceneBindings) => bindings = sceneBindings;
         private Camera roomCamera;
@@ -83,6 +85,7 @@ namespace YuanQi3D.Bootstrap
 
         private void OnDisable()
         {
+            footsteps?.ResetMotion();
             lookAction?.Disable();
             zoomAction?.Disable();
             jumpAction?.Disable();
@@ -128,6 +131,7 @@ namespace YuanQi3D.Bootstrap
                 return;
             }
             locomotion = new RoomLocomotion(avatar);
+            footsteps = FootstepAudio.Attach(avatar.gameObject);
             cameraFollowHeight = avatar.position.y;
             hasCameraBounds = bindings.TryGetCameraBounds(CameraWallClearance, out cameraMin, out cameraMax);
             if (door != null) door.Initialize();
@@ -173,11 +177,13 @@ namespace YuanQi3D.Bootstrap
 
         private void MoveAvatar(Keyboard keyboard)
         {
+            Vector3 before = avatar.position;
             Vector2 move = new Vector2(
                 (keyboard.dKey.isPressed ? 1f : 0f) - (keyboard.aKey.isPressed ? 1f : 0f),
                 (keyboard.wKey.isPressed ? 1f : 0f) - (keyboard.sKey.isPressed ? 1f : 0f));
             locomotion.Tick(move, keyboard.leftShiftKey.isPressed || keyboard.rightShiftKey.isPressed,
                 jumpAction != null && jumpAction.IsPressed(), orbitAngles.x, Time.deltaTime, jumpSpeed, jumpGravity, ConstrainMovement);
+            footsteps.ReportMotion(avatar.position - before, locomotion.Grounded, Time.deltaTime);
         }
         private Vector3 ConstrainMovement(Vector3 next)
         {

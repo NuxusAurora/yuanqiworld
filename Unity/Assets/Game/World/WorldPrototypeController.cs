@@ -7,6 +7,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using YuanQi3D.UI;
 using YuanQi3D.Common;
+using YuanQi3D.Audio;
 
 namespace YuanQi3D.World
 {
@@ -19,6 +20,7 @@ namespace YuanQi3D.World
         public const float JumpSpeed = 5.5f;
         public const float JumpGravity = -18f;
         private CharacterController character;
+        private FootstepAudio footsteps;
         private Camera worldCamera;
         private Text status;
         private Text hudTitle, hudHelp, hudObjective;
@@ -68,6 +70,7 @@ namespace YuanQi3D.World
         public void SuspendControl(bool suspended, bool preserveMotion = false)
         {
             ControlSuspended = suspended;
+            footsteps?.ResetMotion();
             if (!preserveMotion) verticalVelocity = 0;
             if (suspended && animator != null)
             {
@@ -145,6 +148,7 @@ namespace YuanQi3D.World
 
         private void OnDisable()
         {
+            footsteps?.ResetMotion();
             headLook?.Reset();
             moveAction?.Disable();
             runAction?.Disable();
@@ -171,6 +175,7 @@ namespace YuanQi3D.World
         private void Start()
         {
             character = GetComponent<CharacterController>();
+            footsteps = FootstepAudio.Attach(gameObject);
             worldCamera = Camera.main;
             cameraFollowHeight = transform.position.y;
             animator = GetComponentInChildren<Animator>(true);
@@ -252,8 +257,10 @@ namespace YuanQi3D.World
                 verticalVelocity = JumpSpeed;
             jumpHeld = jumpPressed;
             verticalVelocity += JumpGravity * Time.deltaTime;
+            Vector3 before = transform.position;
             character.Move((direction * (running ? RunSpeed : WalkSpeed) +
                 Vector3.up * verticalVelocity) * Time.deltaTime);
+            footsteps.ReportMotion(transform.position - before, character.isGrounded, Time.deltaTime);
             if (character.isGrounded && verticalVelocity < 0f)
                 verticalVelocity = -2f;
             if (direction.sqrMagnitude > 0.01f)

@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "id": "footstep.left",
+  "recipe": {
+    "id": "footstep.left",
+    "file": "FootstepLeft",
+    "target": "Rules/Audio/SFX",
+    "tags": [],
+    "seed": 48301,
+    "duration": 0.24,
+    "heel_hz": 108,
+    "noise_smoothing": 0.12,
+    "layers": [
+      "damped-heel",
+      "dry-sole-grains"
+    ],
+    "license": "Original deterministic synthesis; same terms as this project; project use only until a project license is defined."
+  },
+  "recipe_sha256": "901cf3c0eae8938b412e53c52408abc6637bcf53bab470bd238bae201b7d7dcc",
+  "generator": "Tools/AudioPipeline/build_locomotion_audio.py",
+  "generator_sha256": "090f8982e00cb0f3f44b4ea99a862e166c8d7c9d4efaf1fa8a016824c4aa06c3",
+  "effective_rules": {
+    "target": "Rules/Audio/SFX",
+    "loaded": [
+      "Rules/RULES.md",
+      "Rules/Audio/RULES.md",
+      "Rules/Audio/SFX/RULES.md"
+    ],
+    "rules": {
+      "project.legacy_access": "read-only",
+      "project.migration_priority": "presentation-first",
+      "project.confirmed_gameplay": "preserve",
+      "task.unknown_content": "label-and-seek-confirmation",
+      "quality.validation": "static,logic,unity-runtime,gameplay,visual-audio",
+      "quality.aesthetic_claim": "requires-visual-review",
+      "audio.provenance": "source-and-license-required",
+      "audio.acceptance": "unity-runtime-listening",
+      "audio.prompt.category": "isolated game sound effect, no speech, no music, clean background",
+      "audio.channels": "mono",
+      "audio.peak_dbfs": "-3",
+      "audio.fade_ms": "5"
+    },
+    "sources": {
+      "project.legacy_access": "Rules/RULES.md",
+      "project.migration_priority": "Rules/RULES.md",
+      "project.confirmed_gameplay": "Rules/RULES.md",
+      "task.unknown_content": "Rules/RULES.md",
+      "quality.validation": "Rules/RULES.md",
+      "quality.aesthetic_claim": "Rules/RULES.md",
+      "audio.provenance": "Rules/Audio/RULES.md",
+      "audio.acceptance": "Rules/Audio/RULES.md",
+      "audio.prompt.category": "Rules/Audio/SFX/RULES.md",
+      "audio.channels": "Rules/Audio/SFX/RULES.md",
+      "audio.peak_dbfs": "Rules/Audio/SFX/RULES.md",
+      "audio.fade_ms": "Rules/Audio/SFX/RULES.md"
+    },
+    "conflicts": []
+  },
+  "rule_hashes": {
+    "Rules/RULES.md": "d5cf27a5f0201b922a1da0da608a53206c076775d1fecd5008e163e23eade26a",
+    "Rules/Audio/RULES.md": "d40a94eacf6a0480465ab5a30763e9e2a90aaaeec80bae4e29755184870706da",
+    "Rules/Audio/SFX/RULES.md": "6845529029fae6d5157316315ef8babf0b007e0ebc126c36b14fbfe7cbb90104"
+  },
+  "license": "Original deterministic synthesis; same terms as this project; project use only until a project license is defined.",
+  "listening": "pending",
+  "source": "Original seeded heel/sole synthesis; no third-party samples or model output.",
+  "quality": {
+    "sample_rate": 44100,
+    "channels": 1,
+    "duration": 0.24,
+    "peak_dbfs": -11.05687724071182,
+    "rms_dbfs": -29.764298346084953,
+    "loop_boundary_delta": 0.0,
+    "listening": "pending"
+  },
+  "sha256": "43bbe86c9033ef00995858cc26b6cc85233f684f98118cc5108680a05d37899f"
+}

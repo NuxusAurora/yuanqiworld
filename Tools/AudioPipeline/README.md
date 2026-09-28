@@ -1,5 +1,21 @@
 # 元气本地分层音效管线
 
+## 守卫枪声与走跑脚步（2026-09-28）
+
+本批使用 `build_locomotion_audio.py` 与 `foley-recipes.json`：守卫枪声由项目已有 `YuanQi_GunFire.mp3` 的主体及低通尾音混合，脚步为固定种子的鞋跟/鞋底分层合成，不依赖生成模型。仍按配方读取 `Rules/Audio/` 和 Tag，并记录 RuleResolver 结果、来源与许可、脚本/配方/声音 SHA256。最初 TangoFlux 尝试缺少 `google/flan-t5-large` 离线权重，未产生或采用任何模型声音。
+
+```powershell
+rtk proxy python -X utf8 Tools/AudioPipeline/build_locomotion_audio.py
+rtk proxy python -X utf8 -m unittest discover -s Tools/AudioPipeline -p 'test_*.py' -v
+rtk proxy uv run --python 3.11 --with PyAudioWPatch python Tools/AudioPipeline/record_player.py --player Builds/SingleGunSlice.exe --mode locomotion --output Generated/Acceptance/locomotion-audio-new
+```
+
+成品与来源旁文件位于 `Unity/Assets/Resources/Audio/Locomotion/`；中间 WAV 与 FFmpeg 日志在 `Generated/Audio/locomotion-foley/`。三段成品是 44.1 kHz、mono PCM16；守卫枪声 0.74 秒，两种脚步各 0.24 秒。Unity 导入设置为 PCM、预加载、保留采样率；重建 WAV 不改已有 `.meta`。
+
+`GunshotAudio` 统一维护守卫枪声加载与 8～180 米渐进自定义衰减。`FootstepAudio` 消费实际位移/接地/游戏时间，不反向驱动移动，不消耗玩法随机数；主角走/跑半步长使用来源动画标定 0.5569/1.3526 米，左右短音交替，巡逻/追击复用同一音效组件。空中、阻挡、暂停、传送、死亡和禁用时不累积补播。当前使用通用鞋底声音，未加入分地表材质或完整声学传播模拟。
+
+Unity 队列中的 PlayMode 筛选为 `AdventureAudioTests`。构建后 `-locomotionAudioReview <全新绝对目录>` 用真实输入验证主房间/世界走跑与暂停、空中静音，随后在隔离守卫夹具中播放 8/24/60/120 米的真实枪声；输出 `audio-events.csv`、`world-motion.csv`、`world-walk.png` 与 `result.txt`。移动区间按模拟时间累计，总超时按真实时间检查。上面的 `record_player.py --mode locomotion` 同时记录扬声器回环，未开启麦克风；系统其他声音也会进入回环，测量前需核对背景污染。流程 PASS、录音/波形检查与主观听感分别记录，来源 `listening` 保持 pending。
+
 技能/场景源文件 → 音频规则配置 → Codex 编写声音分层 → 每层英文 Prompt → TangoFlux 多候选 → FFmpeg → 最终 WAV → Unity 技能事件。规则配置仍由 RuleResolver 读取，这只是音频生产的技术依赖，不是普通 Agent 任务的强制流程。
 
 音乐/环境分支可用 Stable Audio Open 1.0。模型在已有 Conda 环境独立进程内运行，默认离线，只读原安装与缓存；旧音效保留为回退。

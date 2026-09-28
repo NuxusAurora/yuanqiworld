@@ -1,6 +1,7 @@
 using UnityEngine;
 using YuanQi.StowawayBeach;
 using YuanQi3D.Battle;
+using YuanQi3D.Audio;
 
 namespace YuanQi3D.Adventure
 {
@@ -20,11 +21,20 @@ namespace YuanQi3D.Adventure
         private Vector3 investigationPoint;
         private AudioClip shot;
         private AudioSource audioSource;
+        private FootstepAudio footsteps;
+        private Vector3 lastPosition;
+        private bool suspended;
         private bool initialized;
         public int Health { get; private set; } = 1;
         public int Energy { get; private set; }
         public bool Alert { get; private set; }
-        public bool Suspended { get; set; }
+        public bool Suspended
+        {
+            get => suspended;
+            set { suspended = value; footsteps?.ResetMotion(); lastPosition = transform.position;
+                if (value && audioSource != null) audioSource.Stop(); }
+        }
+        public event System.Action<AudioClip> ShotPlayed;
         public GuardFireCycle FireCycle { get; } = new GuardFireCycle();
         public AdventureTarget Target { get; private set; }
         public string ProgressId => progressId;
@@ -37,15 +47,16 @@ namespace YuanQi3D.Adventure
 
         public void Initialize(AdventureTarget human, Material bullets, AudioClip firing, GuardSnapshot snapshot)
         {
-            player = human; bulletMaterial = bullets; shot = firing;
+            player = human; bulletMaterial = bullets; shot = GunshotAudio.GuardClip(firing);
             patrol = GetComponent<PortGuardPatrol>(); actor = GetComponent<CombatantPresentation>();
             animator = GetComponentInChildren<Animator>();
             home = transform.position; homeRotation = transform.rotation;
             Target = GetComponent<AdventureTarget>();
             if (Target == null) Target = gameObject.AddComponent<AdventureTarget>();
             Target.Bind(true, () => Health, Damage);
-            audioSource = gameObject.AddComponent<AudioSource>(); audioSource.playOnAwake = false;
-            audioSource.spatialBlend = 1; audioSource.maxDistance = 45;
+            audioSource = gameObject.AddComponent<AudioSource>();
+            GunshotAudio.Configure(audioSource);
+            footsteps = FootstepAudio.Attach(gameObject, true);
             if (snapshot != null)
             {
                 Health = snapshot.Health; Energy = snapshot.Energy;
@@ -55,6 +66,7 @@ namespace YuanQi3D.Adventure
                 if (patrol) { patrol.RestoreProgress(snapshot.Patrol); patrol.enabled = !Alert; }
             }
             initialized = true;
+            lastPosition = transform.position;
             if (Health == 0) { if (patrol) patrol.enabled = false; gameObject.SetActive(false); }
         }
         public GuardSnapshot Capture() => new GuardSnapshot { Position = transform.position, Rotation = transform.rotation,
@@ -62,18 +74,20 @@ namespace YuanQi3D.Adventure
             Alert = Alert, LostTime = lostTime, InvestigationPoint = investigationPoint,
             Patrol = patrol != null ? patrol.CaptureProgress() : default };
         public void ApplyBattle(int health, int energy)
-        { Health = Mathf.Max(0, health); Energy = Mathf.Max(0, energy); if (Health == 0 && patrol) patrol.enabled = false; }
+        { Health = Mathf.Max(0, health); Energy = Mathf.Max(0, energy); if (Health == 0)
+            { if (patrol) patrol.enabled = false; StopAudio(); } }
         public void Damage(int damage)
         {
             if (Health == 0) return;
             Health = Mathf.Max(0, Health - damage);
-            if (Health == 0) { if (patrol) patrol.enabled = false; actor?.PlayHit(true); }
+            if (Health == 0) { if (patrol) patrol.enabled = false; StopAudio(); actor?.PlayHit(true); }
             else Alert = true;
         }
         public void ResetGuard()
         {
             Health = 1; Energy = 0; Alert = false; lostTime = 0; FireCycle.Reset();
             transform.SetPositionAndRotation(home, homeRotation); gameObject.SetActive(true);
+            StopAudio(); lastPosition = transform.position;
             actor?.ResetForWorld();
             if (patrol) { patrol.RestoreProgress(new PortGuardPatrol.Progress(1,0,0,0)); patrol.enabled = true; }
         }
@@ -104,9 +118,22 @@ namespace YuanQi3D.Adventure
                 Vector3 from = transform.position + Vector3.up * 1.35f + transform.forward * .45f;
                 actor?.PlayFire(player.AimPoint);
                 AdventureProjectile.Fire(Target, from, player.AimPoint - from, bulletMaterial);
-                if (shot) audioSource.PlayOneShot(shot, .5f);
+                if (shot) { audioSource.PlayOneShot(shot, GunshotAudio.GuardVolume); ShotPlayed?.Invoke(shot); }
             }
         }
+        private void LateUpdate()
+        {
+            Vector3 displacement = transform.position - lastPosition;
+            lastPosition = transform.position;
+            if (!initialized || Suspended || Health == 0) return;
+            footsteps.ReportMotion(displacement, true, Time.deltaTime);
+        }
+        private void StopAudio()
+        {
+            footsteps?.ResetMotion();
+            if (audioSource != null) audioSource.Stop();
+        }
+        private void OnDisable() => StopAudio();
         private bool Move(Vector3 direction, float step)
         {
             Vector3 origin = transform.position + Vector3.up * .35f;

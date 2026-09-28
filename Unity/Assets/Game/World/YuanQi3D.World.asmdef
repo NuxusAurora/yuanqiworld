@@ -4,6 +4,7 @@
   "references": [
     "YuanQi3D.Common",
     "YuanQi3D.Sessions",
+    "YuanQi3D.Audio",
     "Unity.InputSystem",
     "Unity.ugui"
   ],

@@ -1,5 +1,14 @@
 # 新 Agent 运行指南
 
+## 守卫枪声与走跑脚步（2026-09-28）
+
+- 正式入口为 `Builds/SingleGunSlice.exe`：主房间、选档大厅及世界/海滩的主角走跑有脚步；冒险守卫巡逻/追击有脚步，实际三连发逐发播放守卫枪声。左右短音交替，跑步更响；空中、阻挡、传送、暂停、死亡/禁用不产生补播。当前为通用鞋底声音，没有地表材质区分。
+- 音频组件：`Unity/Assets/Game/Audio/FootstepAudio.cs` 消费实际位移与接地；`GunshotAudio.cs` 管理守卫枪声及 8～180 米的平滑距离曲线，24～60 米保留明显音量。主角原枪声与经典回合音频保留。接线在 `AdventureGuard.cs`、`WorldPrototypeController.cs`、`MainRoomModeController.cs`；`RoomLocomotion.Grounded` 只提供接地状态。
+- 成品/来源：`Unity/Assets/Resources/Audio/Locomotion/` 下三段 WAV、旁文件及 `.meta`。制作：`rtk proxy python -X utf8 Tools/AudioPipeline/build_locomotion_audio.py`；配方 `Tools/AudioPipeline/foley-recipes.json`，由现有枪声加工和原创脚步分层合成，不依赖模型权重。详见 `Tools/AudioPipeline/README.md` 与 `Game/Audio/PROVENANCE.md`。
+- 定向 PlayMode：通过下文 Unity 队列运行 `-testFilter AdventureAudioTests`。完整验证/构建仍沿用标准命令。实际 Player 验证参数为 `-locomotionAudioReview <全新绝对输出目录>`，输出真实输入脚步与 8/24/60/120 米守卫射击事件；该距离对照采用显式隔离夹具。
+- 同时录音：`rtk proxy uv run --python 3.11 --with PyAudioWPatch python Tools/AudioPipeline/record_player.py --player Builds/SingleGunSlice.exe --mode locomotion --output Generated/Acceptance/locomotion-audio-new`。仅采集扬声器回环，不开麦克风；检查 `result.txt`、`audio-events.csv`、`world-motion.csv`、`world-walk.png` 和 `runtime-loopback.wav`。输入阶段按实际模拟时间累计，避免加载卡顿提前消耗移动区间；总超时仍用真实时间。流程 PASS 与录音非静音不等于真人听感通过；来源 `listening` 保持 pending。系统回环也可能包含其他程序的声音，距离测量须检查背景污染。共享 Builds 正在被其他任务更新时，应在同一队列内构建后复制独立 Player 再检查。
+- 隔离诊断构建：通过 Unity 队列执行 `-quit -executeMethod YuanQi3D.Editor.AudioReviewBuild.Build -audioReviewBuildOutput <Generated/Acceptance 下全新绝对目录>`，仅包含 Bootstrap/MainRoom/WorldPrototype，不修改共享 Builds 或 EditorBuildSettings；用于其他场景尚未完成时的声音专项检查，不能替代完整游戏构建。
+
 ## 轻量 HUD 与无黑框约定（2026-09-28）
 
 - 正式入口仍为 `Builds/SingleGunSlice.exe`。海滩左上显示地名/目标；左下生命、五段元气槽及恢复储备；右下射击资源和刀次数；底部中央为两行剧情字幕。章节在探索 5 秒后收起，地名字号缩小。
