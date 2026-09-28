@@ -43,6 +43,26 @@ namespace YuanQi3D.Battle
         public bool IsPresenting => presentation != null && presentation.IsPlaying;
         public bool IsRevealingActions => revealingActions;
 
+        private IReadOnlyList<Transform> fixedActors;
+        private Vector2 fixedAngles;
+        private float fixedDistance;
+        private Action<SliceBattle> inPlaceExit, inPlaceSync;
+        private bool IsInPlace => fixedActors != null;
+        private bool IsDuel => entry != null && entry.IsDuelMode;
+        public bool CanExitInPlace => IsInPlace && !returning && !IsPresenting && battle != null &&
+            (battle.Phase == SlicePhase.BattleEnd ||
+             (battle.Phase == SlicePhase.PlayerInput && battle.LockedActionCount == 0));
+
+        public void ConfigureInPlace(SliceBattle session, IReadOnlyList<Transform> actors,
+            BattleAudioLibrary audio, Material projectile, Vector2 angles, float distance,
+            Action<SliceBattle> synchronize, Action<SliceBattle> leave)
+        {
+            if (actors == null || actors.Count < 2) throw new ArgumentException("Missing battle actors.");
+            fixedActors = actors; battle = session; fixedAngles = angles; fixedDistance = distance;
+            inPlaceSync = synchronize; inPlaceExit = leave;
+            Configure(actors[0].GetComponent<CombatantPresentation>(), actors[1].GetComponent<CombatantPresentation>(), audio, projectile);
+        }
+
         public void Configure(CombatantPresentation player, CombatantPresentation enemy,
             BattleAudioLibrary audio, Material projectile)
         {
@@ -54,20 +74,26 @@ namespace YuanQi3D.Battle
 
         private void Start()
         {
-            entry = GameSession.Shared.AcquireBattle();
-            navigation = new BattleNavigation(GameSession.Shared, new UnitySceneTransition());
-            battle = new SliceBattle(2, entry.IsDuelMode, entry.Seed);
+            if (!IsInPlace)
+            {
+                entry = GameSession.Shared.AcquireBattle();
+                navigation = new BattleNavigation(GameSession.Shared, new UnitySceneTransition());
+                battle = new SliceBattle(2, IsDuel, entry.Seed);
+            }
             presentation = gameObject.AddComponent<BattlePresentationPlayer>();
             presentation.Initialize(playerActor, enemyActor, audioLibrary, projectileMaterial);
+            presentation.UseUnscaledTime = IsInPlace;
             orbit = gameObject.AddComponent<BattleOrbitView>();
-            var angles = entry.CameraAngles;
-            var distance = entry.CameraDistance;
+            var angles = IsInPlace ? fixedAngles : entry.CameraAngles;
+            var distance = IsInPlace ? fixedDistance : entry.CameraDistance;
             roster = gameObject.AddComponent<BattleRoster>();
-            roster.Initialize(playerActor.transform, enemyActor.transform, angles.x);
+            if (IsInPlace) roster.InitializeFixed(fixedActors);
+            else roster.Initialize(playerActor.transform, enemyActor.transform, angles.x);
+            orbit.UseUnscaledTime = IsInPlace;
             orbit.Initialize(roster, angles, distance);
             presentation.SetActors(roster.Actors);
             menu = new GameObject("Holographic battle menu").AddComponent<HolographicBattleMenu>();
-            menu.Initialize(playerActor.transform, SelectCard, RequestRightClickConfirmation, CanShowSkill);
+            menu.Initialize(playerActor.transform, SelectCard, RequestRightClickConfirmation, CanShowSkill, IsInPlace ? UnavailableReason : (Func<BattleSkillCard, string>)null);
             orbit.Shortcut += menu.ChooseSlot;
             orbit.Back += BackMenu;
             orbit.ConfirmTarget += ConfirmPointedTarget;
@@ -75,7 +101,7 @@ namespace YuanQi3D.Battle
             orbit.EmptyTarget += () => SelectTarget(0);
             orbit.SelfTarget += () => SelectTarget(1);
             orbit.Click += ClickScene;
-            if (!entry.IsDuelMode) orbit.ChangeCount += CycleParticipants;
+            if (!IsDuel && !IsInPlace) orbit.ChangeCount += CycleParticipants;
             orbit.NewMoon += BeginNewMoonChoice;
             orbit.Exit += ReturnToWorld;
             orbit.PointerUpdated += UpdatePointer;
@@ -121,8 +147,14 @@ namespace YuanQi3D.Battle
                 return Enumerable.Range(0, battle.ParticipantCount + 1).Any(target =>
                     battle.CanChooseElement(activeSeat, skillId, target));
             }
+            if (IsInPlace) return battle.AllowsSkill(activeSeat, skillId);
             return Enumerable.Range(0, battle.ParticipantCount + 1)
                 .Any(target => battle.CanConfirm(activeSeat, card.id, target).IsValid);
+        }
+        private string UnavailableReason(BattleSkillCard card)
+        {
+            if (Enumerable.Range(0, battle.ParticipantCount + 1).Any(target => battle.CanConfirm(1, card.id, target).IsValid)) return null;
+            return battle.CanConfirm(1, card.id, 0).Reason;
         }
         public void SelectTarget(int target)
         {
@@ -131,6 +163,11 @@ namespace YuanQi3D.Battle
                 (target > 0 && (battle.Health(target) <= 0 || battle.IsFrozen(target))))
             { Refresh("这个招式不能选择该目标。"); return; }
             var skill = battle.GetSkill(menu.Selection.id);
+            if (IsInPlace && target > 0)
+            {
+                var legal = battle.CanConfirm(activeSeat, menu.Selection.id, target);
+                if (!legal.IsValid) { Refresh(legal.Reason); return; }
+            }
             if (!newMoonChoice && skill.IsGun && skill.SalvoCount > 1 && target > 0)
             {
                 int assigned = gunAllocations.Values.Sum();
@@ -208,7 +245,7 @@ namespace YuanQi3D.Battle
         }
         public void CycleParticipants()
         {
-            if (entry.IsDuelMode) return;
+            if (IsDuel || IsInPlace) return;
             if (!CanSelect || battle.Round != 1 || battle.LockedActionCount > 0 || activeSeat != 1) return;
             playerActor.Skills.CancelPreviews();
             roster.SetParticipantCount(roster.Actors.Count == 6 ? 2 : roster.Actors.Count + 1);
@@ -242,7 +279,7 @@ namespace YuanQi3D.Battle
             targetHint = target > 0 && (menu.Selection == null || selectedTarget != target) ? TargetName(target) + " · 点击锁定" :
                 selectedTarget > 1 && menu.Selection != null ? "已锁定：" + TargetName(selectedTarget) + " · 右键确认 / Q 取消" :
                 selectedTarget >= 0 && menu.Selection != null ? "目标：" + TargetName(selectedTarget) + " · 右键确认" : "";
-            hud.Render(BattleHudSnapshotFactory.Create(battle, status, IsPresenting, orbit, targetHint));
+            hud.Render(BattleHudSnapshotFactory.Create(battle, status, IsPresenting, orbit, targetHint, IsInPlace));
         }
 
         private bool CanSelect => !returning && !IsPresenting && battle != null &&
@@ -277,7 +314,8 @@ namespace YuanQi3D.Battle
             {
                 menu.Hide();
                 menu.InputEnabled = false;
-                bool slicePresentation = battle.ParticipantCount == 2 && battle.LastResults.Count == 2 &&
+                inPlaceSync?.Invoke(battle);
+                bool slicePresentation = IsInPlace || battle.ParticipantCount == 2 && battle.LastResults.Count == 2 &&
                     (battle.LastResults.All(result => result.Skill != SliceSkill.Other || result.SkillId == SkillId.DoubleBlade) ||
                      battle.LastResults.Any(result => result.Skill == SliceSkill.SingleGun ||
                          (result.CasterId == activeSeat && result.Skill == SliceSkill.Energy) ||
@@ -333,7 +371,7 @@ namespace YuanQi3D.Battle
 
         private IEnumerator AutoAdvanceResult(int resultRound)
         {
-            yield return new WaitForSeconds(.9f);
+            yield return IsInPlace ? (object)new WaitForSecondsRealtime(.9f) : new WaitForSeconds(.9f);
             if (battle != null && battle.Round == resultRound && battle.Phase == SlicePhase.ShowingResult)
                 AdvanceResult();
         }
@@ -381,6 +419,8 @@ namespace YuanQi3D.Battle
         {
             if (returning || IsPresenting || battle == null || battle.Phase != SlicePhase.ShowingResult) return;
             battle.Advance();
+            inPlaceSync?.Invoke(battle);
+            if (IsInPlace && battle.Phase == SlicePhase.BattleEnd) { ReturnToWorld(); return; }
             presentation?.SyncFrozen(battle);
             newMoonChoice = false;
             orbit.SetTargetLocked(false);
@@ -395,7 +435,7 @@ namespace YuanQi3D.Battle
                 menu.InputEnabled = true;
                 menu.ShowCategories();
             }
-            if (entry.IsDuelMode && battle.Phase == SlicePhase.BattleEnd)
+            if (IsDuel && battle.Phase == SlicePhase.BattleEnd)
             {
                 string outcome = battle.WinnerId == 1 ? "胜利" :
                     battle.WinnerId == 2 ? "战败" : "平局";
@@ -412,6 +452,16 @@ namespace YuanQi3D.Battle
         public void ReturnToWorld()
         {
             if (returning) return;
+            if (IsInPlace)
+            {
+                if (!CanExitInPlace) { Refresh("行动已锁定，请等待本轮结算完成。"); return; }
+                returning = true;
+                inPlaceSync?.Invoke(battle);
+                orbit.enabled = false;
+                presentation.Cancel();
+                inPlaceExit?.Invoke(battle);
+                return;
+            }
             var result = battle != null && battle.Phase == SlicePhase.BattleEnd
                 ? battle.WinnerId == 1 ? BattleReturnResult.Victory : BattleReturnResult.Defeat
                 : BattleReturnResult.Aborted;
@@ -452,7 +502,7 @@ namespace YuanQi3D.Battle
         private void Refresh(string message)
         {
             status = message;
-            if (battle != null && orbit != null) hud?.Render(BattleHudSnapshotFactory.Create(battle, message, IsPresenting, orbit, targetHint));
+            if (battle != null && orbit != null) hud?.Render(BattleHudSnapshotFactory.Create(battle, message, IsPresenting, orbit, targetHint, IsInPlace));
         }
 
         private void OnDestroy()
@@ -463,14 +513,14 @@ namespace YuanQi3D.Battle
 
         private void Update()
         {
-            if (entry.IsDuelMode && !returning && battle != null &&
+            if (IsDuel && !returning && battle != null &&
                 battle.Phase == SlicePhase.BattleEnd && Keyboard.current?.rKey.wasPressedThisFrame == true)
                 Rematch();
         }
 
         public void Rematch()
         {
-            if (entry == null || !entry.IsDuelMode || returning || battle == null || battle.Phase != SlicePhase.BattleEnd) return;
+            if (entry == null || !IsDuel || returning || battle == null || battle.Phase != SlicePhase.BattleEnd) return;
             if (!navigation.Rematch(entry)) { Refresh(navigation.Error); return; }
             returning = true;
             presentation?.Cancel();

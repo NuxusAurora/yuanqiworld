@@ -97,12 +97,39 @@ namespace YuanQi.StowawayBeach.Editor
             }
             arrival.leftOar=Oar("Port rowing oar",-1);arrival.rightOar=Oar("Starboard rowing oar",1);
             var fill=new GameObject("Arrival reflected moonlight").AddComponent<Light>();fill.transform.SetParent(boat,false);fill.transform.localPosition=new Vector3(0,2,-1);fill.type=LightType.Point;fill.color=new Color(.65f,.78f,1);fill.intensity=1.1f;fill.range=6;
+            ConfigureAdventureCombat(actor, controller, adventure, boat);
             EditorSceneManager.SaveScene(scene,AdventureScenePath);
             var scenes=EditorBuildSettings.scenes.ToList();
             if(!scenes.Any(s=>s.path==AdventureScenePath))scenes.Add(new EditorBuildSettingsScene(AdventureScenePath,true));
             else scenes.First(s=>s.path==AdventureScenePath).enabled=true;
             EditorBuildSettings.scenes=scenes.ToArray();AssetDatabase.SaveAssets();
             Debug.Log("BEACH_ADVENTURE_PREPARED: existing world locomotion, original animator, arrival sequence");
+        }
+
+        static void ConfigureAdventureCombat(GameObject actor, YuanQi3D.World.WorldPrototypeController controller,
+            YuanQi3D.World.BeachAdventure adventure, Transform boat)
+        {
+            var muzzle=AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/SingleGun muzzle.mat");
+            var projectile=AssetDatabase.LoadAssetAtPath<Material>("Assets/Materials/SingleGun projectile.mat");
+            var audio=AssetDatabase.LoadAssetAtPath<YuanQi3D.Battle.BattleAudioLibrary>("Assets/Resources/BattleAudio.asset");
+            var weapon=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Weapons/SingleGunWeapon.prefab");
+            if(!muzzle||!projectile||!audio||!weapon)throw new InvalidOperationException("Adventure combat assets are missing.");
+            var presentation=actor.AddComponent<YuanQi3D.Battle.CombatantPresentation>();
+            presentation.ConfigureEffects(muzzle);presentation.ConfigureWeapon(weapon);
+            var guards=new List<YuanQi3D.Adventure.AdventureGuard>();
+            foreach(var patrol in Object.FindObjectsByType<PortGuardPatrol>(FindObjectsSortMode.None).OrderBy(p=>p.name,StringComparer.Ordinal))
+            {
+                var guard=patrol.gameObject;
+                foreach(var part in guard.GetComponentsInChildren<Transform>(true))GameObjectUtility.SetStaticEditorFlags(part.gameObject,0);
+                var collider=guard.AddComponent<CapsuleCollider>();collider.center=new Vector3(0,.9f,0);collider.height=1.8f;collider.radius=.32f;
+                var visual=guard.AddComponent<YuanQi3D.Battle.CombatantPresentation>();visual.ConfigureEffects(muzzle);
+                var runtime=guard.AddComponent<YuanQi3D.Adventure.AdventureGuard>();
+                runtime.ConfigureProgressId("harbor-guard-"+guards.Count);
+                guards.Add(runtime);
+            }
+            var combat=actor.AddComponent<YuanQi3D.Flow.AdventureCombatController>();
+            combat.world=controller;combat.beach=adventure;combat.boat=boat;combat.actor=presentation;
+            combat.guards=guards.ToArray();combat.audioLibrary=audio;combat.projectileMaterial=projectile;
         }
 
         [MenuItem("YuanQi3D/Stowaway Beach/Generate Level")]

@@ -11,6 +11,8 @@ INTENTIONAL_CHANGES = {
     Path("Core/BattleController.cs"),
     Path("Core/BattlePlayer.cs"),
     Path("Core/BattleState.cs"),
+    Path("Core/BattleParticipantSetup.cs"),
+    Path("Core/TeamAssignment.cs"),
     Path("Skills/SkillRuntimeState.cs"),
 }
 

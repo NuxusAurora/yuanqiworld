@@ -1,5 +1,15 @@
 # 新 Agent 运行指南
 
+## 海滩冒险战斗（2026-09-28）
+
+- 正式入口仍为 `Builds/SingleGunSlice.exe` → 主房间冒险门 → 偷渡海滩。首次检出或更新场景生成代码后，用下文 Unity 队列调用 `YuanQi3D.Editor.YuanQi3DSliceScaffold.PrepareBeachAdventure`，再执行 `validate.py build`。不要运行独立海滩展示程序来验收战斗。
+- F 拔/收刀，左键攻击；按住右键拔枪并进入死神之眼，松开恢复时间；R 切换子弹/元气射击。V 冻结并环视收集敌人，在原位置进入回合。回合沿用全息卡、左键选目标、右键确认，Q 取消；未锁定行动时 V 返回探索。靠近小船按 E 补给，B 返回房间。敌人压力下死亡会重置本次海滩。
+- 当前元气初始/容量 5，恢复储备 5；探索中每 10 秒游戏时间转入 1 点，回合内的元气招式不消耗储备。实体弹药 6、刀 1 次只用于即时战斗。内存进度保留到返回房间/重新进入；退出程序后不保存。
+- 规则与解耦约定：`Design/ADVENTURE_COMBAT_2026-09-28.md`。独立运行时：`Unity/Assets/Game/Adventure/`；场景组合入口：`Game/Flow/AdventureCombatController.cs`；HUD：`Game/Flow/AdventureHud.cs`；生成接线：`StowawayBeach/Editor/BeachLevelBuilder.cs`。世界控制器不依赖冒险模块，经典对战通过可选配置支持元气容量和原地名单。
+- 定向测试：队列内 Unity `-runTests -testPlatform EditMode -testFilter Adventure` 与 `PlayMode`，必须读取 `-testResults` XML。完整验证沿用下文命令；音频管线既有时长失败单独记录，不将其省略后声称全套工具通过。
+- 实际 Player 验收参数：`-adventureCombatReview <绝对输出目录>`。成功为 `result.txt` 中 PASS 与日志 `ADVENTURE_COMBAT_PLAYER_PASS`；输出资源、刀、慢动作、环视、原地回合、蓄气、返回、死亡等截图。验收明确使用临时角色摆放进入港口测试距离，不替代海滩完整路线或真人手感验收。
+- 最新验证结果见 HANDOFF 与最新 WorkLog；此处只记录入口和操作，不以命令存在表示验收通过。
+
 ## 元初地形切片（遗留工作检查，2026-09-27）
 
 - 场景：`Unity/Assets/Scenes/YuanChuTerrainSlice.unity`；可编辑地形、输入与桥梁 FBX：`Unity/Assets/Art/Terrain/YuanChuSlice/`。这是独立原型，不是已验收的正式关卡。
@@ -11,7 +21,7 @@
 ## 第一关港口守卫模型（2026-09-27）
 
 - 模型与四视图：`Blender/Characters/PortGuard/`，包含可编辑 `PortGuard.blend`、便携 `PortGuard.glb`、原始混元 GLB、提示词和参数。完整命令与限制见该目录 `README.md`。
-- Unity：`Unity/Assets/Art/Characters/PortGuard/PortGuard.prefab`；在 Unity 打开同目录 `PortGuardPreview.unity` 预览。Prefab 含 52 骨 Generic Rig，并复用现有 `ZeroV04Game.controller` 的 Idle/Walk；未接正式战斗。
+- Unity：`Unity/Assets/Art/Characters/PortGuard/PortGuard.prefab`；在 Unity 打开同目录 `PortGuardPreview.unity` 预览。Prefab 含 52 骨 Generic Rig，并复用现有 `ZeroV04Game.controller` 的 Idle/Walk；正式冒险场景生成时附加感知、追击、射击和回合适配，独立资产预览仍只展示模型。
 - Blender 重建：`rtk proxy 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --python-exit-code 1 --python Tools/BlenderAutomation/build_port_guard.py`。覆盖派生模型前先保留手工改动版本。
 - Unity 检查：从仓库根按下文队列规则，将 Unity 命令设置为 `Unity.exe -batchmode -quit -projectPath Unity -executeMethod YuanQi.PortGuard.Editor.PortGuardAssetBuilder.Build -logFile <绝对日志路径>`。它重建本资产的材质/Prefab/预览场景，验证骨架路径与现有 Walk 曲线，并输出四面和两帧 Walk 的 URP 图片。
 - 检查结果：`Generated/Validation/port-guard/report.json`、`unity/result.txt`、`unity/*.png`；最终导入日志 `unity-final.log`。14,998 面、约 1.8 米、52 骨、单 BaseColor。运行 `rtk proxy C:/Users/jacky/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe Tools/BlenderAutomation/verify_port_guard_rig.py` 检查两帧 Walk 蒙皮覆盖范围。
@@ -20,7 +30,7 @@
 ## 偷渡海滩冒险与划船开场（2026-09-27）
 
 - 正式入口：`Builds/SingleGunSlice.exe` → 进入游戏 → 主房间右侧冒险门，靠近按 E 后走入。海滩复用原世界走/跑/跳与自由视角；E 阅读，B 返回主房间。
-- 划船靠岸和登岸约 22 秒，连续按住 Space 1.2 秒跳过，有进度条；松手清零，结束后松开再按恢复跳跃。每次进入播放；不新增存档或港口战斗。
+- 划船靠岸和登岸约 22 秒，连续按住 Space 1.2 秒跳过，有进度条；松手清零，结束后松开再按恢复跳跃。每次进入播放；冒险战斗与内存进度见本页首节，尚无跨程序存档。
 - 接入生成：按下文 Unity 队列方式调用 `YuanQi3D.Editor.YuanQi3DSliceScaffold.PrepareBeachAdventure`，然后标准 `validate.py build`。新检出或重建独立海滩后先生成；冒险场景为 `Unity/Assets/StowawayBeach/Generated/StowawayBeachAdventure.unity`。
 - 源码：`Game/World/BeachArrivalSequence.cs`、`BeachAdventure.cs`、原 `WorldPrototypeController.cs`；导航 `Game/Sessions/AdventureNavigation.cs`；主房间显式门绑定由 `Editor/MainRoomBindingMigration.cs` 更新。完整命令与边界见 `Tools/StowawayBeach/README.md`、`Design/BEACH_ADVENTURE_INTEGRATION.md`。
 - 实机验收参数：`-adventureReview <绝对输出目录>`，检查 `result.txt`、`BEACH_ADVENTURE_PLAYER_PASS` 和开场/跳过/走跑/返回截图。

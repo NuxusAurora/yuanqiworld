@@ -9,6 +9,11 @@ namespace YuanQi3D.Battle
     /// <summary>World-style third-person camera and presentation-only radial staging.</summary>
     public sealed class BattleOrbitView : MonoBehaviour
     {
+        public bool UseUnscaledTime { get; set; }
+        private float FrameDelta => UseUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
+        private float PlaybackTime => UseUnscaledTime ? Time.unscaledTime : Time.time;
+        private object Wait(float seconds) => UseUnscaledTime
+            ? (object)new WaitForSecondsRealtime(seconds) : new WaitForSeconds(seconds);
         private BattleRoster roster;
         private IReadOnlyList<Transform> actors => roster.Actors;
         private InputActionMap inputs;
@@ -63,7 +68,7 @@ namespace YuanQi3D.Battle
             arenaYaw = angles.x;
             view.orthographic = false;
             view.fieldOfView = BaseFieldOfView;
-            view.backgroundColor = new Color(.25f, .52f, .60f);
+            if (!roster.IsFixed) view.backgroundColor = new Color(.25f, .52f, .60f);
             headLook = new HeadLookPose(player);
             inputs = new InputActionMap("Battle view");
             look = inputs.AddAction("Look", InputActionType.Value, "<Mouse>/delta");
@@ -81,7 +86,7 @@ namespace YuanQi3D.Battle
             Bind("Self", "<Keyboard>/f", () => SelfTarget?.Invoke());
             Bind("Count", "<Keyboard>/f6", () => ChangeCount?.Invoke());
             Bind("New Moon", "<Keyboard>/g", () => NewMoon?.Invoke());
-            Bind("Exit", "<Keyboard>/f10", () => Exit?.Invoke());
+            Bind("Exit", roster.IsFixed ? "<Keyboard>/v" : "<Keyboard>/f10", () => Exit?.Invoke());
             for (int n = 1; n <= 9; n++)
             {
                 int slot = n;
@@ -148,13 +153,13 @@ namespace YuanQi3D.Battle
         {
             if (view == null) return;
             PositionCamera(false);
-            headLook?.Apply(angles, Time.deltaTime, targetLocked);
+            headLook?.Apply(angles, FrameDelta, targetLocked);
             PointerUpdated?.Invoke();
         }
         private void PositionCamera(bool snap)
         {
             float targetFov = gunAim ? MagnifiedFieldOfView(BaseFieldOfView, GunAimMagnification) : BaseFieldOfView;
-            view.fieldOfView = snap ? targetFov : Mathf.Lerp(view.fieldOfView, targetFov, 1f - Mathf.Exp(-12f * Time.deltaTime));
+            view.fieldOfView = snap ? targetFov : Mathf.Lerp(view.fieldOfView, targetFov, 1f - Mathf.Exp(-12f * FrameDelta));
             Vector3? lockedAimPoint = LockedAimPoint;
             if (lockedAimPoint.HasValue)
             {
@@ -171,7 +176,8 @@ namespace YuanQi3D.Battle
                     1f).normalized;
                 Quaternion lockedRotation = Quaternion.LookRotation((aimPoint - desiredLocked).normalized, Vector3.up) *
                     Quaternion.Inverse(Quaternion.LookRotation(localReticleRay, Vector3.up));
-                float blend = snap ? 1f : 1f - Mathf.Exp(-7f * Time.deltaTime);
+                float blend = snap ? 1f : 1f - Mathf.Exp(-7f * FrameDelta);
+                desiredLocked = AvoidObstacles(player.position + Vector3.up * 1.5f, desiredLocked);
                 view.transform.position = Vector3.Lerp(view.transform.position, desiredLocked, blend);
                 view.transform.rotation = Quaternion.Slerp(view.transform.rotation, lockedRotation, blend);
                 return;
@@ -180,8 +186,20 @@ namespace YuanQi3D.Battle
             // A closer, higher shoulder view sees over the torso instead of hiding both forearms behind it.
             if (gunAim) target += Vector3.up * .25f + Quaternion.Euler(0f, angles.x, 0f) * Vector3.right * .2f;
             Vector3 desired = target + cameraSettings.Offset(angles, gunAim ? distance * .6f : distance);
-            view.transform.position = snap ? desired : Vector3.Lerp(view.transform.position, desired, 1f - Mathf.Exp(-5f * Time.deltaTime));
+            desired = AvoidObstacles(target, desired);
+            view.transform.position = snap ? desired : Vector3.Lerp(view.transform.position, desired, 1f - Mathf.Exp(-5f * FrameDelta));
             view.transform.LookAt(target);
+        }
+        private Vector3 AvoidObstacles(Vector3 origin, Vector3 desired)
+        {
+            if (!roster.IsFixed) return desired;
+            Vector3 delta = desired - origin;
+            float distanceToWall = delta.magnitude;
+            foreach (var hit in Physics.SphereCastAll(origin, .18f, delta.normalized, delta.magnitude,
+                Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                if (!hit.transform.IsChildOf(player) && hit.transform != player)
+                    distanceToWall = Mathf.Min(distanceToWall, Mathf.Max(.25f, hit.distance - .1f));
+            return origin + delta.normalized * distanceToWall;
         }
         private void OnEnable() => inputs?.Enable();
         private void OnDisable() { inputs?.Disable(); headLook?.Reset(); SetCursor(false); }

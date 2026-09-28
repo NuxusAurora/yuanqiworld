@@ -1,0 +1,5 @@
+{
+  "name": "YuanQi3D.Adventure",
+  "references": ["YuanQi3D.Battle", "YuanQi3D.Common", "YuanQi.Battle", "YuanQi.StowawayBeach"],
+  "autoReferenced": true
+}

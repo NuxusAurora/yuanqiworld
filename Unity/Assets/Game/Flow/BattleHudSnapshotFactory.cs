@@ -7,13 +7,13 @@ namespace YuanQi3D.Flow
     public static class BattleHudSnapshotFactory
     {
         public static BattleHudSnapshot Create(SliceBattle battle, string status, bool presenting,
-            BattleOrbitView view, string targetText)
+            BattleOrbitView view, string targetText, bool inPlace = false)
         {
             string statsText, rosterText, messageText, targetHint, hintText;
 
 
             statsText = $"第 {battle.Round} 局    玩家1 · 生命 {battle.Health(1)} · 元气 {battle.Energy(1)}      " +
-                (battle.IsDuelMode ? "人机对战" : $"单人对 {view.ParticipantCount - 1} 名电脑");
+                (inPlace ? "冒险 · 原地回合" : battle.IsDuelMode ? "人机对战" : $"单人对 {view.ParticipantCount - 1} 名电脑");
             var lines = new System.Text.StringBuilder();
             for (int player = 1; player <= battle.ParticipantCount; player++)
             {
@@ -45,6 +45,7 @@ namespace YuanQi3D.Flow
                 (battle.IsDuelMode ? "" : "F6 电脑人数(首局)   ") +
                 "滚轮缩放   Esc 释放   F10 返回" + (battle.IsDuelMode ? "房间" : "世界");
 
+            if (inPlace) hintText = "鼠标瞄准 · 左键选招/分配目标 · 右键确认 · Q 返回/取消 · Tab 收展\n1–9 选卡 · 0 对空 · V 退出（行动未锁定时）· Esc 释放鼠标";
             return new BattleHudSnapshot(statsText, rosterText, messageText, targetHint, hintText, view.ActiveReticle);
         }
     }

@@ -17,6 +17,7 @@ namespace YuanQi.Battle.Core
         private readonly int startingEnergy;
         private readonly BattleResolver resolver;
         private IReadOnlyList<BattleParticipantSetup> currentBattleSetup;
+        private bool largeRoster;
 
         public BattleController(
             ISkillCatalog skills,
@@ -88,7 +89,7 @@ namespace YuanQi.Battle.Core
             return BeginBattle(CreateDefaultSetups(new TeamAssignment(teamIds)));
         }
 
-        public BattleState BeginBattle(IReadOnlyList<BattleParticipantSetup> setups)
+        public BattleState BeginBattle(IReadOnlyList<BattleParticipantSetup> setups, bool allowLargeRoster = false)
         {
             if (setups == null)
             {
@@ -96,7 +97,8 @@ namespace YuanQi.Battle.Core
             }
 
             currentBattleSetup = setups.ToArray();
-            State = BattleState.CreateBattle(currentBattleSetup);
+            largeRoster = allowLargeRoster;
+            State = BattleState.CreateBattle(currentBattleSetup, largeRoster);
             Log = new BattleLog();
             LastResults = Array.Empty<ResolutionResult>();
             RefreshSkillInventories();
@@ -110,7 +112,8 @@ namespace YuanQi.Battle.Core
             return new BattleController(skills, rules, startingHealth, startingEnergy)
             {
                 State = State.CloneForSimulation(),
-                currentBattleSetup = currentBattleSetup
+                currentBattleSetup = currentBattleSetup,
+                largeRoster = largeRoster
             };
         }
 
@@ -439,7 +442,7 @@ namespace YuanQi.Battle.Core
         public BattleState DebugResetBattle()
         {
             EnsureBattleStarted();
-            return BeginBattle(currentBattleSetup);
+            return BeginBattle(currentBattleSetup, largeRoster);
         }
 
         private IReadOnlyList<BattleParticipantSetup> CreateDefaultSetups(TeamAssignment assignment)

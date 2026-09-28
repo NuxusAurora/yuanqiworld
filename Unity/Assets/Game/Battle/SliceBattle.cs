@@ -44,6 +44,7 @@ namespace YuanQi3D.Battle
         private readonly ISkillCatalog skillDatabase;
         private readonly bool duelMode;
         private readonly IBattleComputer computer;
+        private readonly Func<int, SkillId, int, SliceValidation> targetConstraint;
         private readonly Dictionary<int, SkillId> revealedPrimarySkills = new Dictionary<int, SkillId>();
         private IReadOnlyList<SliceResolution> lastResults = Array.Empty<SliceResolution>();
 
@@ -64,6 +65,17 @@ namespace YuanQi3D.Battle
         }
 
         internal BattleController Classic => classic;
+        public SliceBattle(ISkillCatalog skills, PropertyRuleSet rules, IBattleComputer computer,
+            IReadOnlyList<BattleParticipantSetup> participants,
+            Func<int, SkillId, int, SliceValidation> targetConstraint = null)
+        {
+            skillDatabase = skills ?? throw new ArgumentNullException(nameof(skills));
+            this.computer = computer ?? throw new ArgumentNullException(nameof(computer));
+            this.targetConstraint = targetConstraint;
+            classic = new BattleController(skills, rules);
+            classic.BeginBattle(participants, true);
+            computer.Begin(classic);
+        }
         public int LockedActionCount => classic.State.Actions.Count;
         public bool AllowsSkill(int playerId, SkillId skill) => classic.State.GetPlayer(playerId).AllowsSkill(skill);
         public int NewMoonSlots(int playerId) => classic.State.GetPlayer(playerId).NewMoonSlots;
@@ -143,6 +155,8 @@ namespace YuanQi3D.Battle
             if (!available.Available) return Invalid(available.Reason);
             var target = targetId == 0 ? TargetSelection.Empty : TargetSelection.ForPlayer(targetId);
             var validation = classic.ValidateTarget(playerId, skillId, target);
+            if (validation.IsValid && targetConstraint != null)
+                return targetConstraint(playerId, skillId, targetId);
             return new SliceValidation(validation.IsValid, validation.Reason);
         }
 
@@ -160,6 +174,12 @@ namespace YuanQi3D.Battle
         public void ConfirmGun(int playerId, string skillName, IReadOnlyList<GunTargetAllocation> allocations)
         {
             if (!Enum.TryParse(skillName, out SkillId skillId)) throw new InvalidOperationException("未知枪械招式");
+            if (targetConstraint != null && allocations != null)
+                foreach (var allocation in allocations)
+                {
+                    var validation = targetConstraint(playerId, skillId, allocation.PlayerId);
+                    if (!validation.IsValid) throw new InvalidOperationException(validation.Reason);
+                }
             classic.ConfirmGunAction(playerId, skillId, allocations);
             CaptureResults();
         }

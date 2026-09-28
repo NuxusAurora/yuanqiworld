@@ -1,0 +1,177 @@
+using System;
+using System.Collections;
+using System.IO;
+using System.Linq;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+using UnityEngine.SceneManagement;
+using YuanQi3D.Adventure;
+using YuanQi3D.Bootstrap;
+using YuanQi3D.Flow;
+using YuanQi3D.Sessions;
+using YuanQi3D.UI;
+using YuanQi3D.World;
+
+namespace YuanQi3D.Diagnostics
+{
+    /// <summary>Opt-in visible Player review. Uses actual input plus explicit encounter fixture placement.</summary>
+    public sealed class AdventureCombatAcceptance : MonoBehaviour
+    {
+        private string directory;
+        private Keyboard keyboard;
+        private Mouse mouse;
+        private float deadline;
+        private bool finished;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+        private static void Initialize()
+        {
+            var args=Environment.GetCommandLineArgs();int index=Array.IndexOf(args,"-adventureCombatReview");
+            if(index<0||index+1>=args.Length)return;
+            var driver=new GameObject("Adventure combat review").AddComponent<AdventureCombatAcceptance>();
+            DontDestroyOnLoad(driver);driver.directory=Path.GetFullPath(args[index+1]);Directory.CreateDirectory(driver.directory);
+            driver.deadline=Time.realtimeSinceStartup+150;Application.runInBackground=true;
+            InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
+            driver.keyboard=InputSystem.AddDevice<Keyboard>();driver.mouse=InputSystem.AddDevice<Mouse>();
+            Application.logMessageReceived+=driver.Log;driver.StartCoroutine(driver.Run());
+        }
+        private void Log(string message,string stack,LogType type)
+        {if(type==LogType.Exception||type==LogType.Error)Fail(message+"\n"+stack);}
+        private void Fail(string message)
+        {if(finished)return;finished=true;File.WriteAllText(Path.Combine(directory,"result.txt"),"FAIL: "+message);Application.Quit(1);}
+        private void Update(){if(!finished&&Time.realtimeSinceStartup>deadline)Fail("Timed out; inspect Player log");}
+        private static void Check(bool value,string message){if(!value)throw new InvalidOperationException(message);}
+        private IEnumerator Hold(float seconds,params Key[] keys)
+        {
+            float until=Time.realtimeSinceStartup+seconds;
+            while(Time.realtimeSinceStartup<until)
+            {InputSystem.QueueStateEvent(keyboard,new KeyboardState(keys));yield return null;}
+        }
+        private IEnumerator MouseHold(float seconds,bool right,bool left=false)
+        {
+            float until=Time.realtimeSinceStartup+seconds;
+            while(Time.realtimeSinceStartup<until)
+            {
+                var state=new MouseState();state=state.WithButton(MouseButton.Right,right).WithButton(MouseButton.Left,left);
+                InputSystem.QueueStateEvent(mouse,state);yield return null;
+            }
+        }
+        private IEnumerator Capture(string name)
+        {
+            yield return new WaitForEndOfFrame();var image=ScreenCapture.CaptureScreenshotAsTexture();
+            File.WriteAllBytes(Path.Combine(directory,name+".png"),image.EncodeToPNG());Destroy(image);
+        }
+        private IEnumerator EnterBeach()
+        {
+            Check(new AdventureNavigation(new UnitySceneTransition()).Enter(),"Beach navigation failed");
+            yield return new WaitUntil(()=>SceneManager.GetActiveScene().name==AdventureNavigation.BeachScene);
+            yield return null;yield return Hold(1.45f,Key.Space);yield return Hold(.25f);
+            yield return new WaitUntil(()=>FindFirstObjectByType<AdventureCombatController>().Mode==AdventureMode.World);
+        }
+        private static void Place(WorldPrototypeController world,Vector3 position,float yaw)
+        {
+            var body=world.GetComponent<CharacterController>();body.enabled=false;
+            world.transform.SetPositionAndRotation(position,Quaternion.Euler(0,yaw,0));body.enabled=true;
+            world.RestoreView(new Vector2(yaw,10),3f,true);
+        }
+        private IEnumerator Run()
+        {
+            yield return new WaitForSecondsRealtime(.5f);
+            FindFirstObjectByType<BootstrapController>().EnterGame();
+            yield return new WaitUntil(()=>SceneManager.GetActiveScene().name=="MainRoom");yield return null;
+            AdventureSession.Restart();yield return EnterBeach();
+            var combat=FindFirstObjectByType<AdventureCombatController>();var resources=combat.ResourcesState;
+            Check(resources.Energy==5&&resources.Reserve==5&&resources.Bullets==6,"Initial resource contract");
+            yield return Capture("01-landing-resources");
+            Vector3 supply=Vector3.Lerp(combat.beach.landing,combat.boat.position,.4f);
+            if(Physics.Raycast(supply+Vector3.up*8,Vector3.down,out var supplyFloor,20,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))supply.y=supplyFloor.point.y+.05f;
+            Place(combat.world,supply,45);yield return Hold(.15f);
+            Check(combat.NearBoat,"Boat approach must be within supply range");
+            yield return Hold(.12f,Key.F);yield return Hold(.1f);
+            yield return MouseHold(.08f,false,true);yield return MouseHold(.08f,false);
+            Check(resources.Energy==0&&resources.BladeUses==0,"F + left-click slash did not consume world resources");
+            yield return Capture("02-world-blade");
+            yield return Hold(10.2f);Check(resources.Energy==1&&resources.Reserve==4,"World recovery did not transfer reserve after 10 game seconds");
+            yield return Hold(.12f,Key.R);yield return Hold(.1f);
+            yield return MouseHold(.2f,true);Check(Time.timeScale<.1f,$"Right mouse did not enter dead eye: focus={Application.isFocused}, cursor={Cursor.lockState}, mouseControl={combat.world.MouseControlActive}, mouse={Mouse.current?.deviceId}/{mouse.deviceId}, right={Mouse.current?.rightButton.isPressed}, mode={combat.Mode}");
+            yield return MouseHold(.07f,true,true);yield return MouseHold(.06f,true);
+            Check(resources.Energy==0&&resources.Bullets==6,"Energy firing used incorrect resource");
+            yield return Capture("03-dead-eye-energy-shot");
+            yield return MouseHold(.1f,false);Check(Mathf.Approximately(Time.timeScale,1),"Dead eye did not release");
+            yield return Hold(.12f,Key.E);yield return Hold(.15f);
+            Check(resources.Energy==5&&resources.Reserve==5&&resources.Bullets==6&&resources.BladeUses==1,"Boat refill failed");
+            yield return Capture("04-boat-refill");
+            var guard=combat.guards[0];
+            // Place on the same flat dock near the real patrol; do not teleport either actor upon entering battle.
+            Vector3 player=guard.transform.position-guard.transform.forward*8f;
+            if(Physics.Raycast(player+Vector3.up*8,Vector3.down,out var floor,20,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))player.y=floor.point.y+.05f;
+            float yaw=Quaternion.LookRotation(guard.transform.position-player).eulerAngles.y;
+            Place(combat.world,player,yaw);yield return Hold(.3f);
+            yield return Hold(.08f,Key.V);yield return Hold(.06f);
+            Check(combat.Mode==AdventureMode.Scanning,"V did not start scan");
+            Vector3 frozenPlayer=combat.world.transform.position,frozenGuard=guard.transform.position;
+            yield return Capture("05-scan");
+            yield return new WaitUntil(()=>combat.Mode==AdventureMode.Turn);yield return Hold(.3f);
+            Check(combat.Participants.Contains(guard),"Visible real patrol was not collected");
+            Check(Vector3.Distance(frozenPlayer,combat.world.transform.position)<.001f&&Vector3.Distance(frozenGuard,guard.transform.position)<.001f,"Battle repositioned actors");
+            Check(Time.timeScale==0,"World did not freeze");yield return Capture("06-in-place-round");
+            var round=combat.Round;round.Menu.OpenCollection(BattleCardCollection.Guns);yield return Hold(.1f);
+            Check(round.Menu.Cards.Any(c=>c.Key=="SixGun"),"Unlocked six-gun must remain visible at capacity five");
+            Check(!round.ConfirmAction("DoubleBlade",2),"Distant double blade should be rejected");
+            yield return Capture("07-guns-and-capacity");
+            round.Menu.OpenCategory(BattleCardCategory.Foundation);yield return Hold(.1f);
+            var energy=round.Menu.Cards.Single(c=>c.Key=="Energy");round.Menu.ChooseSlot(energy.Slot);
+            yield return MouseHold(.07f,true);yield return MouseHold(.07f,false);
+            Check(round.IsPresenting,"Right-click did not confirm energy action");
+            round.ReturnToWorld();Check(combat.Mode==AdventureMode.Turn,"Locked action allowed early exit");
+            yield return Capture("08-unscaled-charge");
+            yield return new WaitUntil(()=>round.CurrentBattle.Round>=2&&!round.IsPresenting);
+            Check(resources.Energy==5&&resources.Reserve==5&&resources.Bullets==6&&resources.BladeUses==1,"Round leaked into physical inventory or reserve");
+            int enemyEnergy=guard.Energy;
+            yield return Hold(.1f,Key.V);yield return Hold(.1f);
+            Check(combat.Mode==AdventureMode.World&&Time.timeScale==1,$"V did not restore exploration: mode={combat.Mode}, timeScale={Time.timeScale}");
+            yield return Capture("09-round-exit");
+            yield return Hold(.1f,Key.B);
+            yield return new WaitUntil(()=>SceneManager.GetActiveScene().name=="MainRoom");yield return null;
+            yield return EnterBeach();combat=FindFirstObjectByType<AdventureCombatController>();guard=combat.guards[0];
+            Check(combat.ResourcesState.Energy==5&&guard.Energy==enemyEnergy,"Room return discarded adventure state");
+            yield return Capture("10-return-state");
+            // Real guard perception/projectile damage should force death without defensive input.
+            Vector3 exposed=guard.transform.position+guard.transform.forward*7f;
+            if(Physics.Raycast(exposed+Vector3.up*8,Vector3.down,out floor,20,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))exposed.y=floor.point.y+.05f;
+            Place(combat.world,exposed,guard.transform.eulerAngles.y+180);
+            yield return Hold(.3f);yield return Capture("11-guard-pressure");
+            yield return new WaitUntil(()=>combat.Mode==AdventureMode.Respawning);
+            yield return Capture("12-defeat");
+            yield return new WaitUntil(()=>combat.Mode==AdventureMode.World);yield return Hold(.2f);
+            Check(combat.ResourcesState.Health==1&&combat.ResourcesState.Energy==5&&combat.ResourcesState.Reserve==5,"Death did not restore resources");
+            Check(Vector3.Distance(combat.world.transform.position,combat.beach.landing)<.3f&&guard.Health==1,"Death did not reset the beach");
+            Check(Vector3.Distance(Camera.main.transform.position,combat.world.transform.position)<6f,"Respawn camera did not follow teleport");
+            yield return Capture("13-respawn");
+            // The full-circle rule has no arbitrary distance cap: the real harbor guard may be visible from shore.
+            // Explicitly hide the actors for the no-visible-enemy fixture.
+            foreach(var enemy in combat.guards)enemy.gameObject.SetActive(false);
+            yield return Hold(.12f,Key.V);yield return Hold(2.3f);
+            Check(combat.Mode==AdventureMode.World&&Time.timeScale==1,"Empty scan did not restore exploration");
+            foreach(var enemy in combat.guards)enemy.gameObject.SetActive(true);
+            player=guard.transform.position-guard.transform.forward*8f;
+            if(Physics.Raycast(player+Vector3.up*8,Vector3.down,out floor,20,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))player.y=floor.point.y+.05f;
+            Place(combat.world,player,Quaternion.LookRotation(guard.transform.position-player).eulerAngles.y);
+            yield return Hold(.1f,Key.V);yield return Hold(.1f);
+            yield return new WaitUntil(()=>combat.Mode==AdventureMode.Turn);yield return null;
+            round=combat.Round;
+            Check(round.ConfirmAction("SingleGun",2),"Visible guard could not be targeted for round victory");
+            yield return new WaitUntil(()=>combat.Mode==AdventureMode.World);
+            Check(guard.Health==0&&combat.ResourcesState.Energy==4&&combat.ResourcesState.Reserve==5&&combat.ResourcesState.Bullets==6,"Round victory resource/health synchronization failed");
+            Check(Time.timeScale==1,"Round victory did not resume world clock");
+            yield return Capture("14-round-victory");
+            yield return Hold(.1f,Key.B);yield return new WaitUntil(()=>SceneManager.GetActiveScene().name=="MainRoom");yield return null;
+            yield return EnterBeach();combat=FindFirstObjectByType<AdventureCombatController>();
+            Check(combat.guards[0].Health==0&&combat.ResourcesState.Energy==4,"Defeated guard or spent Qi reset on reentry");
+            yield return Capture("15-persistent-victory");
+            File.WriteAllText(Path.Combine(directory,"result.txt"),"PASS: actual F/left/R/right/E/V/B input; finite world recovery, dead eye, boat refill, scan at real harbor patrol, unchanged positions, frozen world with unscaled round presentation, capacity/near-range rejection, locked exit prevention, physical inventory isolation, room persistence, guard projectile death, beach reset and camera snap, empty scan, round victory automatic exit, defeated guard persistence. Fixture placement is explicit; screenshots require visual review.");
+            Debug.Log("ADVENTURE_COMBAT_PLAYER_PASS");finished=true;Application.logMessageReceived-=Log;Application.Quit(0);
+        }
+        private void OnDestroy(){Application.logMessageReceived-=Log;}
+    }
+}

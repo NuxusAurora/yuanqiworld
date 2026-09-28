@@ -11,7 +11,8 @@
     "YuanQi3D.Audio",
     "YuanQi3D.Battle",
     "YuanQi3D.UI",
-    "YuanQi3D.World"
+    "YuanQi3D.World",
+    "YuanQi3D.Adventure"
   ],
   "includePlatforms": [
     "Editor"

@@ -10,14 +10,14 @@ namespace YuanQi.Battle.Core
         public const int MinimumTeams = 2;
         public const int MaximumTeams = 6;
 
-        public TeamAssignment(IReadOnlyList<int> teamIds)
+        public TeamAssignment(IReadOnlyList<int> teamIds, bool allowLargeRoster = false)
         {
             if (teamIds == null)
             {
                 throw new ArgumentNullException(nameof(teamIds));
             }
 
-            if (teamIds.Count < 2 || teamIds.Count > 6)
+            if (teamIds.Count < 2 || (!allowLargeRoster && teamIds.Count > 6))
             {
                 throw new ArgumentOutOfRangeException(
                     nameof(teamIds),

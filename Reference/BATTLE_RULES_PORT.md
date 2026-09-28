@@ -19,10 +19,16 @@
 
 ## 验证范围
 
+### 冒险原地回合的可选约束（2026-09-28）
+
+用户确认冒险模式使用现有人机结算、共享当前元气/生命，但上限 5；回合元气招式免费蓄气且不扣大世界恢复储备。`BattleParticipantSetup` 新增可选 `energyCapacity`（默认 `int.MaxValue`），`BattlePlayer` 在统一资源结算处限制容量，并在试算克隆保留该值。默认人机起始值、招式数据与伤害/防御规则不变。
+
+`BattleController.BeginBattle(setups)`、`BattleState.CreateBattle` 与 `TeamAssignment` 增加可选 `allowLargeRoster`，仅冒险配置启用以容纳环视中所有可见敌人；普通对战的 2–6 人限制保留。名单与物理遮挡由 3D 层提供，经典规则不依赖 Unity 摄像机或碰撞。快照校验额外登记 `BattleParticipantSetup.cs` 与 `TeamAssignment.cs`，共七个明确受控差异；45 个数据资产仍保持旧版快照。
+
 ### 人机试算所需的受控差异（2026-09-22）
 
 正式人机模式增加了 `BattleController`、`BattleState`、`BattlePlayer`、`SkillRuntimeState` 的显式试算克隆方法。克隆仅允许在本局无人锁定行动的 `PlayerInput` 阶段创建，复制回合、血量、元气、招式库存与刷新标记、状态和新月槽；规则、资源与结算器仍沿用移植版本。新 `DuelAiPolicy` 文件是独立策略层，不覆盖旧 AI。快照检查现把上述四个文件及原有 `AiDecisionEngine` 修正列为五处预期差异，数据资产仍逐一对照旧项目。
 
 - 从旧项目复制并改写资产路径的六份规则测试位于 `Unity/Assets/Tests/EditMode/LegacyRules/`，覆盖经典结算、完整招式目录、性质克制、周期库存、团队保护及多人规则。
 - 新项目测试覆盖全息卡选择、Duang 实结算、3 人电脑行动、多枪分配、神秘二次选择、新月槽，以及适配层的光明/黑暗、枪械分配与神秘目标边界。
-- `check_legacy_battle_snapshot.py` 对比 52 个运行时文件和 45 个数据资产，并检查新工程 `.meta` GUID 唯一性；允许的运行时差异是 AI 候选修复及上述四个受控试算克隆入口。
+- `check_legacy_battle_snapshot.py` 对比 52 个运行时文件和 45 个数据资产，并检查新工程 `.meta` GUID 唯一性；允许的运行时差异是 AI 候选修复、四个受控试算克隆文件及上述冒险容量/名单扩展，共七个文件。

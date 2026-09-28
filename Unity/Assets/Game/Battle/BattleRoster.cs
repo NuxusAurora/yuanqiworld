@@ -11,7 +11,17 @@ namespace YuanQi3D.Battle
         private Material lineMaterial;
         private MaterialPropertyBlock ringColors;
         private float arenaYaw;
+        private bool fixedRoster;
         public IReadOnlyList<Transform> Actors => actors;
+        public bool IsFixed => fixedRoster;
+        public void InitializeFixed(IReadOnlyList<Transform> participants)
+        {
+            if (actors.Count != 0 || participants == null || participants.Count < 2)
+                throw new InvalidOperationException("Invalid fixed battle roster.");
+            fixedRoster = true;
+            actors.AddRange(participants);
+            ringColors = new MaterialPropertyBlock();
+        }
         public void Initialize(Transform player, Transform enemy, float yaw)
         {
             if (actors.Count != 0) throw new InvalidOperationException("Roster already initialized.");
@@ -29,6 +39,7 @@ namespace YuanQi3D.Battle
         }
         public void SetParticipantCount(int count)
         {
+            if (fixedRoster) throw new InvalidOperationException("A fixed roster cannot be rearranged.");
             if (count < 2 || count > 6) throw new ArgumentOutOfRangeException(nameof(count));
             while (actors.Count > count)
             {
@@ -79,7 +90,8 @@ namespace YuanQi3D.Battle
         {
             foreach (var marker in markers) if (marker != null) Destroy(marker);
             // Only the additional actors are owned by this roster; initial actors belong to the scene.
-            for (int i = 2; i < actors.Count; i++) if (actors[i] != null) Destroy(actors[i].gameObject);
+            if (!fixedRoster)
+                for (int i = 2; i < actors.Count; i++) if (actors[i] != null) Destroy(actors[i].gameObject);
             if (lineMaterial != null) Destroy(lineMaterial);
         }
     }

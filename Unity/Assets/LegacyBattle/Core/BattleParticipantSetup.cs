@@ -17,7 +17,8 @@ namespace YuanQi.Battle.Core
             int startingEnergy,
             int baseDefense = 0,
             IEnumerable<SkillId> allowedSkills = null,
-            int energySkillGainMultiplier = 1)
+            int energySkillGainMultiplier = 1,
+            int energyCapacity = int.MaxValue)
         {
             if (string.IsNullOrWhiteSpace(displayName))
             {
@@ -39,6 +40,9 @@ namespace YuanQi.Battle.Core
                 throw new ArgumentOutOfRangeException(nameof(startingEnergy));
             }
 
+            if (energyCapacity < 1 || startingEnergy > energyCapacity)
+                throw new ArgumentOutOfRangeException(nameof(energyCapacity));
+
             if (baseDefense < 0)
             {
                 throw new ArgumentOutOfRangeException(nameof(baseDefense));
@@ -53,6 +57,7 @@ namespace YuanQi.Battle.Core
             TeamId = teamId;
             StartingHealth = startingHealth;
             StartingEnergy = startingEnergy;
+            EnergyCapacity = energyCapacity;
             BaseDefense = baseDefense;
             EnergySkillGainMultiplier = energySkillGainMultiplier;
             if (allowedSkills == null)
@@ -75,6 +80,7 @@ namespace YuanQi.Battle.Core
         public int TeamId { get; }
         public float StartingHealth { get; }
         public int StartingEnergy { get; }
+        public int EnergyCapacity { get; }
         public int BaseDefense { get; }
         public int EnergySkillGainMultiplier { get; }
         public bool AllowsAllSkills => allowedSkillSet == null;

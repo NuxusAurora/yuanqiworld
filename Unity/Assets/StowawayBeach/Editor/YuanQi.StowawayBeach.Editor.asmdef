@@ -4,7 +4,10 @@
     "YuanQi.StowawayBeach",
     "YuanQi3D.World",
     "Unity.RenderPipelines.Core.Runtime",
-    "Unity.RenderPipelines.Universal.Runtime"
+    "Unity.RenderPipelines.Universal.Runtime",
+    "YuanQi3D.Slice",
+    "YuanQi3D.Adventure",
+    "YuanQi3D.Battle"
   ],
   "includePlatforms": [
     "Editor"

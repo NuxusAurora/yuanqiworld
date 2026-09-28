@@ -14,8 +14,9 @@ namespace YuanQi3D.Battle
         private Material lineMaterial;
         private Light glow;
         private float elapsed;
+        private bool unscaled;
 
-        public static EnergyChargeVfx Spawn(Transform actor, Material particleMaterial)
+        public static EnergyChargeVfx Spawn(Transform actor, Material particleMaterial, bool unscaled = false)
         {
             if (actor == null || particleMaterial == null)
                 throw new System.ArgumentNullException(actor == null ? nameof(actor) : nameof(particleMaterial));
@@ -23,6 +24,7 @@ namespace YuanQi3D.Battle
             var root = new GameObject("Energy charge VFX");
             root.transform.SetParent(actor, false);
             var effect = root.AddComponent<EnergyChargeVfx>();
+            effect.unscaled = unscaled;
             effect.Build(particleMaterial);
             return effect;
         }
@@ -104,7 +106,7 @@ namespace YuanQi3D.Battle
             return light;
         }
 
-        private static ParticleSystem CreateParticles(Transform parent, string name, Material material, Vector3 position)
+        private ParticleSystem CreateParticles(Transform parent, string name, Material material, Vector3 position)
         {
             var child = new GameObject(name);
             child.transform.SetParent(parent, false);
@@ -113,6 +115,7 @@ namespace YuanQi3D.Battle
             particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = particles.main;
             main.loop = false;
+            main.useUnscaledTime = unscaled;
             main.playOnAwake = false;
             main.simulationSpace = ParticleSystemSimulationSpace.World;
             main.gravityModifier = 0f;
@@ -138,7 +141,7 @@ namespace YuanQi3D.Battle
 
         private void Update()
         {
-            elapsed += Time.deltaTime;
+            elapsed += unscaled ? Time.unscaledDeltaTime : Time.deltaTime;
             float phase = Mathf.Clamp01(elapsed / Duration);
             UpdateSpiral(phase);
             if (glow != null)

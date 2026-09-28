@@ -22,6 +22,23 @@ namespace YuanQi.StowawayBeach
         public int WaypointCount => waypoints?.Length ?? 0;
         public int CompletedLoops { get; private set; }
         public float DistanceTravelled { get; private set; }
+        public readonly struct Progress
+        {
+            public Progress(int next, float pause, int loops, float distance)
+            { Next = next; Pause = pause; Loops = loops; Distance = distance; }
+            public int Next { get; }
+            public float Pause { get; }
+            public int Loops { get; }
+            public float Distance { get; }
+        }
+        public Progress CaptureProgress() => new Progress(nextWaypoint, pauseRemaining, CompletedLoops, DistanceTravelled);
+        public void RestoreProgress(Progress progress)
+        {
+            if (waypoints == null || progress.Next < 0 || progress.Next >= waypoints.Length)
+                throw new ArgumentOutOfRangeException(nameof(progress));
+            nextWaypoint = progress.Next; pauseRemaining = Mathf.Max(0, progress.Pause);
+            CompletedLoops = Mathf.Max(0, progress.Loops); DistanceTravelled = Mathf.Max(0, progress.Distance);
+        }
 
         public void Configure(Vector3[] route, float metresPerSecond = .8f, float pause = .45f)
         {

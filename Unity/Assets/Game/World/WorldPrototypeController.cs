@@ -49,12 +49,20 @@ namespace YuanQi3D.World
         [SerializeField] private bool avoidCameraObstacles;
         private GameObject worldUi;
         public bool ControlSuspended { get; private set; }
+        public Vector2 ViewAngles => orbitAngles;
+        public float ViewDistance => cameraDistance;
+        public bool ResponsiveCamera { get; set; }
+        public void RestoreView(Vector2 angles, float distance, bool snap = false)
+        {
+            orbitAngles = angles; cameraDistance = distance;
+            if (snap) UpdateCamera(true);
+        }
         public void ConfigureArea(string title, bool obstacleCamera = false, float initialYaw = 0)
         { areaTitle = title; avoidCameraObstacles = obstacleCamera; cameraSettings.initialAngles.x = initialYaw; }
-        public void SuspendControl(bool suspended)
+        public void SuspendControl(bool suspended, bool preserveMotion = false)
         {
             ControlSuspended = suspended;
-            verticalVelocity = 0;
+            if (!preserveMotion) verticalVelocity = 0;
             jumpHeld = true; // A held cinematic skip must be released before it can become a jump.
             if (worldUi != null) worldUi.SetActive(!suspended);
             SetCursorLocked(!suspended && MouseControlActive && Application.isFocused);
@@ -236,6 +244,11 @@ namespace YuanQi3D.World
         {
             if (ControlSuspended) return;
             headLook?.Apply(orbitAngles, Time.deltaTime);
+            UpdateCamera(false);
+        }
+
+        private void UpdateCamera(bool snap)
+        {
             if (worldCamera == null)
                 return;
             Vector3 target = cameraSettings.Target(transform.position, orbitAngles);
@@ -248,7 +261,8 @@ namespace YuanQi3D.World
                     if (!hit.transform.IsChildOf(transform) && hit.distance < Vector3.Distance(target, desired))
                         desired = target + delta.normalized * Mathf.Max(.25f, hit.distance - .1f);
             }
-            worldCamera.transform.position = Vector3.Lerp(worldCamera.transform.position, desired, 1f - Mathf.Exp(-5f * Time.deltaTime));
+            float cameraDelta = ResponsiveCamera ? Time.unscaledDeltaTime : Time.deltaTime;
+            worldCamera.transform.position = snap ? desired : Vector3.Lerp(worldCamera.transform.position, desired, 1f - Mathf.Exp(-5f * cameraDelta));
             worldCamera.transform.LookAt(target);
         }
 

@@ -90,14 +90,14 @@ namespace YuanQi.Battle.Core
             return CreateBattle(setups);
         }
 
-        public static BattleState CreateBattle(IReadOnlyList<BattleParticipantSetup> setups)
+        public static BattleState CreateBattle(IReadOnlyList<BattleParticipantSetup> setups, bool allowLargeRoster = false)
         {
             if (setups == null)
             {
                 throw new ArgumentNullException(nameof(setups));
             }
 
-            _ = new TeamAssignment(setups.Select(setup => setup.TeamId).ToArray());
+            _ = new TeamAssignment(setups.Select(setup => setup.TeamId).ToArray(), allowLargeRoster);
             var players = new List<BattlePlayer>(setups.Count);
             for (int index = 0; index < setups.Count; index++)
             {

@@ -7,6 +7,11 @@ namespace YuanQi3D.Battle
 {
     public sealed class CombatantPresentation : MonoBehaviour
     {
+        public bool UseUnscaledTime { get; set; }
+        private float FrameDelta => UseUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
+        private float PlaybackTime => UseUnscaledTime ? Time.unscaledTime : Time.time;
+        private object Wait(float seconds) => UseUnscaledTime
+            ? (object)new WaitForSecondsRealtime(seconds) : new WaitForSeconds(seconds);
         [SerializeField] private Material muzzleMaterial;
         [SerializeField] private GameObject weaponPrefab;
         private Animator animator;
@@ -281,7 +286,7 @@ namespace YuanQi3D.Battle
                 return;
             PlayTemporaryState("Charge", EnergyChargeVfx.Duration);
             effects.RemoveAll(item => item == null);
-            effects.Add(EnergyChargeVfx.Spawn(transform, muzzleMaterial).gameObject);
+            effects.Add(EnergyChargeVfx.Spawn(transform, muzzleMaterial, UseUnscaledTime).gameObject);
         }
 
         public void SetFrozenFrost(bool frozen)
@@ -348,7 +353,7 @@ namespace YuanQi3D.Battle
         private IEnumerator CockGun(System.Action onCock, int token)
         {
             bool sounded = false;
-            for (cockTime=0; cockTime<GunCockDuration; cockTime+=Time.deltaTime)
+            for (cockTime=0; cockTime<GunCockDuration; cockTime+=FrameDelta)
             {
                 if (token != animationToken) yield break;
                 if (!sounded && cockTime >= GunCockSoundTime) { sounded = true; onCock?.Invoke(); }
@@ -366,7 +371,7 @@ namespace YuanQi3D.Battle
             {
                 var state = animator.GetCurrentAnimatorStateInfo(0);
                 bool holding = !state.IsName("GunDraw") && !state.IsName("Hit") && !state.IsName("Defeat");
-                supportWeight = Mathf.MoveTowards(supportWeight, holding ? 1f : 0f, Time.deltaTime * 6f);
+                supportWeight = Mathf.MoveTowards(supportWeight, holding ? 1f : 0f, FrameDelta * 6f);
                 if (holding) twoHandPose?.Apply(supportWeight, gunAimPoint);
             }
             else supportWeight = 0f;
@@ -406,7 +411,7 @@ namespace YuanQi3D.Battle
         {
             const float duration = .72f;
             bool stowed = false;
-            for (float t=0; t<duration; t+=Time.deltaTime)
+            for (float t=0; t<duration; t+=FrameDelta)
             {
                 float phase = 1-t/duration;
                 PlayState("GunDraw", phase); animator.Update(0);
@@ -428,7 +433,7 @@ namespace YuanQi3D.Battle
 
         private IEnumerator TransferDrawnGun(int token)
         {
-            yield return new WaitForSeconds(8f / 24f);
+            yield return Wait(8f / 24f);
             if (token != animationToken || defeated || mountedWeapon == null) yield break;
             // Contact is baked at frame 9. Preserve the sleeve orientation at
             // handoff, then ease the grip into the established firing orientation.
@@ -437,7 +442,7 @@ namespace YuanQi3D.Battle
             Quaternion end = drawnGripRotation;
             mountedWeapon.rotation = orientation;
             Quaternion start = mountedWeapon.localRotation;
-            for (float t = 0; t < .34f; t += Time.deltaTime)
+            for (float t = 0; t < .34f; t += FrameDelta)
             {
                 if (token != animationToken || defeated) yield break;
                 mountedWeapon.localRotation = Quaternion.Slerp(start, end, Mathf.SmoothStep(0, 1, t / .34f));
@@ -490,7 +495,7 @@ namespace YuanQi3D.Battle
 
         private IEnumerator ReturnToIdle(float seconds, int token)
         {
-            yield return new WaitForSeconds(seconds);
+            yield return Wait(seconds);
             if (!defeated && token == animationToken)
             {
                 PlayState("Idle", 0f);
@@ -501,7 +506,7 @@ namespace YuanQi3D.Battle
         private IEnumerator FlashAndRecover(bool isDefeated, int token)
         {
             SetAllColors(Color.white);
-            yield return new WaitForSeconds(0.12f);
+            yield return Wait(0.12f);
             RestoreBaseColors();
             if (isDefeated)
                 PlayDefeat();
@@ -517,7 +522,7 @@ namespace YuanQi3D.Battle
             Quaternion upright = transform.localRotation;
             Quaternion fallen = upright * Quaternion.Euler(0f, 0f, 70f);
             const float duration = 0.34f;
-            for (float time = 0f; time < duration; time += Time.deltaTime)
+            for (float time = 0f; time < duration; time += FrameDelta)
             {
                 float progress = Mathf.Clamp01(time / duration);
                 transform.localRotation = Quaternion.Slerp(upright, fallen, progress);
@@ -542,6 +547,7 @@ namespace YuanQi3D.Battle
             var particles = effect.AddComponent<ParticleSystem>();
             particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             ParticleSystem.MainModule main = particles.main;
+            main.useUnscaledTime = UseUnscaledTime;
             main.duration = 0.18f;
             main.loop = false;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.045f, 0.095f);
@@ -590,7 +596,7 @@ namespace YuanQi3D.Battle
 
         private IEnumerator FadeFlashLight(Light light)
         {
-            for (float t = 0; t < .07f && light != null; t += Time.deltaTime)
+            for (float t = 0; t < .07f && light != null; t += FrameDelta)
             {
                 light.intensity = .8f * (1 - t / .07f);
                 yield return null;
@@ -609,7 +615,8 @@ namespace YuanQi3D.Battle
             var particles = effect.AddComponent<ParticleSystem>();
             particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = particles.main;
-            main.loop = false; main.duration = .1f; main.maxParticles = 8;
+            main.loop = false; main.useUnscaledTime = UseUnscaledTime;
+            main.duration = .1f; main.maxParticles = 8;
             main.startLifetime = new ParticleSystem.MinMaxCurve(.25f, .45f);
             main.startSpeed = .08f;
             main.startSize = new ParticleSystem.MinMaxCurve(.09f, .18f);
@@ -640,7 +647,8 @@ namespace YuanQi3D.Battle
             var particles = effect.AddComponent<ParticleSystem>();
             particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
             var main = particles.main;
-            main.loop = false; main.duration = .1f; main.maxParticles = 16;
+            main.loop = false; main.useUnscaledTime = UseUnscaledTime;
+            main.duration = .1f; main.maxParticles = 16;
             main.startLifetime = new ParticleSystem.MinMaxCurve(.10f, .22f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(.7f, 2f);
             main.startSize = new ParticleSystem.MinMaxCurve(.025f, .055f);
@@ -687,6 +695,13 @@ namespace YuanQi3D.Battle
                 for (int materialIndex = 0; materialIndex < materials.Length; materialIndex++)
                     materials[materialIndex].color = Color.Lerp(baseColors[rendererIndex][materialIndex], target, progress);
             }
+        }
+
+        public void ResetForWorld()
+        {
+            defeated = false;
+            CancelEffects();
+            if (animator != null) { animator.Rebind(); animator.Update(0f); }
         }
 
         public void CancelEffects()

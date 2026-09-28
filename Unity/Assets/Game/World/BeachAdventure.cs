@@ -16,6 +16,9 @@ namespace YuanQi3D.World
         private GameObject ui;
         private int page;
         private bool leaving;
+        public bool ActivityLocked { get; set; }
+        public bool NearbyInteraction { get; set; }
+        public event System.Action Returning;
         private static readonly string[] Lines = {
             "海雾贴着漆黑的礁石缓慢移动，潮水一次次淹没小艇留下的痕迹。",
             "远处本该沉睡的岛屿却灯火通明，巨大的吊机与输送管在夜色中持续运转，低沉的机械声甚至压过了潮声。",
@@ -28,10 +31,10 @@ namespace YuanQi3D.World
         }
         private void Update()
         {
-            bool active = arrival == null || arrival.Completed;
+            bool active = (arrival == null || arrival.Completed) && !ActivityLocked;
             if (ui != null) ui.SetActive(active && !leaving);
             if (!active || leaving || Keyboard.current == null) return;
-            if (Keyboard.current.eKey.wasPressedThisFrame)
+            if (!NearbyInteraction && Keyboard.current.eKey.wasPressedThisFrame)
             { page = (page + 1) % Lines.Length; story.text = Lines[page] + (page < 2 ? "\nE 继续 · B 返回主房间" : ""); }
             if (Keyboard.current.bKey.wasPressedThisFrame) ReturnToRoom();
             Vector3 p = player.transform.position;
@@ -43,7 +46,8 @@ namespace YuanQi3D.World
         }
         public bool ReturnToRoom()
         {
-            if (leaving || (arrival != null && !arrival.Completed)) return false;
+            if (leaving || ActivityLocked || (arrival != null && !arrival.Completed)) return false;
+            Returning?.Invoke();
             var navigation = new AdventureNavigation(new UnitySceneTransition());
             if (!navigation.ReturnToRoom()) { if (story != null) story.text = navigation.Error; return false; }
             leaving = true; player.SuspendControl(true); return true;

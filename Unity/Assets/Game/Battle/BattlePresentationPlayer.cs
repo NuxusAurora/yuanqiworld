@@ -10,6 +10,11 @@ namespace YuanQi3D.Battle
 {
     public sealed class BattlePresentationPlayer : MonoBehaviour
     {
+        public bool UseUnscaledTime { get; set; }
+        private float FrameDelta => UseUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
+        private float PlaybackTime => UseUnscaledTime ? Time.unscaledTime : Time.time;
+        private object Wait(float seconds) => UseUnscaledTime
+            ? (object)new WaitForSecondsRealtime(seconds) : new WaitForSeconds(seconds);
         private CombatantPresentation player;
         private CombatantPresentation enemy;
         private BattleAudioLibrary clips;
@@ -63,7 +68,7 @@ namespace YuanQi3D.Battle
         private IEnumerator PrepareSelectedGun()
         {
             player.PlayGunDraw(true);
-            yield return new WaitForSeconds(CombatantPresentation.GunDrawDuration);
+            yield return Wait(CombatantPresentation.GunDrawDuration);
             player.PlayGunCock(() =>
             {
                 selectionAudio.Play();
@@ -149,7 +154,7 @@ namespace YuanQi3D.Battle
             yield return new WaitUntil(() => remaining == 0);
             actionCoroutines.Clear();
             ApplyFrozenSnapshot();
-            while (Time.time < resolutionAudioEndsAt)
+            while (PlaybackTime < resolutionAudioEndsAt)
                 yield return null;
             IsPlaying = false;
             resolution = null;
@@ -190,10 +195,10 @@ namespace YuanQi3D.Battle
             // Reuse the established Hit -> Defeat animation for those actors too.
             for (int id = 1; id < defeatedActors.Length; id++)
                 if (defeatedActors[id]) Actor(id)?.PlayHit(true);
-            yield return new WaitForSeconds(.75f);
+            yield return Wait(.75f);
             // In batch mode AudioSource.isPlaying can remain true after the clip's expected end.
             // The one-shot audio continues on its own; it need not hold the result screen open.
-            while (Time.time < resolutionAudioEndsAt)
+            while (PlaybackTime < resolutionAudioEndsAt)
                 yield return null;
             IsPlaying = false;
             IsGunReady = false;
@@ -240,7 +245,7 @@ namespace YuanQi3D.Battle
             {
                 PlayOptionalSkillAudio(result.SkillId, "release", "battle.blade");
                 Actor(result.CasterId).PlayDoubleBlade();
-                yield return new WaitForSeconds(.55f);
+                yield return Wait(.55f);
                 if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
                 {
                     PlayOptionalSkillAudio(result.SkillId, "impact", "battle.impact");
@@ -262,7 +267,7 @@ namespace YuanQi3D.Battle
                 if (!origin.IsGunDrawn)
                 {
                     origin.PlayGunDraw(true);
-                    yield return new WaitForSeconds(CombatantPresentation.GunDrawDuration);
+                    yield return Wait(CombatantPresentation.GunDrawDuration);
                 }
                 for (int shot = 0; shot < result.ShotCount; shot++)
                 {
@@ -289,7 +294,7 @@ namespace YuanQi3D.Battle
                     trail.minVertexDistance = .025f;
                     trail.startColor = new Color(.6f, 1f, .95f, .85f);
                     trail.endColor = new Color(.1f, .65f, .7f, 0f);
-                    for (float t = 0; t < .24f; t += Time.deltaTime)
+                    for (float t = 0; t < .24f; t += FrameDelta)
                     {
                         projectile.transform.position = Vector3.Lerp(from, to, t / .24f);
                         yield return null;
@@ -315,7 +320,7 @@ namespace YuanQi3D.Battle
                         returnTrail.endWidth = 0f;
                         returnTrail.startColor = new Color(.42f, .24f, .69f, .95f);
                         returnTrail.endColor = new Color(.07f, .025f, .15f, 0f);
-                        for (float t = 0; t < .3f; t += Time.deltaTime)
+                        for (float t = 0; t < .3f; t += FrameDelta)
                         {
                             reflected.transform.position = Vector3.Lerp(to, returnTarget, t / .3f);
                             yield return null;
@@ -375,7 +380,7 @@ namespace YuanQi3D.Battle
 
         private void PlayResolutionAudio(AudioClip clip, string eventName)
         {
-            resolutionAudioEndsAt = Mathf.Max(resolutionAudioEndsAt, Time.time + clip.length);
+            resolutionAudioEndsAt = Mathf.Max(resolutionAudioEndsAt, PlaybackTime + clip.length);
             audioSource.PlayOneShot(clip);
             AudioPlayed?.Invoke(eventName, clip);
         }

@@ -25,6 +25,7 @@ namespace YuanQi.Battle.Core
             DisplayName = setup.DisplayName;
             Health = setup.StartingHealth;
             Energy = setup.StartingEnergy;
+            EnergyCapacity = setup.EnergyCapacity;
             TeamId = setup.TeamId;
             BaseDefense = setup.BaseDefense;
             EnergySkillGainMultiplier = setup.EnergySkillGainMultiplier;
@@ -41,6 +42,7 @@ namespace YuanQi.Battle.Core
         public int EnergySkillGainMultiplier { get; }
         public float Health { get; private set; }
         public int Energy { get; private set; }
+        public int EnergyCapacity { get; }
         public int PersonalRound { get; private set; }
         public int NewMoonSlots { get; private set; }
         internal int PendingNewMoonSlots => pendingNewMoonSlots;
@@ -75,7 +77,7 @@ namespace YuanQi.Battle.Core
                 throw new InvalidOperationException("Energy cannot become negative.");
             }
 
-            Energy = next;
+            Energy = Math.Min(EnergyCapacity, next);
         }
 
         internal void AdvancePersonalRound() => PersonalRound++;
@@ -143,7 +145,7 @@ namespace YuanQi.Battle.Core
         internal BattlePlayer CloneForSimulation()
         {
             var setup = new BattleParticipantSetup(DisplayName, TeamId, 1f, 0,
-                BaseDefense, AllowsAllSkills ? null : AllowedSkills, EnergySkillGainMultiplier);
+                BaseDefense, AllowsAllSkills ? null : AllowedSkills, EnergySkillGainMultiplier, EnergyCapacity);
             var copy = new BattlePlayer(PlayerId, setup)
             {
                 Health = Health,

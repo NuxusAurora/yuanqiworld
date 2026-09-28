@@ -12,6 +12,7 @@ namespace YuanQi3D.UI
         private Action<BattleSkillCard> selected;
         private Action confirm;
         private Func<BattleSkillCard, bool> canUseSkill;
+        private Func<BattleSkillCard, string> unavailableReason;
         private HolographicCard hover;
         private AudioSource selectionAudio;
         private AudioClip woodenSelection;
@@ -32,11 +33,12 @@ namespace YuanQi3D.UI
         public IReadOnlyList<HolographicCard> Cards => cards;
         public bool InputEnabled { get; set; } = true;
         public void Initialize(Transform player, Action<BattleSkillCard> onSelect, Action onConfirm,
-            Func<BattleSkillCard, bool> canUse)
+            Func<BattleSkillCard, bool> canUse, Func<BattleSkillCard, string> unavailable = null)
         {
             selected = onSelect;
             confirm = onConfirm;
             canUseSkill = canUse ?? throw new ArgumentNullException(nameof(canUse));
+            unavailableReason = unavailable;
             selectionAudio = gameObject.AddComponent<AudioSource>();
             selectionAudio.playOnAwake = false;
             selectionAudio.spatialBlend = 0f;
@@ -130,8 +132,9 @@ namespace YuanQi3D.UI
         }
         private void AddSkill(BattleSkillCard skill, int slot, int index, int count)
         {
+            bool dim = !string.IsNullOrEmpty(unavailableReason?.Invoke(skill));
             Add(skill.id, slot, index, count, (BattleCardCategory)skill.category, skill.title,
-                "", "", "", "", () => SelectCard(skill), true, skill.cost, skill.gain);
+                "", "", "", "", () => SelectCard(skill), true, skill.cost, skill.gain, dim);
         }
         private void SelectCard(BattleSkillCard card)
         {
@@ -148,7 +151,7 @@ namespace YuanQi3D.UI
             if (card == null) { ShowCategories(); return; }
             Clear(); Level = BattleMenuLevel.Selected;
             Add(card.id, 0, 0, 1, (BattleCardCategory)card.category, card.title,
-                "准备行动", "",
+                unavailableReason?.Invoke(card) ?? "准备行动", "",
                 $"攻 {card.attack} / 防 {card.defense}   目标 {card.TargetLabel}\n\n{card.description}" +
                 (string.IsNullOrWhiteSpace(card.notes) ? "" : "\n待确认：" + card.notes),
                 "锁定后对准人物右键确认 · 无目标直接右键", confirm, false, card.cost, card.gain);
@@ -161,7 +164,7 @@ namespace YuanQi3D.UI
         }
         private void Add(string key, int slot, int index, int count, BattleCardCategory category,
             string title, string subtitle, string symbol, string body, string footer, Action action,
-            bool compact = false, int energyCost = 0, int energyGain = 0)
+            bool compact = false, int energyCost = 0, int energyGain = 0, bool dim = false)
         {
             var card = new GameObject("Hologram Card " + key).AddComponent<HolographicCard>();
             bool detail = Level == BattleMenuLevel.Selected;
@@ -175,7 +178,7 @@ namespace YuanQi3D.UI
             Vector3 position = Quaternion.Euler(0, yaw, 0) * Vector3.forward * radius + Vector3.up * height;
             float size = detail ? .007f : count <= 4 ? .0048f : .0035f;
             card.Initialize(transform, key, slot, position, Quaternion.Euler(15f, yaw, 0), size,
-                BattleSkillCatalog.Tint(category), title, subtitle, symbol, body, footer, action,
+                dim ? new Color(.38f, .42f, .44f) : BattleSkillCatalog.Tint(category), title, subtitle, symbol, body, footer, action,
                 compact, Level == BattleMenuLevel.Selected || compact, energyCost, energyGain);
             cards.Add(card);
         }
