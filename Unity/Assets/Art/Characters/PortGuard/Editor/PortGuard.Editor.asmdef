@@ -1,0 +1,6 @@
+{
+  "name": "YuanQi.PortGuard.Editor",
+  "includePlatforms": ["Editor"],
+  "references": [],
+  "autoReferenced": false
+}

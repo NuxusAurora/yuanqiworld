@@ -1,5 +1,13 @@
 # 新 Agent 运行指南
 
+## 第一关港口守卫模型（2026-09-27）
+
+- 模型与四视图：`Blender/Characters/PortGuard/`，包含可编辑 `PortGuard.blend`、便携 `PortGuard.glb`、原始混元 GLB、提示词和参数。完整命令与限制见该目录 `README.md`。
+- Unity：`Unity/Assets/Art/Characters/PortGuard/PortGuard.prefab`；在 Unity 打开同目录 `PortGuardPreview.unity` 预览。静态资产未接正式战斗、骨骼或动作。
+- Blender 重建：`rtk proxy 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --python-exit-code 1 --python Tools/BlenderAutomation/build_port_guard.py`。覆盖派生模型前先保留手工改动版本。
+- Unity 检查：从仓库根按下文队列规则，将 Unity 命令设置为 `Unity.exe -batchmode -quit -projectPath Unity -executeMethod YuanQi.PortGuard.Editor.PortGuardAssetBuilder.Build -logFile <绝对日志路径>`。只重建本资产的材质/Prefab/预览场景，并输出四面 URP 图片；不会修改正式入口或 Build Settings。
+- 检查结果：`Generated/Validation/port-guard/report.json`、`unity/result.txt`、`unity/*.png`；最终导入日志 `unity-final.log`。14,998 面、约 1.8 米、单 BaseColor；交付前仍需分别检查实际画面与静态网格数据。
+
 ## 偷渡海滩冒险与划船开场（2026-09-27）
 
 - 正式入口：`Builds/SingleGunSlice.exe` → 进入游戏 → 主房间右侧冒险门，靠近按 E 后走入。海滩复用原世界走/跑/跳与自由视角；E 阅读，B 返回主房间。

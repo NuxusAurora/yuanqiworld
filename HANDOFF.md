@@ -1,5 +1,13 @@
 # 当前交接（2026-09-27）
 
+## 最新：第一关港口守卫静态模型
+
+已根据旧项目当前 `AdventureEncounter.cs` 和角色绘图提示词表制作首战单名港口守卫：防雨军帽、深蓝灰制服、旧皮护具、右手短枪、左臂 Duang 臂具。内置 imagegen 四视图 → 本机 Hunyuan MV Turbo 带纹理生成 → Blender 整理 → Unity URP 资产。源图/提示词/生成参数/原始 GLB/可编辑 Blend/便携 GLB 位于 `Blender/Characters/PortGuard/`；FBX、纹理、材质、Prefab 和独立 `PortGuardPreview.unity` 位于 `Unity/Assets/Art/Characters/PortGuard/`。
+
+最终 14,998 三角面，约 1.8 米，开放边 0；FBX 往返尺寸/UV/面数通过。首次 Unity 四面渲染发现 UV 接缝分离后减面导致面朝向不一致，已改为先焊接再减面和统一法线；最终队列 #136 导入与静态资产检查通过，四面 URP 渲染已查看，缺面消失。证据 `Generated/Validation/port-guard/`；源目录 `model-report.json` 保留统计。
+
+交付范围为静态建模：尚无骨骼/动作/独立枪械挂点/盾展开/战斗接入；枪械、手指和臂具纹理仍有生成细节软化，近景动画使用前应拆分和精修。没有修改正式冒险场景或构建 Player，没有声称实战验收。工具只引用 Unity Editor/Engine，不引用玩法程序集。已有角色 Animator、Build Settings、地形/桥梁改动保留，不提交。工作记录 `WorkLogs/2026-09-27-05-port-guard-model.md`；完整重建入口见资产 README 与 RUNBOOK。
+
 ## 最新：冒险模式与可跳过的划船上岸
 
 偷渡海滩已接入主房间原冒险门：靠近按 E 开门，走入后播放 22 秒划船、靠岸与上岸动画，连续长按 Space 1.2 秒跳过。沿用原角色动作模组，结束后恢复原走跑跳与镜头，B 返回主房间。跳过需松开 Space 才能再次跳跃。独立海滩展示仍保留；本次没有新增战斗、存档或冒险进度系统。

@@ -1,0 +1,22 @@
+{
+  "heightMeters": 1.80058,
+  "sourceTriangles": 40000,
+  "triangles": 14998,
+  "vertices": 7501,
+  "uvLayers": 1,
+  "textureFiles": [
+    "Unity\\Assets\\Art\\Characters\\PortGuard\\Textures\\PortGuard_BaseColor.png"
+  ],
+  "rigged": false,
+  "animations": [],
+  "reviewViews": [
+    "front",
+    "back",
+    "left",
+    "right",
+    "hero"
+  ],
+  "boundaryEdges": 0,
+  "signedVolume": 0.15035394135642777,
+  "fbxRoundtrip": "PASS"
+}
