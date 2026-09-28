@@ -977,39 +977,67 @@ namespace YuanQi3D.Diagnostics
 
         private IEnumerator CaptureJumpReview()
         {
-            deadline += 180f;
-            WorldBattleSession.StartNewGame();
-            yield return SceneManager.LoadSceneAsync("WorldPrototype");
-            yield return new WaitForSecondsRealtime(.5f);
-            var player = FindFirstObjectByType<WorldPrototypeController>();
-            player.ReleaseMouseControl();
-            player.RestoreView(new Vector2(65f, 8f), 4.5f, true);
-            var animator = player.GetComponentInChildren<Animator>();
+            deadline += 360f;
             acceptanceKeyboard = InputSystem.AddDevice<Keyboard>();
             float previousDelta = Time.captureDeltaTime;
             Time.captureDeltaTime = 1f / 60f;
-            string timing = "frame,height,state,normalizedTime,grounded\n";
-            var observed = new System.Collections.Generic.HashSet<string>();
-            for (int frame = 0; frame < 90; frame++)
+            try
             {
-                InputSystem.QueueStateEvent(acceptanceKeyboard,
-                    frame >= 6 && frame < 18 ? new KeyboardState(Key.Space) : new KeyboardState());
-                yield return null;
-                var state = animator.GetCurrentAnimatorStateInfo(0);
-                string name = new[] { "Idle", "JumpStart", "JumpLoop", "JumpLand" }.FirstOrDefault(state.IsName) ?? "Other";
-                observed.Add(name);
-                timing += FormattableString.Invariant($"{frame},{player.PlayerPosition.y},{name},{state.normalizedTime},{animator.GetBool("Grounded")}\n");
-                yield return Capture($"jump-live-{frame:000}");
+                foreach (string gait in new[] { "Idle", "Walk", "Run" })
+                {
+                    InputSystem.QueueStateEvent(acceptanceKeyboard, new KeyboardState());
+                    WorldBattleSession.StartNewGame();
+                    yield return SceneManager.LoadSceneAsync("WorldPrototype");
+                    yield return new WaitForSecondsRealtime(.5f);
+                    var player = FindFirstObjectByType<WorldPrototypeController>();
+                    player.ReleaseMouseControl();
+                    player.RestoreView(new Vector2(65f, 8f), 4.5f, true);
+                    var animator = player.GetComponentInChildren<Animator>();
+                    var pelvis = animator.GetComponentsInChildren<Transform>().First(t => t.name == "Pelvis");
+                    var moveKeys = gait == "Idle" ? Array.Empty<Key>() : gait == "Walk" ? new[] { Key.W } : new[] { Key.W, Key.LeftShift };
+                    for (int warmup = 0; warmup < 24; warmup++)
+                    {
+                        InputSystem.QueueStateEvent(acceptanceKeyboard, new KeyboardState(moveKeys));
+                        yield return null;
+                    }
+                    string prefix = gait == "Idle" ? "jump" : gait.ToLowerInvariant() + "-jump";
+                    string timing = "frame,height,state,normalizedTime,grounded,blending,nextState,blendTime,pelvisHeight,moveSpeed,positionX,positionZ\n";
+                    var observed = new System.Collections.Generic.HashSet<string>();
+                    for (int frame = 0; frame < 90; frame++)
+                    {
+                        var keys = frame < 62 ? moveKeys.ToList() : new System.Collections.Generic.List<Key>();
+                        if (frame >= 6 && frame < 18) keys.Add(Key.Space);
+                        InputSystem.QueueStateEvent(acceptanceKeyboard, new KeyboardState(keys.ToArray()));
+                        yield return null;
+                        yield return Capture($"{prefix}-live-{frame:000}");
+                        // Match the CSV to the rendered frame after Animator
+                        // and LateUpdate, rather than an intermediate pose.
+                        var state = animator.GetCurrentAnimatorStateInfo(0);
+                        var next = animator.GetNextAnimatorStateInfo(0);
+                        string[] names = { "Idle", "Walk", "Run", "JumpStart", "JumpLoop", "JumpLand" };
+                        string name = names.FirstOrDefault(state.IsName) ?? "Other";
+                        bool blending = animator.IsInTransition(0);
+                        string nextName = blending ? names.FirstOrDefault(next.IsName) ?? "Other" : "";
+                        observed.Add(name);
+                        timing += FormattableString.Invariant($"{frame},{player.PlayerPosition.y},{name},{state.normalizedTime},{animator.GetBool("Grounded")},{blending},{nextName},{(blending ? animator.GetAnimatorTransitionInfo(0).normalizedTime : 0f)},{player.transform.InverseTransformPoint(pelvis.position).y},{animator.GetFloat("MoveSpeed")},{player.PlayerPosition.x},{player.PlayerPosition.z}\n");
+                        if (gait != "Idle" && frame > 30 && frame < 62 && animator.GetBool("Grounded") && animator.GetFloat("MoveSpeed") > .1f && name == "JumpLand")
+                            throw new InvalidOperationException($"{gait} landing played the planted recovery while moving.");
+                    }
+                    File.WriteAllText(Path.Combine(directory, prefix + "-timing.csv"), timing);
+                    string[] required = gait == "Idle" ? new[] { gait, "JumpStart", "JumpLoop", "JumpLand" } : new[] { gait, "JumpStart", "JumpLoop" };
+                    if (!required.All(observed.Contains) ||
+                        !animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"))
+                        throw new InvalidOperationException($"{gait} jump stages did not play and recover in the Player.");
+                }
             }
-            Time.captureDeltaTime = previousDelta;
-            InputSystem.RemoveDevice(acceptanceKeyboard);
-            acceptanceKeyboard = null;
-            File.WriteAllText(Path.Combine(directory, "jump-timing.csv"), timing);
-            if (!new[] { "JumpStart", "JumpLoop", "JumpLand" }.All(observed.Contains) ||
-                !animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"))
-                throw new InvalidOperationException("Downloaded jump stages did not play and recover in the Player.");
+            finally
+            {
+                Time.captureDeltaTime = previousDelta;
+                InputSystem.RemoveDevice(acceptanceKeyboard);
+                acceptanceKeyboard = null;
+            }
             File.WriteAllText(Path.Combine(directory, "result.txt"),
-                "JUMP_PLAYER_PASS: real Space input played JumpStart, JumpLoop, JumpLand, then Idle. Frames require visual review.");
+                "JUMP_PLAYER_PASS: Idle/Walk/Run takeoffs blended; stationary landing recovered and moving landings returned directly to their gait. Frames require visual review.");
         }
 
         private IEnumerator CaptureWalkReview()

@@ -13,9 +13,11 @@
 
 - 同一 Quaternius FBX 的 `Jump_Start`、`Jump_Loop`、`Jump_Land` 分别导出为 `JumpStart`、`JumpLoop`、`JumpLand`，保留完整关键帧；使用与走跑相同的参考骨架校准和固定鞋底高度适配。Root 不移动，房间和世界的原物理跳跃负责高度与碰撞。
 - `RoomLocomotion` 和 `WorldPrototypeController` 向 Animator 写入 `Grounded`/`VerticalSpeed`。Editor 的 `RefreshZeroLocomotion` 现也同步 FBX 片段导入，建立三段跳跃及走跑恢复；起跳/落地各播放 0.24 秒，空中循环自然速度。战斗暂停控制时清除探索用的空中参数，恢复后按实际物理状态继续。
+- 起跳入口从 Idle/Walk/Run/JumpLand 使用 0.16 秒固定混合，缓和下载 `Jump_Start` 首帧蹲伏与原姿势之间的跳变；原地触地和空中循环转场沿用原时长。生成定义在 `Unity/Assets/Editor/YuanQi3DSliceScaffold.cs`，正式控制器为 `Unity/Assets/Art/Characters/ZeroV04Game.controller`。`JumpLocomotionTests.TakeoffBlendsFromIdleWalkAndRun` 以 60 Hz 检查持续混合及骨盆单帧位移，并与原跳跃/走跑/武器交接测试一起运行。
+- 落地时实际 `MoveSpeed > 0.1`，直接用 0.08 秒混合回 Walk/Run，不播放双脚站定的 JumpLand；停下才播放完整落地片段。落地恢复中开始移动也可立即转回步态。`MovingLandingReturnsToWalkOrRunWithoutPlantedRecovery` 验证 JumpStart/JumpLoop/JumpLand 三种来源在接地且持续移动时 100 ms 内恢复走跑；三种 Player 采样同时检查站立落地和移动落地。
 - 离地上升立即进入起跳；从走跑掉下平台时，下降速度低于 -1 m/s 才进入空中循环，避免 CharacterController 首帧尚未建立地面接触时的微小重力误播落地。物理运动本身不使用该视觉阈值。
 - 生成与队列命令沿用下节。`test_source_locomotion.py` 同时对照三段跳跃的逐帧骨骼方向和静止 Root；`JumpLocomotionTests` 验证房间/世界/较高平台、再次跳跃、落地跑步和世界暂停交接。
-- 游戏内采样：`Builds/SingleGunSlice.exe -acceptanceCapture -jumpReview -acceptanceOutput <绝对输出目录>`。从 WorldPrototype 注入真实 Space 输入，以固定 60 Hz 输出 `jump-live-000.png` 等连续帧、`jump-timing.csv` 与结果；需查看图像，不能仅凭 PASS 判断视觉质量。
+- 游戏内采样：`Builds/SingleGunSlice.exe -acceptanceCapture -jumpReview -acceptanceOutput <绝对输出目录>`。从 WorldPrototype 分别注入站立、走路、跑步中的真实 Space 输入，固定 60 Hz 模拟，输出 `jump-live-000.png`、`walk-jump-live-000.png`、`run-jump-live-000.png` 等各 90 张连续帧及对应 `*-timing.csv`。预览视频按 60 fps 合成；CSV 在 Animator/LateUpdate 和截图后读取混合状态及骨盆高度，与渲染画面一致。需要查看连续图像，不能仅凭 PASS 判断视觉质量；共享 Builds 有其他构建时，先在同一 Unity 队列中复制独立 Player 再采样。
 
 ## 完整来源走跑动画（2026-09-27）
 

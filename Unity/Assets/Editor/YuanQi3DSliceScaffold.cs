@@ -709,6 +709,9 @@ namespace YuanQi3D.Editor
             foreach (var state in new[] { idle, walk, run, land })
             {
                 var rising = JumpTransition(state, start);
+                // Jump_Start opens in a deep crouch. Blend from the current
+                // gait over several frames instead of snapping there in 40ms.
+                rising.duration = .16f;
                 rising.AddCondition(AnimatorConditionMode.IfNot, 0f, "Grounded");
                 rising.AddCondition(AnimatorConditionMode.Greater, 0f, "VerticalSpeed");
                 var falling = JumpTransition(state, loop);
@@ -718,7 +721,18 @@ namespace YuanQi3D.Editor
                 falling.AddCondition(AnimatorConditionMode.Less, -1f, "VerticalSpeed");
             }
             foreach (var state in new[] { start, loop })
-                JumpTransition(state, land).AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
+            {
+                // A planted landing is for stopping. Continuing horizontal
+                // movement needs the gait immediately, otherwise both feet
+                // stay planted while the physical controller slides forward.
+                var stoppedLanding = JumpTransition(state, land);
+                stoppedLanding.AddCondition(AnimatorConditionMode.If, 0f, "Grounded");
+                stoppedLanding.AddCondition(AnimatorConditionMode.Less, .1f, "MoveSpeed");
+                AddLocomotionTransition(state, walk, true, false);
+                AddLocomotionTransition(state, run, true, true);
+                foreach (var transition in state.transitions.Where(t => t.destinationState == walk || t.destinationState == run))
+                    transition.duration = .08f;
+            }
             var airborne = JumpTransition(start, loop);
             airborne.hasExitTime = true;
             airborne.exitTime = 1f;
@@ -728,7 +742,9 @@ namespace YuanQi3D.Editor
             AddLocomotionTransition(land, run, true, true);
             foreach (var transition in land.transitions.Where(t => !jumps.Contains(t.destinationState)))
             {
-                transition.hasExitTime = true;
+                // Preserve the full stationary recovery, but allow new move
+                // input to leave it without waiting for the clip to finish.
+                transition.hasExitTime = transition.destinationState == idle;
                 transition.exitTime = 1f;
                 transition.duration = .08f;
             }

@@ -14,6 +14,74 @@ namespace YuanQi3D.Tests
     public sealed class JumpLocomotionTests
     {
         [UnityTest]
+        public IEnumerator TakeoffBlendsFromIdleWalkAndRun()
+        {
+            WorldBattleSession.StartNewGame();
+            yield return SceneManager.LoadSceneAsync("WorldPrototype");
+            yield return null;
+            var actor = Object.FindFirstObjectByType<WorldPrototypeController>();
+            actor.SuspendControl(true);
+            var animator = actor.GetComponentInChildren<Animator>();
+            animator.enabled = false; // Step the real controller deterministically at 60 Hz.
+            Transform pelvis = null;
+            foreach (var bone in animator.GetComponentsInChildren<Transform>())
+                if (bone.name == "Pelvis") pelvis = bone;
+            Assert.That(pelvis, Is.Not.Null);
+            foreach (string source in new[] { "Idle", "Walk", "Run" })
+            {
+                animator.SetBool("Grounded", true);
+                animator.SetFloat("VerticalSpeed", 0f);
+                animator.SetFloat("MoveSpeed", source == "Idle" ? 0f : source == "Walk" ? 1f : 3.75f);
+                animator.SetBool("Running", source == "Run");
+                animator.Play(source, 0, .3f);
+                animator.Update(0f);
+                Vector3 previous = actor.transform.InverseTransformPoint(pelvis.position);
+                float largestStep = 0f;
+                animator.SetBool("Grounded", false);
+                animator.SetFloat("VerticalSpeed", 4f);
+                for (int frame = 0; frame < 12; frame++)
+                {
+                    animator.Update(1f / 60f);
+                    Vector3 current = actor.transform.InverseTransformPoint(pelvis.position);
+                    largestStep = Mathf.Max(largestStep, Vector3.Distance(previous, current));
+                    previous = current;
+                    if (frame == 4)
+                        Assert.That(animator.IsInTransition(0) && animator.GetNextAnimatorStateInfo(0).IsName("JumpStart"),
+                            Is.True, $"{source} must still blend into takeoff after five frames, instead of snapping into a crouch.");
+                }
+                Assert.That(largestStep, Is.LessThan(.06f),
+                    $"{source} takeoff moved the pelvis {largestStep:F3}m in one 60 Hz frame.");
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator MovingLandingReturnsToWalkOrRunWithoutPlantedRecovery()
+        {
+            WorldBattleSession.StartNewGame();
+            yield return SceneManager.LoadSceneAsync("WorldPrototype");
+            yield return null;
+            var actor = Object.FindFirstObjectByType<WorldPrototypeController>();
+            actor.SuspendControl(true);
+            var animator = actor.GetComponentInChildren<Animator>();
+            animator.enabled = false;
+            foreach (string gait in new[] { "Walk", "Run" })
+            foreach (string source in new[] { "JumpStart", "JumpLoop", "JumpLand" })
+            {
+                animator.SetBool("Grounded", source == "JumpLand");
+                animator.SetFloat("VerticalSpeed", -3f);
+                animator.SetFloat("MoveSpeed", gait == "Walk" ? 1f : 3.75f);
+                animator.SetBool("Running", gait == "Run");
+                animator.Play(source, 0, .3f);
+                animator.Update(0f);
+                animator.SetBool("Grounded", true);
+                animator.SetFloat("VerticalSpeed", 0f);
+                for (int frame = 0; frame < 6; frame++) animator.Update(1f / 60f);
+                Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName(gait), Is.True,
+                    $"A moving landing from {source} must resume {gait} within 100ms instead of sliding through the planted JumpLand clip.");
+            }
+        }
+
+        [UnityTest]
         public IEnumerator WorldJumpRisesLandsAndCanJumpAgain()
         {
             WorldBattleSession.StartNewGame();

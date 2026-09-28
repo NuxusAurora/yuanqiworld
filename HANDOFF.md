@@ -1,5 +1,15 @@
 # 当前交接（2026-09-28）
 
+## 最新：起跳过渡与移动落地恢复
+
+Idle/Walk/Run/JumpLand 到 JumpStart 的固定混合从 0.04 秒改为 0.16 秒，缓和下载动作首帧蹲伏造成的跳变。触地且继续移动时，JumpStart/JumpLoop 直接用 0.08 秒混合回 Walk/Run；已经进入 JumpLand 后开始移动也无需等待片段结束。停止移动仍播放完整原地落地动作。只修改 Animator 转场和显式诊断，不改跳跃物理、模型蒙皮、源动作或战斗时序。
+
+验证：起跳回归 #212、移动落地回归 #228 先复现失败；最终 #232 相关 PlayMode **59/59**（Generated/Validation/jump-recovery-green.xml）。#234 Windows 构建成功，Generated/Validation/20260928T081833474595Z/，当时源码与回执摘要一致 1f30ee1e8b5e2b63aeabc83eb9236e02ebda00c6f9502d3fab830bb9d6ec34f9。独立 Player Generated/Acceptance/jump-recovery/Player/ 退出 0、JUMP_PLAYER_PASS，站立/走跳/跑跳各 90 帧、固定 60 Hz。已查看起跳和落地连续关键帧；CSV 显示起跳混合持续约 10 帧，走跳/跑跳接地后 100 ms 内恢复对应步态，没有移动中的 JumpLand。三段 60 fps 预览、CSV、接触表和构建回执副本同目录保存。未重跑整套 EditMode/PlayMode，未代替真人手感评价。
+
+解耦复核通过（本次范围）：物理控制器保留位移所有权，Animator 消费现有 Grounded/MoveSpeed/Running 参数；无新增程序集依赖、AnyState 或战斗节点变更。控制器语义审计仅包含 12 项预期转场差异；原有状态、片段和战斗内容保留。构建完成后同期竞技场等源码继续修改；验收对应上述独立产物，不宣称后续源码已验证。共享生成器和 RUNBOOK 只提交本任务片段，其他任务修改保留。操作见 RUNBOOK 跳跃小节；记录 WorkLogs/2026-09-28-04-jump-recovery.md。
+
+下一步：从保存的独立 Player 体验站立跳、走跳、跑跳以及落地后松开/重新按住移动键，按实际手感再决定是否调整混合时长。
+
 ## 最新：源码变化不阻断并发验证
 
 用户要求已成为 AGENTS.md 的默认约定，无须显式调用技能。Tools/Validation/validate.py 不再因构建前后源码摘要不同退出；真实构建成功且 Player 存在时写回执，保留兼容字段 source_sha256（构建后摘要），新增前后摘要、source_changed_during_build、source_provenance 和 player_sha256。构建期间变化标为 Unconfirmed，完成后变化不改写原回执；继续验证产物并在最终报告简述，不宣称后续源码通过。真实构建失败、缺少 Player 与测试失败仍报错，Unity 队列继续生效。
