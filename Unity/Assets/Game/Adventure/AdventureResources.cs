@@ -31,6 +31,17 @@ namespace YuanQi3D.Adventure
         public bool Alive => Health > 0;
         public AdventureResourceSnapshot Snapshot => new AdventureResourceSnapshot(Capacity, Energy, Reserve, Health, Bullets, BladeUses, ShotMode);
 
+        public void Restore(AdventureResourceSnapshot value, float recovery)
+        {
+            if (value.Capacity != 5 || value.Health != 1 || value.Energy < 0 || value.Energy > 5 ||
+                value.Reserve < 0 || value.Reserve > 5 || value.Bullets < 0 || value.Bullets > 6 ||
+                value.BladeUses < 0 || value.BladeUses > 1 || !Enum.IsDefined(typeof(ShotResource), value.ShotMode) ||
+                float.IsNaN(recovery) || float.IsInfinity(recovery) || recovery < 0 || recovery >= 10)
+                throw new ArgumentException("Invalid adventure resources.");
+            Capacity = value.Capacity; Health = value.Health; Energy = value.Energy; Reserve = value.Reserve;
+            Bullets = value.Bullets; BladeUses = value.BladeUses; ShotMode = value.ShotMode; RecoveryProgress = recovery;
+        }
+
         public void ToggleShotMode() => ShotMode = ShotMode == ShotResource.Bullets ? ShotResource.Energy : ShotResource.Bullets;
         public bool TryShoot()
         {

@@ -18,7 +18,7 @@ namespace YuanQi3D.World
         private bool leaving;
         public bool ActivityLocked { get; set; }
         public bool NearbyInteraction { get; set; }
-        public event System.Action Returning;
+        public event System.Func<bool> Returning;
         private static readonly string[] Lines = {
             "海雾贴着漆黑的礁石缓慢移动，潮水一次次淹没小艇留下的痕迹。",
             "远处本该沉睡的岛屿却灯火通明，巨大的吊机与输送管在夜色中持续运转，低沉的机械声甚至压过了潮声。",
@@ -47,7 +47,10 @@ namespace YuanQi3D.World
         public bool ReturnToRoom()
         {
             if (leaving || ActivityLocked || (arrival != null && !arrival.Completed)) return false;
-            Returning?.Invoke();
+            if (Returning != null)
+                foreach (System.Func<bool> save in Returning.GetInvocationList())
+                    if (!save())
+                    { if (story != null) story.text = "保存失败，已留在当前冒险。请检查存储空间后按 B 重试。"; return false; }
             var navigation = new AdventureNavigation(new UnitySceneTransition());
             if (!navigation.ReturnToRoom()) { if (story != null) story.text = navigation.Error; return false; }
             leaving = true; player.SuspendControl(true); return true;

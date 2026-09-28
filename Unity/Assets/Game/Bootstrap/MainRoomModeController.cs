@@ -36,6 +36,9 @@ namespace YuanQi3D.Bootstrap
         private float cameraFollowHeight;
         private bool eHeld;
         private bool loading;
+        private RoomDoor[] selectionDoors;
+        public event System.Func<int, bool> SelectionEntered;
+        public void ConfigureSelection(RoomDoor[] doors) => selectionDoors = doors;
         public bool MouseControlActive { get; private set; } = true;
         public Vector2 CameraAngles => orbitAngles;
         public float CameraDistance => cameraDistance;
@@ -129,6 +132,7 @@ namespace YuanQi3D.Bootstrap
             hasCameraBounds = bindings.TryGetCameraBounds(CameraWallClearance, out cameraMin, out cameraMax);
             if (door != null) door.Initialize();
             if (adventureDoor != null) adventureDoor.Initialize();
+            if (selectionDoors != null) foreach (var entrance in selectionDoors) entrance.Initialize();
             UpdateCamera(1f);
             RoomRespawnVfx.Spawn(avatar);
         }
@@ -151,7 +155,17 @@ namespace YuanQi3D.Bootstrap
                 eHeld = ePressed;
                 MoveAvatar(keyboard);
             }
-            if (door != null && door.Passed(avatar.position))
+            if (selectionDoors != null)
+            {
+                for (int i = 0; i < selectionDoors.Length; i++)
+                    if (selectionDoors[i].Passed(avatar.position))
+                    {
+                        if (SelectionEntered?.Invoke(i + 1) == true) { loading = true; SetCursorLocked(false); }
+                        else avatar.position = new Vector3(avatar.position.x, avatar.position.y, selectionDoors[i].transform.position.z - 1f);
+                        break;
+                    }
+            }
+            else if (door != null && door.Passed(avatar.position))
                 EnterDuel();
             else if (adventureDoor != null && adventureDoor.Passed(avatar.position))
                 EnterAdventure();
@@ -170,6 +184,11 @@ namespace YuanQi3D.Bootstrap
             float front = door != null ? door.transform.position.z : 4.12f;
             bool passage = (door != null && door.AllowsPassage(next)) ||
                 (adventureDoor != null && adventureDoor.AllowsPassage(next));
+            if (selectionDoors != null)
+            {
+                passage = false;
+                foreach (var entrance in selectionDoors) passage |= entrance.AllowsPassage(next);
+            }
             next.x = Mathf.Clamp(next.x, -7.4f, 7.4f);
             next.z = Mathf.Clamp(next.z, -5.8f, passage ? front + .3f : front - .4f);
             return next;
@@ -205,16 +224,24 @@ namespace YuanQi3D.Bootstrap
         }
 
         private bool NearAiDoor => avatar != null && door != null && door.Near(avatar.position);
-        public bool TryOpenDoor() => !loading && avatar != null &&
-            ((door != null && door.TryOpen(avatar.position)) ||
-             (adventureDoor != null && adventureDoor.TryOpen(avatar.position)));
+        public bool TryOpenDoor()
+        {
+            if (loading || avatar == null) return false;
+            if (selectionDoors != null)
+            {
+                foreach (var entrance in selectionDoors) if (entrance.TryOpen(avatar.position)) return true;
+                return false;
+            }
+            return (door != null && door.TryOpen(avatar.position)) || (adventureDoor != null && adventureDoor.TryOpen(avatar.position));
+        }
 
         private void OnGUI()
         {
             if (loading || avatar == null) return;
+            if (selectionDoors != null) return; // Selection presentation belongs to its scene controller.
             bool nearAdventure = adventureDoor != null && adventureDoor.Near(avatar.position);
             string prompt = !MouseControlActive ? "鼠标已释放 · 点击画面恢复视角"
-                : nearAdventure ? (adventureDoor.Opening ? "冒险门已打开 · 走入偷渡海滩" : "按 E 打开冒险门 · 第一关：偷渡海滩")
+                : nearAdventure ? (adventureDoor.Opening ? "冒险门已打开 · 走入选择存档" : "按 E 打开冒险门 · 选择冒险存档")
                 : !(door != null && door.Opening) && NearAiDoor
                 ? "按 E 打开人机模式门，走入黑暗入口开始对战"
                 : door != null && door.Opening ? "门已打开 · 走入入口开始对战" : "WASD 移动 · Shift 跑步 · 空格跳跃 · 鼠标看 · 滚轮缩放 · Esc 释放 · 靠近人机或冒险门按 E";
@@ -232,7 +259,7 @@ namespace YuanQi3D.Bootstrap
 
         public void EnterAdventure()
         {
-            if (loading || !new AdventureNavigation(new UnitySceneTransition()).Enter()) return;
+            if (loading || !new AdventureNavigation(new UnitySceneTransition()).SelectSave()) return;
             loading = true;
             SetCursorLocked(false);
         }

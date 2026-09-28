@@ -41,6 +41,8 @@ namespace YuanQi3D.Flow
         private float normalFov;
         private bool ready, disposed;
         private bool waitForVRelease;
+        private AdventureSaveStore saveStore;
+        private float nextSave;
         private string notice = "前往港口 · 小船可补给";
         private float noticeUntil;
         public AdventureMode Mode { get; private set; } = AdventureMode.Arrival;
@@ -54,6 +56,8 @@ namespace YuanQi3D.Flow
         {
             view = Camera.main; normalFov = view.fieldOfView;
             session = AdventureSession.Current; clock = new AdventureTimeScope();
+            saveStore = new AdventureSaveStore(AdventureSaveStore.DefaultDirectory);
+            if (session.Slot > 0 && session.HasPosition && beach.arrival != null) beach.arrival.ResumeAtLanding();
             human = world.GetComponent<AdventureTarget>() ?? world.gameObject.AddComponent<AdventureTarget>();
             human.Bind(false, () => session.Resources.Health, TakeDamage);
             foreach (var guard in guards)
@@ -78,6 +82,7 @@ namespace YuanQi3D.Flow
                 if (session.HasPosition)
                 { PlacePlayer(session.Position, session.Rotation); world.RestoreView(session.ViewAngles, session.ViewDistance, true); }
                 EnterWorld();
+                SaveProgress();
             }
             if (Mode == AdventureMode.World)
             {
@@ -108,6 +113,7 @@ namespace YuanQi3D.Flow
                     if (!waitForVRelease && keyboard.vKey.wasPressedThisFrame) BeginScan();
                 }
                 if (Mode == AdventureMode.World && input && mouse != null && mouse.leftButton.wasPressedThisFrame) weapons.Attack();
+                if (Time.unscaledTime >= nextSave) SaveProgress();
             }
             hud.Render(session.Resources.Snapshot, Mode == AdventureMode.World ? "探索" : Mode == AdventureMode.Scanning ? "环视中 · 世界已冻结" : "倒下了 · 正在返回小船",
                 weapons.Aiming, NearBoat, Time.unscaledTime < noticeUntil ? notice : Mode == AdventureMode.Scanning ? "寻找环视中可见的敌人…" : "",
@@ -117,7 +123,7 @@ namespace YuanQi3D.Flow
         public bool Refill()
         {
             if (Mode != AdventureMode.World || !NearBoat) return false;
-            session.Resources.Refill(); Notify("小船补给完成 · 元气、储备、子弹和刀已补满"); return true;
+            session.Resources.Refill(); Notify("小船补给完成 · 元气、储备、子弹和刀已补满"); SaveProgress(); return true;
         }
         public bool BeginScan()
         {
@@ -201,6 +207,7 @@ namespace YuanQi3D.Flow
             clock.RestoreActors();
             if (!session.Resources.Alive) { StartCoroutine(Respawn()); return; }
             EnterWorld();
+            SaveProgress();
         }
         private void EnterWorld()
         {
@@ -232,6 +239,7 @@ namespace YuanQi3D.Flow
             world.RestoreView(new Vector2(45,10),3f,true);
             foreach (var guard in guards) guard.ResetGuard();
             EnterWorld(); Notify("已在小船旁重生 · 资源已补满");
+            SaveProgress();
         }
         private void PlacePlayer(Vector3 position,Quaternion rotation)
         {
@@ -248,13 +256,24 @@ namespace YuanQi3D.Flow
             clock?.Dispose(); hud?.Dispose();
             if (view != null) view.fieldOfView = normalFov;
         }
-        private void SaveProgress()
+        private void OnApplicationQuit() => SaveProgress();
+        private void OnApplicationPause(bool paused) { if (paused) SaveProgress(); }
+        private void OnApplicationFocus(bool focused) { if (!focused) SaveProgress(); }
+        public bool SaveProgress()
         {
-            if (ready && session != null && world != null)
+            nextSave = Time.unscaledTime + 10f;
+            if (ready && Mode == AdventureMode.World && session != null && session.Resources.Alive && world != null)
             {
                 session.SavePlayer(world.transform.position,world.transform.rotation,world.ViewAngles,world.ViewDistance);
                 foreach (var guard in guards) if (guard != null) session.Guards[guard.ProgressId] = guard.Capture();
+                if (session.Slot != 0)
+                {
+                    try { saveStore.Save(session); }
+                    catch (Exception e) { Notify("存档失败 · " + e.Message); Debug.LogWarning("Adventure save failed: " + e.Message); return false; }
+                }
+                return true;
             }
+            return false;
         }
     }
 }

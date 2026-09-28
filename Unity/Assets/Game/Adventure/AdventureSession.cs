@@ -14,10 +14,17 @@ namespace YuanQi3D.Adventure
         public Vector3 InvestigationPoint;
         public YuanQi.StowawayBeach.PortGuardPatrol.Progress Patrol;
     }
-    /// <summary>Memory-only progress. Returning to the room preserves it; death starts a fresh beach.</summary>
+    /// <summary>Active adventure state. File persistence is handled by AdventureSaveStore.</summary>
     public sealed class AdventureSession
     {
         public static AdventureSession Current { get; private set; } = new AdventureSession();
+        public int Slot { get; private set; }
+        public static void Activate(AdventureSession session) => Current = session ?? throw new System.ArgumentNullException(nameof(session));
+        public void AssignSlot(int slot)
+        {
+            if (slot < 1 || slot > 3) throw new System.ArgumentOutOfRangeException(nameof(slot));
+            Slot = slot;
+        }
         public AdventureResources Resources { get; } = new AdventureResources();
         public Dictionary<string, GuardSnapshot> Guards { get; } = new Dictionary<string, GuardSnapshot>();
         public bool HasPosition { get; private set; }

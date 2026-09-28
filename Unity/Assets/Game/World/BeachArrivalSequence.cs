@@ -39,6 +39,8 @@ namespace YuanQi3D.World
         private Image progress;
         private Font cinematicFont;
         private bool ready;
+        private bool resume;
+        public void ResumeAtLanding() { resume = true; if (ready) Complete(true); }
 
         private void Awake()
         {
@@ -76,6 +78,7 @@ namespace YuanQi3D.World
             progress.gameObject.SetActive(false);
             ready = true;
             Pose(0);
+            if (resume) Complete(true);
         }
         private void Update()
         {

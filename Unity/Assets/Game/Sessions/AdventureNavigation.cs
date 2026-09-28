@@ -6,11 +6,14 @@ namespace YuanQi3D.Sessions
     public sealed class AdventureNavigation
     {
         public const string BeachScene = "StowawayBeachAdventure";
+        public const string SaveRoomScene = "AdventureSaveRoom";
         private readonly ISceneTransition scenes;
         public string Error { get; private set; }
         public AdventureNavigation(ISceneTransition scenes) =>
             this.scenes = scenes ?? throw new ArgumentNullException(nameof(scenes));
         public bool Enter() => Load(BeachScene);
+        public bool SelectSave() => Load(SaveRoomScene);
+        public bool EnterBeach() => Load(BeachScene);
         public bool ReturnToRoom() => Load("MainRoom");
         private bool Load(string scene)
         {

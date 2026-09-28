@@ -61,11 +61,12 @@ namespace YuanQi3D.Tests
             Assert.That(SceneManager.GetActiveScene().name,Is.EqualTo("MainRoom"));
             bindings.Avatar.position=new Vector3(4.45f,0,4.25f);
             for(int i=0;i<120&&SceneManager.GetActiveScene().name=="MainRoom";i++)yield return null;
-            Assert.That(SceneManager.GetActiveScene().name,Is.EqualTo(AdventureNavigation.BeachScene));yield return null;yield return null;
+            Assert.That(SceneManager.GetActiveScene().name,Is.EqualTo(AdventureNavigation.SaveRoomScene));yield return null;yield return null;
             Assert.That(GameSession.Shared.Request,Is.Null);
-            yield return HoldRealtime(1.4f,Key.Space);
-            var adventure=Object.FindFirstObjectByType<BeachAdventure>();Assert.That(adventure.arrival.Completed,Is.True);
-            Assert.That(adventure.ReturnToRoom(),Is.True);
+            Assert.That(Object.FindFirstObjectByType<YuanQi3D.Flow.AdventureSaveRoom>().doors.Length,Is.EqualTo(3));
+            // Let the normal dynamic input update deliver the press. A manual InputSystem.Update
+            // followed by the frame's second update consumes wasPressedThisFrame before Update.
+            InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.B));yield return null;yield return null;
             for(int i=0;i<120&&SceneManager.GetActiveScene().name!="MainRoom";i++)yield return null;
             Assert.That(SceneManager.GetActiveScene().name,Is.EqualTo("MainRoom"));
         }
@@ -89,6 +90,19 @@ namespace YuanQi3D.Tests
             yield return Hold(20);Assert.That(animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"),Is.True);
             float y=player.transform.position.y;yield return Hold(5,Key.Space);
             Assert.That(player.transform.position.y,Is.GreaterThan(y+.15f));
+        }
+        [UnityTest] public IEnumerator FailedSavePreventsLeavingAdventureAndAllowsRetry()
+        {
+            yield return Beach();
+            var adventure=Object.FindFirstObjectByType<BeachAdventure>();
+            adventure.arrival.ResumeAtLanding();yield return null;yield return null;
+            System.Func<bool> failedSave=()=>false;adventure.Returning+=failedSave;
+            Assert.That(adventure.ReturnToRoom(),Is.False);
+            Assert.That(SceneManager.GetActiveScene().name,Is.EqualTo(AdventureNavigation.BeachScene));
+            adventure.Returning-=failedSave;
+            Assert.That(adventure.ReturnToRoom(),Is.True);
+            for(int i=0;i<120&&SceneManager.GetActiveScene().name!="MainRoom";i++)yield return null;
+            Assert.That(SceneManager.GetActiveScene().name,Is.EqualTo("MainRoom"));
         }
         [UnityTest] public IEnumerator NaturalArrivalRestoresSameLandingAndCancelledSceneLeavesNoCinematic()
         {

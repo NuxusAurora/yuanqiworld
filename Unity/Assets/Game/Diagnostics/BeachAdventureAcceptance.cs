@@ -8,6 +8,7 @@ using UnityEngine.SceneManagement;
 using YuanQi3D.Bootstrap;
 using YuanQi3D.Sessions;
 using YuanQi3D.World;
+using YuanQi3D.Adventure;
 
 namespace YuanQi3D.Diagnostics
 {
@@ -54,6 +55,11 @@ namespace YuanQi3D.Diagnostics
             Check(bindings.AdventureDoor.IsOpen,"Adventure E door did not open");
             yield return Capture("adventure-door");
             bindings.Avatar.position=new Vector3(4.45f,0,4.25f);
+            yield return new WaitUntil(()=>SceneManager.GetActiveScene().name==AdventureNavigation.SaveRoomScene);
+            yield return null;
+            // Cinematic-only review remains a memory session; persistent slots have their own isolated driver.
+            AdventureSession.Restart();
+            Check(new AdventureNavigation(new UnitySceneTransition()).Enter(),"Beach diagnostic navigation failed");
             yield return new WaitUntil(()=>SceneManager.GetActiveScene().name==AdventureNavigation.BeachScene);
             yield return null;yield return null;
         }

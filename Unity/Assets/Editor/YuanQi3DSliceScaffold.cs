@@ -16,6 +16,7 @@ namespace YuanQi3D.Editor
     {
         private static void RequireAdventureScene()
         {
+            AdventureSaveRoomBuilder.Create();
             if (!File.Exists(YuanQi.StowawayBeach.Editor.BeachLevelBuilder.AdventureScenePath))
                 throw new System.InvalidOperationException("Run YuanQi3D > Stowaway Beach > Prepare Adventure Scene before building.");
         }
@@ -25,6 +26,7 @@ namespace YuanQi3D.Editor
             RequireSavedScenes();
             MainRoomBindingMigration.Migrate();
             YuanQi.StowawayBeach.Editor.BeachLevelBuilder.PrepareAdventure();
+            AdventureSaveRoomBuilder.Create();
         }
 
         public static void BuildPlayer()
@@ -38,6 +40,7 @@ namespace YuanQi3D.Editor
                 {
                     "Assets/Scenes/Bootstrap.unity",
                     "Assets/Scenes/MainRoom.unity",
+                    AdventureSaveRoomBuilder.ScenePath,
                     "Assets/Scenes/WorldPrototype.unity",
                     "Assets/Scenes/BattlePrototype.unity",
                     YuanQi.StowawayBeach.Editor.BeachLevelBuilder.AdventureScenePath
@@ -65,6 +68,7 @@ namespace YuanQi3D.Editor
                     "Assets/Scenes/WorldPrototype.unity",
                     "Assets/Scenes/Bootstrap.unity",
                     "Assets/Scenes/MainRoom.unity",
+                    AdventureSaveRoomBuilder.ScenePath,
                     YuanQi.StowawayBeach.Editor.BeachLevelBuilder.AdventureScenePath
                 },
                 locationPathName = output,
