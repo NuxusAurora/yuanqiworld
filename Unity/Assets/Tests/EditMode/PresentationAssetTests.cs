@@ -100,7 +100,7 @@ namespace YuanQi3D.Tests
             foreach (float movement in new[] { .25f, .5f, 1f })
             {
                 float multiplier = walk.speedParameterActive && walk.speedParameter == "MoveSpeed" ? movement : 1f;
-                float footTravelPerSecond = .8f / clip.length * walk.speed * multiplier;
+                float footTravelPerSecond = 1.114f / clip.length * walk.speed * multiplier;
                 Assert.That(footTravelPerSecond, Is.EqualTo(.8f * movement).Within(.03f),
                     "Support foot travel must cancel world movement, including partial analog input.");
             }

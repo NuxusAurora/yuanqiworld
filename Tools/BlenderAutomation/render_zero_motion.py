@@ -49,6 +49,8 @@ if '--run-review' in sys.argv:
 if '--gait-review' in sys.argv:
     samples=[(state,frame) for state,frames in (
         ('ArmedWalk',(1,11,21,31)), ('ArmedRun',(1,6,11,16))) for frame in frames]
+if '--unarmed' in sys.argv:
+    samples=[(state.removeprefix('Armed'),frame) for state,frame in samples]
 for state,frame in samples:
     rig.animation_data.action=bpy.data.actions[state]; scene.frame_set(frame)
     scene.render.filepath=str(out/f'{state}-{frame}.png'); bpy.ops.render.render(write_still=True)

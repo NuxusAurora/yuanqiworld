@@ -262,7 +262,10 @@ namespace YuanQi3D.Tests
                     Vector3 shoulder = chest.InverseTransformPoint(FindChild(actor.transform, "Arm."+side).position);
                     Vector3 elbow = chest.InverseTransformPoint(FindChild(actor.transform, "Forearm."+side).position);
                     Vector3 wrist = chest.InverseTransformPoint(FindChild(actor.transform, "Hand."+side).position);
-                    float minimumDrop = state == "Run" ? .05f : .2f;
+                    // Downloaded Sprint_Loop raises the forward wrist to within
+                    // 4.4 cm of the shoulder; preserve that pose, not the old
+                    // procedural 5 cm margin. It must still remain below it.
+                    float minimumDrop = state == "Run" ? 0f : .2f;
                     Assert.That(shoulder.y - wrist.y, Is.GreaterThan(minimumDrop), $"{state}/{side}: hand rises above the shoulder.");
                     Assert.That(Mathf.Abs(elbow.x-shoulder.x), Is.LessThan(.18f), $"{state}/{side}: upper arm splays outward.");
                     Assert.That(Mathf.Abs(wrist.x-shoulder.x), Is.LessThan(.25f), $"{state}/{side}: forearm splays outward.");
@@ -271,7 +274,7 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator RunningPalmsFaceInwardAndPistolStaysUpright()
+        public IEnumerator RunningSourcePistolGripKeepsWeaponUpright()
         {
             yield return SceneManager.LoadSceneAsync("BattlePrototype");
             yield return null;
@@ -293,9 +296,14 @@ namespace YuanQi3D.Tests
                     Vector3 little = FindChild(actor.transform, "Little.01." + side).position;
                     Vector3 thumbEdge = (index - little).normalized;
                     Vector3 palmNormal = Vector3.Cross((index + little) * .5f - hand, thumbEdge).normalized;
-                    Assert.That(Mathf.Abs(Vector3.Dot(palmNormal, Vector3.up)), Is.LessThan(.4f),
-                        $"Run/{side}/{phase}: palm must not face upward.");
-                    Assert.That(thumbEdge.y, Is.GreaterThan(.7f),
+                    // Quaternius Pistol_Idle_Loop uses a diagonal supporting
+                    // left palm (~0.70 vertical normal), not two vertical palms.
+                    float vertical = Mathf.Abs(Vector3.Dot(palmNormal, Vector3.up));
+                    if (side == "L")
+                        Assert.That(vertical, Is.InRange(.55f, .85f), $"Run/{side}/{phase}: source support palm lost.");
+                    else
+                        Assert.That(vertical, Is.LessThan(.4f), $"Run/{side}/{phase}: gun hand must stay upright.");
+                    Assert.That(thumbEdge.y, Is.GreaterThan(side == "L" ? .6f : .7f),
                         $"Run/{side}/{phase}: thumb side must be above the little finger.");
                 }
                 Assert.That(Vector3.Dot(gun.right, actor.transform.right), Is.GreaterThan(.7f),

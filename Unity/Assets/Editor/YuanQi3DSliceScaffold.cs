@@ -588,6 +588,12 @@ namespace YuanQi3D.Editor
                 "Assets/Art/Characters/SingleGunFighter.controller");
         }
 
+        public static void RefreshZeroLocomotion()
+        {
+            EnsureController("Assets/Art/Characters/ZeroV04Game.fbx", "Assets/Art/Characters/ZeroV04Game.controller", true);
+            AssetDatabase.SaveAssets();
+        }
+
         private static RuntimeAnimatorController EnsureController(string modelPath, string controllerPath, bool includeWalk = false)
         {
             AnimationClip[] clips = AssetDatabase.LoadAllAssetsAtPath(modelPath)
@@ -647,13 +653,14 @@ namespace YuanQi3D.Editor
                 AnimatorState idle = stateMachine.states.Select(child => child.state).First(state => state.name == "Idle");
                 AnimatorState walk = stateMachine.states.Select(child => child.state).First(state => state.name == "Walk");
                 AnimatorState run = stateMachine.states.Select(child => child.state).First(state => state.name == "Run");
-                // The authored support foot travels 0.8 metres per walk cycle.
+                // Calibrated source gait: median low-ankle support travel per
+                // cycle, measured by test_source_locomotion.py on the baked rig.
                 // MoveSpeed is actual velocity / ordinary walk speed, including walls
-                // and analog input. Scale only Walk; combat timing is separate.
-                walk.speed = YuanQi3D.World.WorldPrototypeController.WalkSpeed * requiredClips["Walk"].length / .8f;
+                // and analog input. Scale locomotion only; combat timing is separate.
+                walk.speed = YuanQi3D.World.WorldPrototypeController.WalkSpeed * requiredClips["Walk"].length / 1.114f;
                 walk.speedParameter = "MoveSpeed";
                 walk.speedParameterActive = true;
-                run.speed = YuanQi3D.World.WorldPrototypeController.WalkSpeed * requiredClips["Run"].length / 1.8f;
+                run.speed = YuanQi3D.World.WorldPrototypeController.WalkSpeed * requiredClips["Run"].length / 2.705f;
                 run.speedParameter = "MoveSpeed";
                 run.speedParameterActive = true;
                 // Own only locomotion links; leave custom/combat transitions intact.

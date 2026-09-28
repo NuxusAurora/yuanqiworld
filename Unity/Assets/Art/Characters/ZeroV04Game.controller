@@ -202,7 +202,7 @@ AnimatorState:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Run
-  m_Speed: 0.29629633
+  m_Speed: 0.19716576
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: -5767514670139833237}
@@ -314,7 +314,7 @@ AnimatorState:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_Name: Walk
-  m_Speed: 1.3333334
+  m_Speed: 0.95751053
   m_CycleOffset: 0
   m_Transitions:
   - {fileID: 2137661154718478049}

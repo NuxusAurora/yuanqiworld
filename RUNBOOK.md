@@ -1,5 +1,12 @@
 # 新 Agent 运行指南
 
+## 完整来源走跑动画（2026-09-27）
+
+- 来源：`Blender/ThirdParty/Quaternius/UAL1_Standard.fbx`；转换：`Tools/BlenderAutomation/quaternius_retarget.py`；正式派生资产：`Blender/Characters/ZeroV04Game.blend`、`Unity/Assets/Art/Characters/ZeroV04Game.fbx`。走跑采用校准 A/T 参考姿势的完整源动作，持枪走跑叠加来源持枪姿势并保留握指适配；战斗专用动作仍沿用既有实现。
+- 重建：`rtk proxy "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" --background --factory-startup --python-exit-code 1 --python Tools/BlenderAutomation/build_zero_v04_game_character.py`。完整模型回归将末尾脚本换成 `test_zero_v04_game_character.py`；单独对照已保存动作使用 `test_retargeted_locomotion.py`（含原始 FBX 逐帧对照和步频标定检查）。
+- 重建后按 Unity 队列调用 `YuanQi3D.Editor.YuanQi3DSliceScaffold.RefreshZeroLocomotion` 更新 Animator；该入口只更新主角控制器，不重建场景。然后按下文执行 `validate.py test` 和 `build`。播放倍率使用实测支撑脚每周期行程 1.114/2.705 m；修改重定向或模型比例需重新标定，不能沿用旧自制步态的 0.8/1.8 m。
+- Blender 多角度：`render_zero_motion.py -- --walk-review --gait-review --unarmed --front --output <目录>`；背面将 `--front` 换为 `--rear`。Player 连续播放：`SingleGunSlice.exe -acceptanceCapture -walkReview -acceptanceOutput <绝对输出目录>`，输出走跑连续帧、时序 CSV 和多面关键帧；默认入口还包含世界移动与战斗返回验证。实际结果见最新 WorkLog，不把图像采样或技术通过当作真人手感验收。
+
 ## 拔枪交接与落地相机回归（2026-09-27）
 
 - 源码：`Unity/Assets/Game/Battle/CombatantPresentation.cs` 的 `CockGun` 保持瞄准权重；`Unity/Assets/Game/World/WorldPrototypeController.cs` 的 `UpdateCamera` 同步平滑相机/注视点高度。

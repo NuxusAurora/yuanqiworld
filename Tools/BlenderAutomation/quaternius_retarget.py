@@ -1,15 +1,15 @@
 """Bake Quaternius Standard motions onto Zero's existing Generic game rig.
 
 The two rigs have different rest poses and face opposite Blender Y directions.
-Using each character's idle pose as the reference keeps Zero's fitted geometry,
-weapon socket and custom battle actions on their established bone hierarchy.
+Locomotion uses calibrated rest poses so the complete source gait survives.
+Weapon-specific idle and battle clips keep their existing fitted reference.
 """
 
 import math
 from pathlib import Path
 
 import bpy
-from mathutils import Matrix, Quaternion
+from mathutils import Matrix
 
 
 SOURCE_FPS = 30.0
@@ -28,10 +28,7 @@ MOTIONS = {
     "Defeat": "Death01",
 }
 ARMED_LOCOMOTION = {"ArmedWalk", "ArmedRun"}
-LOCOMOTION_SCALE = {"Walk": .65, "ArmedWalk": .65,
-                    "Run": .75, "ArmedRun": .75}
-NATIVE_LOCOMOTION = {"Walk", "ArmedWalk", "Run", "ArmedRun"}
-NATIVE_FITTED_UPPER = NATIVE_LOCOMOTION | {"ArmedIdle"}
+SOURCE_LOCOMOTION = {"Walk", "Run", "ArmedWalk", "ArmedRun"}
 GRIP_MOTIONS = {"ArmedIdle", "ArmedWalk", "ArmedRun", "Fire"}
 
 
@@ -81,10 +78,6 @@ def _upper_body(name):
                             "Index.", "Middle.", "Ring.", "Little.", "Thumb."))
 
 
-def _run_upper(name):
-    return name in {"Spine", "Chest", "Neck", "Head"} or _upper_body(name)
-
-
 def bake(target, source_path=SOURCE_FILE):
     """Replace matching Zero clips; leave custom Charge and GunDraw intact."""
     source_path = Path(source_path)
@@ -130,6 +123,28 @@ def bake(target, source_path=SOURCE_FILE):
         raise ValueError(f"Quaternius is missing bones: {sorted(missing)}")
     source_idle_action = _source_action(imported_actions, "Idle_Loop")
     source_idle = _evaluate(source, source_idle_action, 1.0)
+    source_rest = {bone.name: source.matrix_world @ bone.matrix_local for bone in source.data.bones}
+    target_rest = {bone.name: target.matrix_world @ bone.matrix_local for bone in target.data.bones}
+    # Calibrate the target A-pose to the source T-pose before transferring
+    # rotations. Subtracting an animated idle introduces asymmetric offsets.
+    for target_name, source_name in mapping.items():
+        target_bone = target.data.bones[target_name]
+        source_bone = source.data.bones[source_name]
+        target_direction = target.matrix_world.to_3x3() @ (target_bone.tail_local - target_bone.head_local)
+        source_direction = MIRROR_Y @ source.matrix_world.to_3x3() @ (source_bone.tail_local - source_bone.head_local)
+        alignment = target_direction.rotation_difference(source_direction)
+        if target_name.startswith("Hand."):
+            # Bone direction leaves wrist roll undetermined. Match the thumb
+            # edge as well so source palm orientation survives A/T calibration.
+            side = target_name[-1]
+            target_edge = target.matrix_world.to_3x3() @ (target.data.bones['Index.01.'+side].head_local - target.data.bones['Little.01.'+side].head_local)
+            source_edge = MIRROR_Y @ source.matrix_world.to_3x3() @ (source.data.bones['index_01_'+side.lower()].head_local - source.data.bones['pinky_01_'+side.lower()].head_local)
+            def frame(direction, edge):
+                y = direction.normalized()
+                x = (edge - y * edge.dot(y)).normalized()
+                return Matrix((x, y, x.cross(y))).transposed()
+            alignment = (frame(source_direction, source_edge) @ frame(target_direction, target_edge).transposed()).to_quaternion()
+        target_rest[target_name] = (alignment @ target_rest[target_name].to_quaternion()).to_matrix().to_4x4()
     source_pelvis_height = source_idle["Head"].translation.z
     target_pelvis_height = target_idle["Head"].translation.z
     height_scale = target_pelvis_height / source_pelvis_height
@@ -137,8 +152,10 @@ def bake(target, source_path=SOURCE_FILE):
     baked = {}
     for name, suffix in MOTIONS.items():
         source_action = _source_action(imported_actions, suffix)
+        source_reference = source_rest if name in SOURCE_LOCOMOTION else source_idle
+        target_reference = target_rest if name in SOURCE_LOCOMOTION else target_idle
         original = bpy.data.actions.get(name)
-        native_action = original if name in NATIVE_FITTED_UPPER else None
+        native_action = original if name == "ArmedIdle" else None
         if native_action is not None:
             native_action.name = "__ZeroNative_" + name
         elif original is not None:
@@ -156,15 +173,13 @@ def bake(target, source_path=SOURCE_FILE):
             if name in ARMED_LOCOMOTION:
                 pistol_action = _source_action(imported_actions, "Pistol_Idle_Loop")
                 pistol_start, pistol_end = pistol_action.frame_range
-                pistol_frame = pistol_start + ((source_frame - source_start) % (pistol_end - pistol_start))
+                pistol_frame = pistol_start + (frame - 1) / (frame_count - 1) * (pistol_end - pistol_start)
                 pistol_pose = _evaluate(source, pistol_action, pistol_frame)
             native_pose = None
-            native_pelvis_location = None
             if native_action is not None:
                 native_start, native_end = native_action.frame_range
                 native_frame = native_start + (frame - 1) * (native_end - native_start) / (frame_count - 1)
                 native_pose = _evaluate(target, native_action, native_frame)
-                native_pelvis_location = target.pose.bones["Pelvis"].location.copy()
                 target.animation_data.action = action
             desired_rotation = {"Root": target_idle["Root"].to_quaternion()}
             for bone in target.data.bones:
@@ -174,22 +189,11 @@ def bake(target, source_path=SOURCE_FILE):
                 source_name = mapping[target_name]
                 current = (pistol_pose if pistol_pose is not None and _upper_body(target_name)
                            else source_pose)[source_name]
-                source_delta = current.to_quaternion() @ source_idle[source_name].to_quaternion().inverted()
+                source_delta = current.to_quaternion() @ source_reference[source_name].to_quaternion().inverted()
                 reflected = (MIRROR_Y @ source_delta.to_matrix() @ MIRROR_Y).to_quaternion()
-                amplitude = (1.0 if pistol_pose is not None and _upper_body(target_name)
-                             else LOCOMOTION_SCALE.get(name, 1.0))
-                reflected = Quaternion((1, 0, 0, 0)).slerp(reflected, amplitude)
-                use_native_upper = (name in {"Run", "ArmedRun"} and _run_upper(target_name)
-                                    or name in {"Walk", "ArmedWalk", "ArmedIdle"} and _upper_body(target_name))
-                # Source joint rotations alone move Zero's ankles to different
-                # contact times on his shorter legs. Keep the fitted, symmetric
-                # pelvis/IK leg cycle and the arms that clear his jacket.
-                use_native_lower = (name in NATIVE_LOCOMOTION and native_pose is not None and
-                                    target_name in {"Pelvis", "Leg.L", "Leg.R", "Shin.L", "Shin.R",
-                                                    "Foot.L", "Foot.R", "Toe.L", "Toe.R"})
                 desired = (native_pose[target_name].to_quaternion()
-                           if native_pose is not None and (use_native_upper or use_native_lower)
-                           else reflected @ target_idle[target_name].to_quaternion())
+                           if native_pose is not None and _upper_body(target_name)
+                           else reflected @ target_reference[target_name].to_quaternion())
                 parent = bone.parent
                 rest = bone.matrix_local.to_quaternion()
                 if parent is None:
@@ -207,12 +211,13 @@ def bake(target, source_path=SOURCE_FILE):
                 previous_euler[target_name] = pose_bone.rotation_euler.copy()
                 desired_rotation[target_name] = desired
                 if target_name == "Pelvis":
-                    if use_native_lower:
-                        pose_bone.location = native_pelvis_location
-                    else:
-                        displacement = current.translation - source_idle[source_name].translation
-                        target_displacement = MIRROR_Y @ displacement * height_scale * amplitude
-                        pose_bone.location = target_basis[target_name][0] + rest.inverted() @ target_displacement
+                    displacement = current.translation - source_idle[source_name].translation
+                    target_displacement = MIRROR_Y @ displacement * height_scale
+                    # Constant bind-height correction for Zero's boots; retain
+                    # the source's full pelvis bob, sway and flight phase.
+                    if name in SOURCE_LOCOMOTION:
+                        target_displacement.z -= .03
+                    pose_bone.location = target_basis[target_name][0] + rest.inverted() @ target_displacement
                     pose_bone.keyframe_insert(data_path="location", frame=frame, group=target_name)
                 pose_bone.keyframe_insert(data_path="rotation_euler", frame=frame, group=target_name)
             root = target.pose.bones["Root"]

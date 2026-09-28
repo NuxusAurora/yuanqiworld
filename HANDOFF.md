@@ -1,5 +1,13 @@
 # 当前交接（2026-09-27）
 
+## 最新：走跑保留完整下载动作
+
+普通 Walk/Run 已去掉自制骨盆、腿、手臂替换及幅度压缩，采用 Quaternius Walk_Loop/Sprint_Loop 的完整动作。转换校准源 T-pose 与主角 A-pose，手腕额外按拇指边校准扭转；保留主角比例、无 Root Motion、骨盆等比位移及固定 -3 cm 鞋底高度适配。持枪走跑由下载步态叠加下载 Pistol_Idle_Loop，并保留握指适配；不是将所有战斗/跳跃改成下载动作。播放倍率按实测 1.114/2.705 m 周期行程重新标定。
+
+验证：完整 Blender 模型/FBX 回归通过，原 FBX 逐帧骨骼方向对照通过（旧模型会失败）。#198 Unity 导入成功；#199 EditMode 188/188、PlayMode 124/126，两个失败是旧姿态约束。随后校准手腕，并据原资源修订冲刺手腕高度和左手托枪断言；#201 相关 PlayMode **57/57**。#202 Windows 构建成功，`Generated/Validation/20260928T055611975482Z/`；源摘要与回执一致 `dd1a753b7cdd954ad3ce4b5fbbd97cd647c7c433aeec021cd06d602fc0ce07af`。最终独立 Player `Generated/Acceptance/source-locomotion-final/` 退出 0、PASS，输出连续走跑、前侧后关键帧及 `walk-run-preview.mp4`。已查看关键帧；Player 背面截图被场上另一角色遮挡，背面姿态另有 Blender 视图。未声称最后重新全跑 126 项或真人手感通过。
+
+解耦复核通过：改变限于离线重定向、模型派生资产、Editor 控制器播放倍率和对应检查；骨名、挂点、片段名、控制参数及战斗时序契约保留，无新增运行时依赖。操作见 RUNBOOK；记录 `WorkLogs/2026-09-27-15-source-locomotion.md`。本次只提交相关内容，原 controller 的 transition ID 重排留在工作区。下一步从 `Builds/SingleGunSlice.exe` 真人体验步态；启停加速度、转身系统、脚部地形 IK 和服装蒙皮精修是独立后续工作。
+
 ## 最新：拔枪二次抬起与落地视角颤动
 
 已修复拉栓结束后枪落到腰部再抬起：`CombatantPresentation.CockGun` 保留已完成的双手瞄准权重。持续右键未观察到 GunDraw 重复进入，实际复现的是最终姿态由约 1.42 米降至 0.94 米。`WorldPrototypeController.UpdateCamera` 将地面高度平滑变化同时应用到相机和注视点，避免落地时目标先跳、相机后追；空中高度锁定、水平跟随、障碍检测保持，snap 同步高度。
