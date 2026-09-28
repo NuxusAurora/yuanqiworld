@@ -3,13 +3,20 @@ import bpy
 import bmesh
 import json
 import math
+import sys
 from pathlib import Path
 from mathutils import Vector
+
+SCRIPT_DIR = Path(__file__).resolve().parent
+if str(SCRIPT_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRIPT_DIR))
+from zero_articulation import skeleton
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSET = ROOT/'Blender/Characters/PortGuard'
 GAME = ROOT/'Unity/Assets/Art/Characters/PortGuard'
 REVIEW = ROOT/'Generated/Validation/port-guard'
+ZERO_ANIMATION_SOURCE = ROOT/'Blender/Characters/ZeroV04Game.blend'
 for p in [GAME, REVIEW, GAME/'Textures']:
     p.mkdir(parents=True, exist_ok=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -60,6 +67,60 @@ tri=obj.modifiers.new('Explicit triangles','TRIANGULATE')
 bpy.ops.object.modifier_apply(modifier=tri.name)
 for polygon in obj.data.polygons:
     polygon.use_smooth=True
+
+# Use Zero's established Generic Rig hierarchy so the existing project
+# controller and animation clips can drive this mesh without copied clips.
+armature_data=bpy.data.armatures.new('ZeroV04Rig')
+rig=bpy.data.objects.new('ZeroV04Rig',armature_data)
+bpy.context.collection.objects.link(rig)
+bpy.context.view_layer.objects.active=rig;rig.select_set(True)
+bpy.ops.object.mode_set(mode='EDIT')
+for name,(head,tail,_) in skeleton().items():
+    bone=armature_data.edit_bones.new(name);bone.head=head;bone.tail=tail
+for name,(_,_,parent) in skeleton().items():
+    if parent:armature_data.edit_bones[name].parent=armature_data.edit_bones[parent]
+bpy.ops.object.mode_set(mode='POSE')
+for bone in rig.pose.bones:bone.rotation_mode='XYZ'
+bpy.ops.object.mode_set(mode='OBJECT')
+
+def assign(vertex,bone,weight):
+    if weight<=0:return
+    group=obj.vertex_groups.get(bone) or obj.vertex_groups.new(name=bone)
+    group.add([vertex.index],weight,'REPLACE')
+
+for vertex in obj.data.vertices:
+    x,z=vertex.co.x,vertex.co.z; ax=abs(x);side='L' if x<0 else 'R'
+    values={}
+    def blend(a,b,t):
+        t=max(0,min(1,t));t=t*t*(3-2*t);values[a]=1-t;values[b]=t
+    arm_threshold=.17 if z>1.23 else (.34 if z<.78 else .22)
+    if z>1.43:
+        blend('Neck','Head',(z-1.43)/.10)
+    elif ax>arm_threshold and z>.45:
+        if z>1.24: values['Arm.'+side]=1
+        elif z>1.04: blend('Forearm.'+side,'Arm.'+side,(z-1.04)/.20)
+        elif z>.89: blend('Hand.'+side,'Forearm.'+side,(z-.89)/.15)
+        else: values['Hand.'+side]=1
+    elif z<.92 and ax>.045:
+        if z>.52: values['Leg.'+side]=1
+        elif z>.18: blend('Shin.'+side,'Leg.'+side,(z-.43)/.09)
+        elif z>.075: blend('Foot.'+side,'Shin.'+side,(z-.11)/.07)
+        else: values['Toe.'+side]=1
+    elif z<1.01: values['Pelvis']=1
+    elif z<1.19: blend('Pelvis','Spine',(z-1.01)/.18)
+    elif z<1.38: blend('Spine','Chest',(z-1.19)/.19)
+    else: blend('Chest','Neck',(z-1.38)/.07)
+    total=sum(max(0,w) for w in values.values())
+    for bone,weight in values.items():assign(vertex,bone,max(0,weight)/total)
+modifier=obj.modifiers.new('Port Guard armature','ARMATURE');modifier.object=rig
+obj.parent=rig
+
+if not ZERO_ANIMATION_SOURCE.exists():raise FileNotFoundError(ZERO_ANIMATION_SOURCE)
+with bpy.data.libraries.load(str(ZERO_ANIMATION_SOURCE),link=False) as (source,loaded):
+    loaded.actions=[name for name in source.actions if name in ('Idle','Walk')]
+if not all(name in bpy.data.actions for name in ('Idle','Walk')):
+    raise RuntimeError('Existing Zero Idle/Walk actions were not loaded')
+rig.animation_data_create();rig.animation_data.action=bpy.data.actions['Idle']
 images=[]
 for material in obj.data.materials:
     material.name='PortGuard_Surface'
@@ -78,10 +139,12 @@ assert images and obj.data.uv_layers, 'Textured UV mesh required'
 obj.data.calc_loop_triangles()
 triangles=len(obj.data.loop_triangles)
 assert all(math.isfinite(c) for v in obj.data.vertices for c in v.co)
+bpy.ops.object.select_all(action='DESELECT');obj.select_set(True);rig.select_set(True);bpy.context.view_layer.objects.active=rig
 bpy.ops.export_scene.fbx(filepath=str(GAME/'PortGuard.fbx'),use_selection=True,
-    object_types={'MESH'},axis_forward='-Z',axis_up='Y',add_leaf_bones=False,bake_anim=False,
+    object_types={'MESH','ARMATURE'},axis_forward='-Z',axis_up='Y',add_leaf_bones=False,bake_anim=False,
+    apply_unit_scale=True,apply_scale_options='FBX_SCALE_UNITS',use_armature_deform_only=True,
     path_mode='COPY',embed_textures=False)
-bpy.ops.export_scene.gltf(filepath=str(ASSET/'PortGuard.glb'),export_format='GLB',use_selection=True)
+bpy.ops.export_scene.gltf(filepath=str(ASSET/'PortGuard.glb'),export_format='GLB',use_selection=True,export_animations=False)
 scene=bpy.context.scene
 scene.world=bpy.data.worlds.new('Studio')
 scene.world.use_nodes=True
@@ -106,7 +169,8 @@ for name,location in views.items():
 bpy.ops.wm.save_as_mainfile(filepath=str(ASSET/'PortGuard.blend'))
 report=dict(heightMeters=round(obj.dimensions.z,5),sourceTriangles=source_triangles,
     triangles=triangles,vertices=len(obj.data.vertices),uvLayers=len(obj.data.uv_layers),
-    textureFiles=images,rigged=False,animations=[],reviewViews=list(views))
+    textureFiles=images,rigged=True,bones=len(rig.data.bones),
+    animationSource='Blender/Characters/ZeroV04Game.blend',animations=['Idle','Walk'],reviewViews=list(views))
 bm=bmesh.new();bm.from_mesh(obj.data)
 report['boundaryEdges']=sum(e.is_boundary for e in bm.edges)
 report['signedVolume']=bm.calc_volume(signed=True)
@@ -120,6 +184,9 @@ mesh=exported[0];mesh.data.calc_loop_triangles()
 assert len(mesh.data.loop_triangles)==triangles
 assert abs(mesh.dimensions.z-1.8)<.005
 assert mesh.data.uv_layers and mesh.data.materials
+armatures=[o for o in bpy.context.scene.objects if o.type=='ARMATURE']
+assert len(armatures)==1 and len(armatures[0].data.bones)==len(skeleton())
+assert mesh.vertex_groups and mesh.find_armature()==armatures[0]
 report['fbxRoundtrip']='PASS'
 (REVIEW/'report.json').write_text(json.dumps(report,indent=2),encoding='utf8')
 (ASSET/'model-report.json').write_text(json.dumps(report,indent=2),encoding='utf8')

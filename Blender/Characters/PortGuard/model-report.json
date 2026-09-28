@@ -7,8 +7,13 @@
   "textureFiles": [
     "Unity\\Assets\\Art\\Characters\\PortGuard\\Textures\\PortGuard_BaseColor.png"
   ],
-  "rigged": false,
-  "animations": [],
+  "rigged": true,
+  "bones": 52,
+  "animationSource": "Blender/Characters/ZeroV04Game.blend",
+  "animations": [
+    "Idle",
+    "Walk"
+  ],
   "reviewViews": [
     "front",
     "back",

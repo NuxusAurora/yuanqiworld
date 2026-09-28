@@ -1,12 +1,12 @@
 # 当前交接（2026-09-27）
 
-## 最新：第一关港口守卫静态模型
+## 最新：第一关港口守卫骨骼与港湾巡逻
 
-已根据旧项目当前 `AdventureEncounter.cs` 和角色绘图提示词表制作首战单名港口守卫：防雨军帽、深蓝灰制服、旧皮护具、右手短枪、左臂 Duang 臂具。内置 imagegen 四视图 → 本机 Hunyuan MV Turbo 带纹理生成 → Blender 整理 → Unity URP 资产。源图/提示词/生成参数/原始 GLB/可编辑 Blend/便携 GLB 位于 `Blender/Characters/PortGuard/`；FBX、纹理、材质、Prefab 和独立 `PortGuardPreview.unity` 位于 `Unity/Assets/Art/Characters/PortGuard/`。
+港口守卫现已绑定与 `ZeroV04Game` 一致的 52 骨 Generic Rig，Prefab 直接复用项目已有 `ZeroV04Game.controller`、Idle 和 Walk；守卫 FBX 没有复制动作。Blender 导出采用 `FBX_SCALE_UNITS`，修复了首次 Unity 导入时骨架根缩放导致的蒙皮塌缩。Unity 资产检查验证 52 骨、现有 Walk 曲线路径、腿部约 24.68° 的实际变形和稳定包围盒；两帧 Walk 图像覆盖检查通过。最终仍为 14,998 三角面、约 1.8 米、开放边 0。
 
-最终 14,998 三角面，约 1.8 米，开放边 0；FBX 往返尺寸/UV/面数通过。首次 Unity 四面渲染发现 UV 接缝分离后减面导致面朝向不一致，已改为先焊接再减面和统一法线；最终队列 #136 导入与静态资产检查通过，四面 URP 渲染已查看，缺面消失。证据 `Generated/Validation/port-guard/`；源目录 `model-report.json` 保留统计。
+`BeachLevelBuilder` 会在货运码头生成一名 `Port Guard Harbor Patrol`，沿六点闭环路线巡逻。`PortGuardPatrol` 只管理位置、朝向和现有 Animator 参数，不接 Battle、Sessions、发现/追击或存档状态。因枪与盾仍是单一蒙皮网格，巡逻采用中立 Walk，尚无独立武器挂点、展开盾动画或港口战斗触发。
 
-交付范围为静态建模：尚无骨骼/动作/独立枪械挂点/盾展开/战斗接入；枪械、手指和臂具纹理仍有生成细节软化，近景动画使用前应拆分和精修。没有修改正式冒险场景或构建 Player，没有声称实战验收。工具只引用 Unity Editor/Engine，不引用玩法程序集。已有角色 Animator、Build Settings、地形/桥梁改动保留，不提交。工作记录 `WorkLogs/2026-09-27-05-port-guard-model.md`；完整重建入口见资产 README 与 RUNBOOK。
+验证：定向巡逻测试先红后绿；完整 Unity EditMode 167/167、PlayMode 113/113 通过。最终初始化修正后，定向测试 1/1、独立 Player 巡逻验收再次通过；`Generated/Acceptance/port-guard-patrol-release/harbor-patrol.png` 已查看。正式冒险场景已重新准备，主程序构建成功，证据 `Generated/Validation/20260928T023317762329Z/`。已有 `ZeroV04Game.controller`、Build Settings、地形/桥梁改动属于其他工作，未纳入本次提交。工作记录 `WorkLogs/2026-09-27-06-port-guard-patrol.md`；重建入口见资产 README 与 RUNBOOK。
 
 ## 最新：冒险模式与可跳过的划船上岸
 

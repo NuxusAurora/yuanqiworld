@@ -21,11 +21,11 @@ namespace YuanQi.StowawayBeach
         Font font;
         static readonly Vector3[] Shots = {
             new(-60,9.5f,-24), new(-56,9,-18), new(-30,12,8), new(23,14,14),
-            new(64,12,37), new(-81,39,-61), new(105,38,64), new(-30,43,87) };
+            new(64,12,37), new(72,10.2f,12.5f), new(-81,39,-61), new(105,38,64), new(-30,43,87) };
         static readonly Vector3[] Targets = {
             new(38,16,20), new(-49,6.8f,-14), new(63,20,25), new(74,18,35),
-            new(64,11,52), new(7,9,13), new(0,8,0), new(-15,7,-25) };
-        static readonly string[] ShotNames = { "landing", "boat", "shore-path", "harbor", "outpost", "overview", "reverse-coast", "north" };
+            new(64,11,52), new(76,9.4f,18), new(7,9,13), new(0,8,0), new(-15,7,-25) };
+        static readonly string[] ShotNames = { "landing", "boat", "shore-path", "harbor", "outpost", "harbor-patrol", "overview", "reverse-coast", "north" };
 
         void Start()
         {
@@ -98,7 +98,13 @@ namespace YuanQi.StowawayBeach
         IEnumerator Review(string folder)
         {
             Directory.CreateDirectory(folder);
+            var patrol=FindFirstObjectByType<PortGuardPatrol>();
+            if(patrol==null)
+            {File.WriteAllText(Path.Combine(folder,"result.txt"),"FAIL: harbor patrol missing");Application.Quit(2);yield break;}
+            float patrolStart=patrol.DistanceTravelled;
             yield return new WaitForSeconds(1);
+            if(patrol.DistanceTravelled<patrolStart+.35f)
+            {File.WriteAllText(Path.Combine(folder,"result.txt"),"FAIL: harbor guard did not patrol");Application.Quit(2);yield break;}
             // Move the actual CharacterController along the intended corridor, not a teleport-only height check.
             body.enabled = false; transform.position = route[0]+Vector3.up*.15f; body.enabled = true;
             for (int i=1;i<route.Length;i++)
@@ -124,7 +130,7 @@ namespace YuanQi.StowawayBeach
             transform.position=spawn;body.enabled=true;visual.gameObject.SetActive(true);yaw=45;pitch=12;story=1;reviewing=false;UpdateCamera();
             yield return new WaitForSeconds(.7f);yield return new WaitForEndOfFrame();
             ScreenCapture.CaptureScreenshot(Path.Combine(folder,"gameplay.png"));yield return new WaitForSeconds(.3f);
-            File.WriteAllText(Path.Combine(folder,"result.txt"),"PASS: CharacterController traversed 7 route segments; 8 environmental views plus gameplay UI captured. Human controls/audio/performance acceptance not claimed.");
+            File.WriteAllText(Path.Combine(folder,"result.txt"),"PASS: CharacterController traversed 7 route segments; rigged guard moved around harbor; 9 environmental views plus gameplay UI captured. Human controls/audio/performance acceptance not claimed.");
             Debug.Log("STOWAWAY_BEACH_PLAYER_PASS"); Application.Quit(0);
         }
 

@@ -3,10 +3,11 @@
 ## 第一关港口守卫模型（2026-09-27）
 
 - 模型与四视图：`Blender/Characters/PortGuard/`，包含可编辑 `PortGuard.blend`、便携 `PortGuard.glb`、原始混元 GLB、提示词和参数。完整命令与限制见该目录 `README.md`。
-- Unity：`Unity/Assets/Art/Characters/PortGuard/PortGuard.prefab`；在 Unity 打开同目录 `PortGuardPreview.unity` 预览。静态资产未接正式战斗、骨骼或动作。
+- Unity：`Unity/Assets/Art/Characters/PortGuard/PortGuard.prefab`；在 Unity 打开同目录 `PortGuardPreview.unity` 预览。Prefab 含 52 骨 Generic Rig，并复用现有 `ZeroV04Game.controller` 的 Idle/Walk；未接正式战斗。
 - Blender 重建：`rtk proxy 'C:/Program Files/Blender Foundation/Blender 5.2/blender.exe' --background --factory-startup --python-exit-code 1 --python Tools/BlenderAutomation/build_port_guard.py`。覆盖派生模型前先保留手工改动版本。
-- Unity 检查：从仓库根按下文队列规则，将 Unity 命令设置为 `Unity.exe -batchmode -quit -projectPath Unity -executeMethod YuanQi.PortGuard.Editor.PortGuardAssetBuilder.Build -logFile <绝对日志路径>`。只重建本资产的材质/Prefab/预览场景，并输出四面 URP 图片；不会修改正式入口或 Build Settings。
-- 检查结果：`Generated/Validation/port-guard/report.json`、`unity/result.txt`、`unity/*.png`；最终导入日志 `unity-final.log`。14,998 面、约 1.8 米、单 BaseColor；交付前仍需分别检查实际画面与静态网格数据。
+- Unity 检查：从仓库根按下文队列规则，将 Unity 命令设置为 `Unity.exe -batchmode -quit -projectPath Unity -executeMethod YuanQi.PortGuard.Editor.PortGuardAssetBuilder.Build -logFile <绝对日志路径>`。它重建本资产的材质/Prefab/预览场景，验证骨架路径与现有 Walk 曲线，并输出四面和两帧 Walk 的 URP 图片。
+- 检查结果：`Generated/Validation/port-guard/report.json`、`unity/result.txt`、`unity/*.png`；最终导入日志 `unity-final.log`。14,998 面、约 1.8 米、52 骨、单 BaseColor。运行 `rtk proxy C:/Users/jacky/.cache/codex-runtimes/codex-primary-runtime/dependencies/python/python.exe Tools/BlenderAutomation/verify_port_guard_rig.py` 检查两帧 Walk 蒙皮覆盖范围。
+- 港湾巡逻：`Unity/Assets/StowawayBeach/Runtime/PortGuardPatrol.cs`；`BeachLevelBuilder` 在货运码头生成六点闭环路线。重建独立海滩后须再次调用 `PrepareBeachAdventure`，再构建主程序。
 
 ## 偷渡海滩冒险与划船开场（2026-09-27）
 
@@ -21,7 +22,7 @@
 - 查看：`Builds/StowawayBeach/StowawayBeach.exe`；Unity 场景：`Unity/Assets/StowawayBeach/Generated/StowawayBeach.unity`。WASD、右键转向、Shift 跑步、空格跳跃；E 阅读，Tab 飞行，Q/E 升降，R 回登陆点。
 - 源模型与四视图：`Blender/Environment/StowawayBeach/`；工具与完整重建/验证命令：`Tools/StowawayBeach/README.md`；输入：`Unity/Assets/StowawayBeach/Inputs/`；生成入口：`BeachLevelBuilder.Build`。
 - 通过项目内固定的 earth-builder Editor 适配版本生成；原工具只读。烘焙场景不提交，首次检出后用 `YuanQi3D > Stowaway Beach > Generate Level` 生成，重建替换本关 Generated 目录。永久编辑写回源文件。
-- 专用 Player 的 `-beachReview <绝对输出目录>` 逐帧走七段路线并捕获八视角；语义边界与旧版出处见 `Design/STOWAWAY_BEACH.md`。该预览保持独立，正式冒险接入见上节；战斗/存档仍未扩展。
+- 专用 Player 的 `-beachReview <绝对输出目录>` 逐帧走七段路线、确认守卫实际移动并捕获九个环境视角；`harbor-patrol.png` 是巡逻近景。语义边界与旧版出处见 `Design/STOWAWAY_BEACH.md`。该预览保持独立，正式冒险接入见上节；战斗/存档仍未扩展。
 
 ## 零风格环境样品（2026-09-27）
 

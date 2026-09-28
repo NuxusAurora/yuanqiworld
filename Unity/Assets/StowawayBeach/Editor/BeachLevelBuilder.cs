@@ -378,6 +378,18 @@ namespace YuanQi.StowawayBeach.Editor
             {var p=new Vector3(64+side*4,Height(64+side*4,48),48);Box("Outpost gate pier",p+Vector3.up*2.5f,new Vector3(1.1f,5,1.2f),stone);Lamp(p+Vector3.up*5,1,true);}
             var hut=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Environment/ZeroStyle/Prefabs/Cottage.prefab");
             var instance=(GameObject)PrefabUtility.InstantiatePrefab(hut);instance.name="Outpost lodge";instance.transform.SetParent(world);instance.transform.position=new Vector3(53,Height(53,51),51);instance.transform.rotation=Quaternion.Euler(0,35,0);
+
+            // One environmental port guard loops around the cargo pier. The
+            // component owns presentation movement only; it is not a battle trigger.
+            var guardPrefab=AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/PortGuard/PortGuard.prefab");
+            if(guardPrefab==null)throw new FileNotFoundException("Build the PortGuard prefab before generating the beach.");
+            var guard=(GameObject)PrefabUtility.InstantiatePrefab(guardPrefab);guard.name="Port Guard Harbor Patrol";guard.transform.SetParent(world);
+            foreach(var part in guard.GetComponentsInChildren<Transform>(true))GameObjectUtility.SetStaticEditorFlags(part.gameObject,0);
+            var capsule=guard.AddComponent<CapsuleCollider>();capsule.height=1.8f;capsule.radius=.28f;capsule.center=Vector3.up*.9f;
+            guard.AddComponent<PortGuardPatrol>().Configure(new[]{
+                new Vector3(54,8.58f,17.4f),new Vector3(76,8.58f,17.4f),new Vector3(96,8.58f,17.4f),
+                new Vector3(96,8.58f,29.2f),new Vector3(76,8.58f,29.2f),new Vector3(54,8.58f,29.2f)
+            });
         }
 
         static void Atmosphere()
@@ -427,6 +439,12 @@ namespace YuanQi.StowawayBeach.Editor
             foreach(var r in Object.FindObjectsByType<Renderer>(FindObjectsSortMode.None))
                 foreach(var m in r.sharedMaterials)if(m==null||m.shader==null||!m.shader.isSupported||m.shader.name=="Standard")throw new Exception("Unsupported material on "+r.name);
             var explorer=Object.FindFirstObjectByType<BeachExplorer>();if(explorer==null||explorer.route.Length!=8)throw new Exception("Explorer or route missing");
+            var patrol=Object.FindFirstObjectByType<PortGuardPatrol>();
+            if(patrol==null||patrol.WaypointCount!=6)throw new Exception("Port guard harbor patrol missing");
+            var guardRenderer=patrol.GetComponentInChildren<SkinnedMeshRenderer>(true);
+            var guardAnimator=patrol.GetComponentInChildren<Animator>(true);
+            if(guardRenderer==null||guardRenderer.rootBone==null||guardAnimator==null||guardAnimator.runtimeAnimatorController==null)
+                throw new Exception("Port guard rig or reused animation controller missing");
             Physics.SyncTransforms();
             foreach(var p in explorer.route)
             {if(p.y<6.4f)throw new Exception("Route submerged "+p);if(!Physics.Raycast(p+Vector3.up*30,Vector3.down,out _,40))throw new Exception("Route collider missing");}
@@ -440,7 +458,7 @@ namespace YuanQi.StowawayBeach.Editor
                 bool valid=model=="CargoCrane"?bounds.size.y>21&&bounds.size.y<23:model=="LandingBoat"?bounds.size.z>5.6f&&bounds.size.z<6:bounds.size.y>.9f&&bounds.size.y<2.2f;
                 Object.DestroyImmediate(instance);if(!valid)throw new Exception("Kit axis/scale failure "+model+" "+bounds.size);
             }
-            Debug.Log("STOWAWAY_BEACH_VERIFY_PASS terrain, materials, 8 route anchors, 6 kit colliders");
+            Debug.Log("STOWAWAY_BEACH_VERIFY_PASS terrain, materials, 8 route anchors, 6 kit colliders, rigged harbor patrol");
         }
     }
 }
