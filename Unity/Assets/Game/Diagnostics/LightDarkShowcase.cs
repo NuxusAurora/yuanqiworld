@@ -13,6 +13,7 @@ namespace YuanQi3D.Diagnostics
     public sealed class LightDarkShowcase : MonoBehaviour
     {
         string output; float start; bool recording; int frame; StreamWriter times;
+        bool threeRounds;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Initialize()
         {
@@ -22,6 +23,7 @@ namespace YuanQi3D.Diagnostics
             var driver = new GameObject("Light Dark recording fixture").AddComponent<LightDarkShowcase>();
             DontDestroyOnLoad(driver);
             driver.output = Path.GetFullPath(args[index + 1]);
+            driver.threeRounds = Array.IndexOf(args, "-gunLightDarkShowcase") >= 0;
             Directory.CreateDirectory(driver.output);
             Application.runInBackground = true;
             QualitySettings.vSyncCount = 0;
@@ -36,10 +38,11 @@ namespace YuanQi3D.Diagnostics
                 if (!recording) break;
                 float t = Time.realtimeSinceStartup - start;
                 var image = ScreenCapture.CaptureScreenshotAsTexture();
-                string name = $"frame-{frame++:D5}.png";
-                File.WriteAllBytes(Path.Combine(output, name), image.EncodeToPNG());
+                string name = $"frame-{frame++:D5}.jpg";
+                File.WriteAllBytes(Path.Combine(output, name), image.EncodeToJPG(95));
                 Destroy(image);
                 times.WriteLine(name + "," + t.ToString("F6", CultureInfo.InvariantCulture));
+                foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) canvas.enabled = false;
             }
         }
         IEnumerator Run()
@@ -72,6 +75,24 @@ namespace YuanQi3D.Diagnostics
             // Presentation can already advance the round through its completion callback.
             // Use the controller's guarded entry point instead of advancing twice.
             battle.AdvanceResult();
+            if (threeRounds)
+            {
+                yield return new WaitForSecondsRealtime(.8f);
+                battle.CurrentBattle.Confirm(2, "Light", 0);
+                if (!battle.ConfirmAction("SingleGun", 2)) throw new InvalidOperationException("SingleGun rejected");
+                File.WriteAllText(Path.Combine(output, "gun-time.txt"), (Time.realtimeSinceStartup-start).ToString("F6",CultureInfo.InvariantCulture));
+                bool projectile = false, opponentLight = false;
+                while (battle.IsPresenting)
+                {
+                    projectile |= GameObject.Find("SingleGun projectile") != null;
+                    opponentLight |= enemy.GetComponentInChildren<LightSkillVfx>() != null;
+                    yield return null;
+                }
+                if (!projectile || !opponentLight || battle.CurrentBattle.Health(1) == 0 || battle.CurrentBattle.Health(2) == 0)
+                    throw new InvalidOperationException("Real SingleGun / opponent Light / surviving participants missing");
+                battle.AdvanceResult();
+                File.WriteAllText(Path.Combine(output, "gun-result.txt"), "PASS: original SingleGun projectile and opponent Light; both survived");
+            }
             yield return new WaitForSecondsRealtime(1.5f);
             battle.Menu.OpenCategory(YuanQi3D.UI.BattleCardCategory.Element);
             battle.Menu.ChooseSlot(1); battle.Menu.ChooseSlot(1);
@@ -89,9 +110,10 @@ namespace YuanQi3D.Diagnostics
             if (!simultaneous || battle.CurrentBattle.Health(2) != 0) throw new InvalidOperationException("Combined effects / defeat missing");
             var animator = enemy.GetComponentInChildren<Animator>();
             if (!animator.GetCurrentAnimatorStateInfo(0).IsName("Defeat")) throw new InvalidOperationException("Defeat animation missing");
-            while (Time.realtimeSinceStartup-start < 14) yield return null;
+            float finishAt = Mathf.Max(threeRounds ? 18 : 14, Time.realtimeSinceStartup-start + 1.5f);
+            while (Time.realtimeSinceStartup-start < finishAt) yield return null;
             recording = false; times.Close();
-            File.WriteAllText(Path.Combine(output, "result.txt"), $"PASS: original Light + Dark effects overlapped, enemy defeated; {frame} real rendered frames; timescale={Time.timeScale}");
+            File.WriteAllText(Path.Combine(output, "result.txt"), $"PASS: {(threeRounds ? "Energy/Energy, SingleGun/Light, Light/Dark; " : "")}original Light + Dark effects overlapped, enemy defeated; {frame} real rendered frames; timescale={Time.timeScale}");
             Application.Quit(0);
         }
     }

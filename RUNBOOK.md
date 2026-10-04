@@ -171,3 +171,9 @@ rtk proxy powershell -NoProfile -Command '$py="C:/Users/jacky/.cache/codex-runti
 - 已有可复用 Player：C:/Users/jacky/Documents/Codex/2026-10-03/task/yuanqi-player-fixed/SingleGunSlice.exe。运行参数：`-screen-width 1280 -screen-height 720 -screen-fullscreen 0 -lightDarkShowcase <全新绝对截图目录> -logFile <绝对日志路径>`。录制约 14 秒后自动退出；检查 result.txt 为 PASS、两种 VFX 同时存在、敌方倒地，核对实际图片。
 - 编码参考 task/promo-real-evidence/encode_yuanqi.py：按 frame-times.csv 的 realtime_seconds 差值生成 concat 时长，再 fps=30 编码；不可用固定输入帧率加速截图。输出无音轨。逐帧 PNG 截取会降低实机帧率，本次约 13fps，交付30fps。
 - 交付与证据路径见 HANDOFF 的 2026-10-03 录制记录。无需为重复录制启动构建。
+
+### 三回合录制（2026-10-03）
+
+- 新Player：C:/Users/jacky/Documents/Codex/2026-10-03/task/yuanqi-three-round-player/SingleGunSlice.exe。
+- 在原录制参数后加 `-gunLightDarkShowcase`：第一回合 Energy/Energy，第二回合 SingleGun/Light，第三回合 Light/Dark。约18秒记录，检查 gun-result.txt 和 result.txt 均PASS。截图为JPEG95，frame-times.csv保留真实时间；编码与验证脚本在 task/promo-three-round-evidence/encode_verify.py。老Player仍保留。
+- 输出继续使用桌面作品宣传片/yuanqi-light-dark.mp4、yuanqi-light-dark.jpg。旧版归档在 task/promo-three-round-evidence/previous-version；小白文件不变。
