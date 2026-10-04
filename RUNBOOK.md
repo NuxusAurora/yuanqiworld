@@ -164,3 +164,10 @@ rtk proxy powershell -NoProfile -Command '$py="C:/Users/jacky/.cache/codex-runti
 - 验证和构建细节：`Tools/Validation/README.md`；运行时工程：`Unity/Assets/`；资产制作：`Blender/`、`Tools/BlenderAutomation/README.md`。修改静态 `.blend` 前后按后者的阶段快照与四视角命令检查。
 - 音效生成见 `Tools/AudioPipeline/README.md`。其 `Rules/Audio/` 和配方 Tag 是仍在使用的工具输入；其他开发任务不必运行 RuleResolver 或输出 Effective Rules。
 - 完成任务后按 `AGENTS.md` 更新交接、另建 WorkLog，并只提交本任务相关文件。其他未提交工作不属于本任务。
+
+## 光暗真实录制夹具（2026-10-03）
+
+- 源码：Unity/Assets/Game/Diagnostics/LightDarkShowcase.cs；仅传 -lightDarkShowcase 时启用。Editor/ShowcaseBuild.cs 的 Build 入口只用于必要构建，仍通过 Unity 队列。
+- 已有可复用 Player：C:/Users/jacky/Documents/Codex/2026-10-03/task/yuanqi-player-fixed/SingleGunSlice.exe。运行参数：`-screen-width 1280 -screen-height 720 -screen-fullscreen 0 -lightDarkShowcase <全新绝对截图目录> -logFile <绝对日志路径>`。录制约 14 秒后自动退出；检查 result.txt 为 PASS、两种 VFX 同时存在、敌方倒地，核对实际图片。
+- 编码参考 task/promo-real-evidence/encode_yuanqi.py：按 frame-times.csv 的 realtime_seconds 差值生成 concat 时长，再 fps=30 编码；不可用固定输入帧率加速截图。输出无音轨。逐帧 PNG 截取会降低实机帧率，本次约 13fps，交付30fps。
+- 交付与证据路径见 HANDOFF 的 2026-10-03 录制记录。无需为重复录制启动构建。
