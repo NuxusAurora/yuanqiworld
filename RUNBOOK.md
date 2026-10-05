@@ -177,3 +177,9 @@ rtk proxy powershell -NoProfile -Command '$py="C:/Users/jacky/.cache/codex-runti
 - 新Player：C:/Users/jacky/Documents/Codex/2026-10-03/task/yuanqi-three-round-player/SingleGunSlice.exe。
 - 在原录制参数后加 `-gunLightDarkShowcase`：第一回合 Energy/Energy，第二回合 SingleGun/Light，第三回合 Light/Dark。约18秒记录，检查 gun-result.txt 和 result.txt 均PASS。截图为JPEG95，frame-times.csv保留真实时间；编码与验证脚本在 task/promo-three-round-evidence/encode_verify.py。老Player仍保留。
 - 输出继续使用桌面作品宣传片/yuanqi-light-dark.mp4、yuanqi-light-dark.jpg。旧版归档在 task/promo-three-round-evidence/previous-version；小白文件不变。
+
+### 全息卡牌选择实录（2026-10-05）
+
+- 完整Player：C:/Users/jacky/Documents/Codex/2026-10-05/task/yuanqi-hologram-player/SingleGunSlice.exe。
+- 参数：`-screen-width 1280 -screen-height 720 -screen-fullscreen 0 -lightDarkShowcase <全新截图目录> -gunLightDarkShowcase -hologramShowcase -logFile <绝对日志路径>`。录制夹具自动展示原卡牌分类/集合/招式/已选详情，再切回同框战斗；原展开动画保留。检查menu-Energy.txt、menu-SingleGun.txt、menu-Light.txt、gun-result.txt、result.txt均PASS，并看实际卡牌画面。
+- JPEG95与frame-times.csv按真实时间编码，脚本及完整证据见task/yuanqi-hologram-evidence。普通录制未传-hologramShowcase时沿用旧模式。复录无需重建。

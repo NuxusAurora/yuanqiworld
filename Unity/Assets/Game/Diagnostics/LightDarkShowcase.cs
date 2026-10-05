@@ -6,6 +6,7 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using YuanQi3D.Battle;
 using YuanQi3D.World;
+using YuanQi3D.UI;
 
 namespace YuanQi3D.Diagnostics
 {
@@ -14,6 +15,10 @@ namespace YuanQi3D.Diagnostics
     {
         string output; float start; bool recording; int frame; StreamWriter times;
         bool threeRounds;
+        bool showHolograms;
+        int menuSelections;
+        Vector3 battleCameraPosition, battleCameraTarget;
+        Camera recordingCamera;
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void Initialize()
         {
@@ -24,6 +29,7 @@ namespace YuanQi3D.Diagnostics
             DontDestroyOnLoad(driver);
             driver.output = Path.GetFullPath(args[index + 1]);
             driver.threeRounds = Array.IndexOf(args, "-gunLightDarkShowcase") >= 0;
+            driver.showHolograms = Array.IndexOf(args, "-hologramShowcase") >= 0;
             Directory.CreateDirectory(driver.output);
             Application.runInBackground = true;
             QualitySettings.vSyncCount = 0;
@@ -42,8 +48,74 @@ namespace YuanQi3D.Diagnostics
                 File.WriteAllBytes(Path.Combine(output, name), image.EncodeToJPG(95));
                 Destroy(image);
                 times.WriteLine(name + "," + t.ToString("F6", CultureInfo.InvariantCulture));
-                foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) canvas.enabled = false;
+                HideRecordingOverlays();
             }
+        }
+        void HideRecordingOverlays()
+        {
+            foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
+                if (!showHolograms || canvas.GetComponent<HolographicCard>() == null) canvas.enabled = false;
+        }
+        void FrameCards(HolographicBattleMenu menu)
+        {
+            var bounds = new Bounds(menu.Cards[0].transform.position, Vector3.zero);
+            foreach (var card in menu.Cards)
+            {
+                var corners = new Vector3[4];
+                card.GetComponent<RectTransform>().GetWorldCorners(corners);
+                foreach (var corner in corners) bounds.Encapsulate(corner);
+            }
+            var forward = menu.transform.forward;
+            var right = menu.transform.right;
+            float tanV = Mathf.Tan(30 * Mathf.Deg2Rad), tanH = tanV * recordingCamera.aspect;
+            float distance = 3.2f;
+            foreach (var card in menu.Cards)
+            {
+                var corners = new Vector3[4];
+                card.GetComponent<RectTransform>().GetWorldCorners(corners);
+                foreach (var corner in corners)
+                {
+                    var offset = corner - bounds.center;
+                    distance = Mathf.Max(distance, Mathf.Abs(offset.y) / tanV - Vector3.Dot(offset, forward),
+                        Mathf.Abs(Vector3.Dot(offset, right)) / tanH - Vector3.Dot(offset, forward));
+                }
+            }
+            recordingCamera.fieldOfView = 60;
+            recordingCamera.transform.position = bounds.center - forward * distance * 1.18f;
+            recordingCamera.transform.LookAt(bounds.center);
+        }
+        IEnumerator SelectWithHologram(BattlePrototypeController battle, BattleCardCategory category, BattleCardCollection? collection, string skill)
+        {
+            battle.Menu.ShowCategories();
+            yield return new WaitForSecondsRealtime(.38f);
+            FrameCards(battle.Menu);
+            yield return new WaitForSecondsRealtime(.5f);
+            battle.Menu.OpenCategory(category);
+            yield return new WaitForSecondsRealtime(.38f);
+            FrameCards(battle.Menu);
+            yield return new WaitForSecondsRealtime(.5f);
+            if (collection.HasValue)
+            {
+                battle.Menu.OpenCollection(collection.Value);
+                yield return new WaitForSecondsRealtime(.38f);
+                FrameCards(battle.Menu);
+                yield return new WaitForSecondsRealtime(.6f);
+            }
+            HolographicCard selected = null;
+            foreach (var card in battle.Menu.Cards) if (card.Key == skill) selected = card;
+            if (selected == null) throw new InvalidOperationException("Hologram card missing: " + skill);
+            selected.Activate();
+            yield return new WaitForSecondsRealtime(.38f);
+            FrameCards(battle.Menu);
+            yield return new WaitForSecondsRealtime(.75f);
+            if (battle.Menu.Selection?.id != skill || battle.Menu.Cards.Count != 1 ||
+                !battle.Menu.Cards[0].GetComponent<Canvas>().enabled)
+                throw new InvalidOperationException("Expanded selected hologram missing: " + skill);
+            File.WriteAllText(Path.Combine(output, "menu-" + skill + ".txt"), "PASS: original expanded and selected hologram visible");
+            menuSelections++;
+            recordingCamera.fieldOfView = 48;
+            recordingCamera.transform.position = battleCameraPosition;
+            recordingCamera.transform.LookAt(battleCameraTarget);
         }
         IEnumerator Run()
         {
@@ -58,17 +130,21 @@ namespace YuanQi3D.Diagnostics
             var center = (player.position + enemy.position) / 2;
             var side = Vector3.Cross(Vector3.up, enemy.position - player.position).normalized;
             var camera = Camera.main;
+            recordingCamera = camera;
             camera.fieldOfView = 48;
             camera.transform.position = center + side * 18 + Vector3.up * 7;
             camera.transform.LookAt(center + Vector3.up * 1);
-            foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None)) canvas.enabled = false;
+            battleCameraPosition = camera.transform.position;
+            battleCameraTarget = center + Vector3.up * 1;
+            HideRecordingOverlays();
             Cursor.visible = false;
             yield return new WaitForSecondsRealtime(.5f);
             times = new StreamWriter(Path.Combine(output, "frame-times.csv"));
             times.WriteLine("file,realtime_seconds");
             start = Time.realtimeSinceStartup; recording = true;
             StartCoroutine(CaptureFrames());
-            yield return new WaitForSecondsRealtime(1.8f);
+            if (showHolograms) yield return SelectWithHologram(battle, BattleCardCategory.Foundation, null, "Energy");
+            else yield return new WaitForSecondsRealtime(1.8f);
             battle.CurrentBattle.Confirm(2, "Energy", 0);
             if (!battle.ConfirmAction("Energy", 0)) throw new InvalidOperationException("Energy rejected");
             yield return new WaitUntil(() => !battle.IsPresenting);
@@ -77,7 +153,8 @@ namespace YuanQi3D.Diagnostics
             battle.AdvanceResult();
             if (threeRounds)
             {
-                yield return new WaitForSecondsRealtime(.8f);
+                if (showHolograms) yield return SelectWithHologram(battle, BattleCardCategory.Physical, BattleCardCollection.Guns, "SingleGun");
+                else yield return new WaitForSecondsRealtime(.8f);
                 battle.CurrentBattle.Confirm(2, "Light", 0);
                 if (!battle.ConfirmAction("SingleGun", 2)) throw new InvalidOperationException("SingleGun rejected");
                 File.WriteAllText(Path.Combine(output, "gun-time.txt"), (Time.realtimeSinceStartup-start).ToString("F6",CultureInfo.InvariantCulture));
@@ -93,11 +170,15 @@ namespace YuanQi3D.Diagnostics
                 battle.AdvanceResult();
                 File.WriteAllText(Path.Combine(output, "gun-result.txt"), "PASS: original SingleGun projectile and opponent Light; both survived");
             }
-            yield return new WaitForSecondsRealtime(1.5f);
-            battle.Menu.OpenCategory(YuanQi3D.UI.BattleCardCategory.Element);
-            battle.Menu.ChooseSlot(1); battle.Menu.ChooseSlot(1);
-            if (battle.Menu.Selection == null) battle.Menu.ChooseSlot(1);
-            yield return new WaitForSecondsRealtime(1.3f);
+            if (showHolograms) yield return SelectWithHologram(battle, BattleCardCategory.Element, BattleCardCollection.BasicElement, "Light");
+            else
+            {
+                yield return new WaitForSecondsRealtime(1.5f);
+                battle.Menu.OpenCategory(BattleCardCategory.Element);
+                battle.Menu.ChooseSlot(1); battle.Menu.ChooseSlot(1);
+                if (battle.Menu.Selection == null) battle.Menu.ChooseSlot(1);
+                yield return new WaitForSecondsRealtime(1.3f);
+            }
             battle.CurrentBattle.Confirm(2, "Dark", 1);
             if (!battle.ConfirmAction("Light", 0)) throw new InvalidOperationException("Light rejected");
             File.WriteAllText(Path.Combine(output, "clash-time.txt"), (Time.realtimeSinceStartup-start).ToString("F6",CultureInfo.InvariantCulture));
@@ -110,10 +191,11 @@ namespace YuanQi3D.Diagnostics
             if (!simultaneous || battle.CurrentBattle.Health(2) != 0) throw new InvalidOperationException("Combined effects / defeat missing");
             var animator = enemy.GetComponentInChildren<Animator>();
             if (!animator.GetCurrentAnimatorStateInfo(0).IsName("Defeat")) throw new InvalidOperationException("Defeat animation missing");
+            if (showHolograms && menuSelections != (threeRounds ? 3 : 2)) throw new InvalidOperationException("Hologram selection stages missing");
             float finishAt = Mathf.Max(threeRounds ? 18 : 14, Time.realtimeSinceStartup-start + 1.5f);
             while (Time.realtimeSinceStartup-start < finishAt) yield return null;
             recording = false; times.Close();
-            File.WriteAllText(Path.Combine(output, "result.txt"), $"PASS: {(threeRounds ? "Energy/Energy, SingleGun/Light, Light/Dark; " : "")}original Light + Dark effects overlapped, enemy defeated; {frame} real rendered frames; timescale={Time.timeScale}");
+            File.WriteAllText(Path.Combine(output, "result.txt"), $"PASS: {(threeRounds ? "Energy/Energy, SingleGun/Light, Light/Dark; " : "")}original Light + Dark effects overlapped, enemy defeated; {frame} real rendered frames; timescale={Time.timeScale}; visible hologram selections={menuSelections}");
             Application.Quit(0);
         }
     }
