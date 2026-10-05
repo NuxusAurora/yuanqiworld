@@ -850,3 +850,12 @@ Unity Player 的 `resizableWindow` 原为 0，导致 Windows 程序窗口无法�
 - 证据：C:/Users/jacky/Documents/Codex/2026-10-05/task/yuanqi-hologram-evidence，含原始帧、frame-times.csv、三个menu-PASS、gun/result-PASS、encode_verify.py、verification.json。完整可复用Player：同task下yuanqi-hologram-player。
 - 结构复核仅夹具范围：Diagnostics单向调用原Menu与Controller；相机和记录生命周期由夹具拥有，无业务反向依赖。原UI美术未改；新取景以实际截图为准。
 - 下一步：用户查看桌面新版元气成片并自行决定发送；未上传、发布、推送。
+
+## 统一上帝视角与左侧全息菜单（2026-10-05）
+
+- 按用户修正整段统一原俯视同框镜头，元气/单枪/光明三次选择不再切到卡面近景。仅在录制夹具 -overheadHolograms 模式将左侧Player根部的原菜单朝向观察镜头；原WorldSpace卡牌布局、展开动画、素材和操作入口保留，未改变战斗规则或角色站位。
+- 逐帧相机位置/朝向/48度视野检查通过；菜单归属左侧角色，所有展开卡牌角点位于镜头内。三个原卡牌选择PASS、单枪实弹对光明PASS、最终光暗重叠及敌方Defeat PASS。已查看全程时间序列和左侧全息卡牌实录截图。
+- 一次必要构建 #255 成功退出0，录制复用同一Player，没有重复构建或全量测试。成片 20.23秒、2101917字节；569真实帧，实际约28.2fps；正常速度、1280x720、30fps输出、H.264、yuv420p、fast-start，无音轨、无新增音乐字幕。
+- 完整解码及黑帧检查通过，开头无加载等待，结尾倒地后停留。桌面作品宣传片/yuanqi-light-dark.mp4及同名JPG已替换，小白哈希未变，旧版备份在新证据previous-version目录。
+- 证据/脚本/原始帧：C:/Users/jacky/Documents/Codex/2026-10-05/task/yuanqi-overhead-evidence；完整Player：同task下yuanqi-overhead-player。录制夹具单向依赖既有Menu/Controller；业务代码无反向依赖，本次仅录像相机和菜单观察朝向变化。
+- 下一步：用户查看桌面新版。复录直接使用保存Player；未上传、发布或推送。

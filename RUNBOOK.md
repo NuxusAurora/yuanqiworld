@@ -183,3 +183,9 @@ rtk proxy powershell -NoProfile -Command '$py="C:/Users/jacky/.cache/codex-runti
 - 完整Player：C:/Users/jacky/Documents/Codex/2026-10-05/task/yuanqi-hologram-player/SingleGunSlice.exe。
 - 参数：`-screen-width 1280 -screen-height 720 -screen-fullscreen 0 -lightDarkShowcase <全新截图目录> -gunLightDarkShowcase -hologramShowcase -logFile <绝对日志路径>`。录制夹具自动展示原卡牌分类/集合/招式/已选详情，再切回同框战斗；原展开动画保留。检查menu-Energy.txt、menu-SingleGun.txt、menu-Light.txt、gun-result.txt、result.txt均PASS，并看实际卡牌画面。
 - JPEG95与frame-times.csv按真实时间编码，脚本及完整证据见task/yuanqi-hologram-evidence。普通录制未传-hologramShowcase时沿用旧模式。复录无需重建。
+
+### 统一上帝视角（2026-10-05）
+
+- 当前录像Player：C:/Users/jacky/Documents/Codex/2026-10-05/task/yuanqi-overhead-player/SingleGunSlice.exe。
+- 在三回合全息录像参数后加 `-overheadHolograms`，即 `-lightDarkShowcase <全新截图目录> -gunLightDarkShowcase -hologramShowcase -overheadHolograms -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -logFile <绝对日志>`。
+- 左侧Player的原WorldSpace菜单朝向固定观察镜头，选择/对局均保持48度俯视同框；每帧检查相机不变，展开时检查卡牌角点未出界。检查三个menu-PASS、gun/result-PASS，result须含fixed overhead camera=True，并查看实际全程画面。编码和证据见task/yuanqi-overhead-evidence；复录无需构建。

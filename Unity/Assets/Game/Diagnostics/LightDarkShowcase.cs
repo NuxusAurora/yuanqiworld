@@ -16,6 +16,7 @@ namespace YuanQi3D.Diagnostics
         string output; float start; bool recording; int frame; StreamWriter times;
         bool threeRounds;
         bool showHolograms;
+        bool overheadHolograms;
         int menuSelections;
         Vector3 battleCameraPosition, battleCameraTarget;
         Camera recordingCamera;
@@ -30,6 +31,7 @@ namespace YuanQi3D.Diagnostics
             driver.output = Path.GetFullPath(args[index + 1]);
             driver.threeRounds = Array.IndexOf(args, "-gunLightDarkShowcase") >= 0;
             driver.showHolograms = Array.IndexOf(args, "-hologramShowcase") >= 0;
+            driver.overheadHolograms = Array.IndexOf(args, "-overheadHolograms") >= 0;
             Directory.CreateDirectory(driver.output);
             Application.runInBackground = true;
             QualitySettings.vSyncCount = 0;
@@ -42,6 +44,10 @@ namespace YuanQi3D.Diagnostics
             {
                 yield return new WaitForEndOfFrame();
                 if (!recording) break;
+                if (overheadHolograms && (Vector3.Distance(recordingCamera.transform.position, battleCameraPosition) > .001f ||
+                    Vector3.Angle(recordingCamera.transform.forward, battleCameraTarget - battleCameraPosition) > .01f ||
+                    Mathf.Abs(recordingCamera.fieldOfView - 48) > .001f))
+                    throw new InvalidOperationException("Overhead recording camera moved");
                 float t = Time.realtimeSinceStartup - start;
                 var image = ScreenCapture.CaptureScreenshotAsTexture();
                 string name = $"frame-{frame++:D5}.jpg";
@@ -58,6 +64,21 @@ namespace YuanQi3D.Diagnostics
         }
         void FrameCards(HolographicBattleMenu menu)
         {
+            if (overheadHolograms)
+            {
+                foreach (var card in menu.Cards)
+                {
+                    var corners = new Vector3[4];
+                    card.GetComponent<RectTransform>().GetWorldCorners(corners);
+                    foreach (var corner in corners)
+                    {
+                        var view = recordingCamera.WorldToViewportPoint(corner);
+                        if (view.z <= 0 || view.x < 0 || view.x > 1 || view.y < 0 || view.y > 1)
+                            throw new InvalidOperationException("Left actor hologram outside the fixed camera: " + card.Key);
+                    }
+                }
+                return;
+            }
             var bounds = new Bounds(menu.Cards[0].transform.position, Vector3.zero);
             foreach (var card in menu.Cards)
             {
@@ -136,6 +157,14 @@ namespace YuanQi3D.Diagnostics
             camera.transform.LookAt(center + Vector3.up * 1);
             battleCameraPosition = camera.transform.position;
             battleCameraTarget = center + Vector3.up * 1;
+            if (overheadHolograms)
+            {
+                // The original menu stays rooted at the left player's position.
+                // Face its existing world-space cards toward the observer camera.
+                battle.Menu.transform.rotation = Quaternion.LookRotation(Vector3.ProjectOnPlane(camera.transform.forward, Vector3.up));
+                if (camera.WorldToViewportPoint(player.position).x >= camera.WorldToViewportPoint(enemy.position).x)
+                    throw new InvalidOperationException("Player must be the left actor");
+            }
             HideRecordingOverlays();
             Cursor.visible = false;
             yield return new WaitForSecondsRealtime(.5f);
@@ -195,7 +224,7 @@ namespace YuanQi3D.Diagnostics
             float finishAt = Mathf.Max(threeRounds ? 18 : 14, Time.realtimeSinceStartup-start + 1.5f);
             while (Time.realtimeSinceStartup-start < finishAt) yield return null;
             recording = false; times.Close();
-            File.WriteAllText(Path.Combine(output, "result.txt"), $"PASS: {(threeRounds ? "Energy/Energy, SingleGun/Light, Light/Dark; " : "")}original Light + Dark effects overlapped, enemy defeated; {frame} real rendered frames; timescale={Time.timeScale}; visible hologram selections={menuSelections}");
+            File.WriteAllText(Path.Combine(output, "result.txt"), $"PASS: {(threeRounds ? "Energy/Energy, SingleGun/Light, Light/Dark; " : "")}original Light + Dark effects overlapped, enemy defeated; {frame} real rendered frames; timescale={Time.timeScale}; visible hologram selections={menuSelections}; fixed overhead camera={overheadHolograms}");
             Application.Quit(0);
         }
     }
