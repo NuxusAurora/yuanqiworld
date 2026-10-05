@@ -1,0 +1,62 @@
+{
+  "boundMeshCount": 29,
+  "boneCount": 52,
+  "continuousHands": [
+    {
+      "name": "Zero07_ContinuousHand_L",
+      "connectedComponents": 1,
+      "closedManifold": true
+    },
+    {
+      "name": "Zero07_ContinuousHand_R",
+      "connectedComponents": 1,
+      "closedManifold": true
+    }
+  ],
+  "poseChecks": [
+    {
+      "action": "Idle",
+      "frames": 3,
+      "maxExtent": 1.721221412110026
+    },
+    {
+      "action": "Walk",
+      "frames": 3,
+      "maxExtent": 1.6731137949973345
+    },
+    {
+      "action": "Run",
+      "frames": 3,
+      "maxExtent": 1.492758885025978
+    },
+    {
+      "action": "ArmedIdle",
+      "frames": 3,
+      "maxExtent": 1.7207853220170364
+    },
+    {
+      "action": "JumpStart",
+      "frames": 3,
+      "maxExtent": 1.6953129097819328
+    },
+    {
+      "action": "JumpLoop",
+      "frames": 3,
+      "maxExtent": 1.6953129097819328
+    },
+    {
+      "action": "JumpLand",
+      "frames": 3,
+      "maxExtent": 1.6896431157365441
+    }
+  ],
+  "wristAlignmentFrames": 345,
+  "maximumPosedHandEdgeMeters": 0.003913213795016643,
+  "fbxRoundtrip": "PASS: same bound mesh count, 52 bones, materials, vertex weights",
+  "glbImporterBoneDisplayHelpers": [
+    "Icosphere"
+  ],
+  "glbRoundtrip": "PASS: same bound mesh count, 52 bones, materials, vertex weights",
+  "unityIntegration": "Not performed; standalone bound Blender/FBX/GLB assets",
+  "status": "PASS"
+}

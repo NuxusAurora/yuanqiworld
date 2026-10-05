@@ -1,0 +1,59 @@
+{
+  "part": "forearm",
+  "service": "http://127.0.0.1:8081",
+  "params": {
+    "steps": 5,
+    "guidance_scale": 5.0,
+    "seed": 100810,
+    "octree_resolution": 256,
+    "check_box_rembg": true,
+    "num_chunks": 8000,
+    "randomize_seed": false
+  },
+  "seed": 100810,
+  "stats": {
+    "model": {
+      "shapegen": "tencent/Hunyuan3D-2mv/hunyuan3d-dit-v2-mv-turbo",
+      "texgen": "D:\\tool\\hunyuan3d\\Hunyuan3D2_WinPortable\\HuggingFaceHub\\models--tencent--Hunyuan3D-2\\snapshots\\9cd649ba6913f7a852e3286bad86bfa9a2d83dcf"
+    },
+    "params": {
+      "caption": null,
+      "steps": 5,
+      "guidance_scale": 5.0,
+      "seed": 100810,
+      "octree_resolution": 256,
+      "check_box_rembg": true,
+      "num_chunks": 8000
+    },
+    "number_of_faces": 208164,
+    "number_of_vertices": 59264,
+    "time": {
+      "remove background": 0.39252281188964844,
+      "shape generation": 16.699244260787964,
+      "export to trimesh": 0.040990352630615234,
+      "face reduction": 1.3635942935943604,
+      "texture generation": 54.27055764198303,
+      "total": 72.78607058525085
+    }
+  },
+  "seconds": 74.06676769256592,
+  "views": {
+    "front": {
+      "file": "front.png",
+      "sha256": "e72a728b692938e78f74a0c230878775fa3202b233038f19896df139f704d1df"
+    },
+    "back": {
+      "file": "back.png",
+      "sha256": "9f4e329beeb109fb4ca3afc5dfe45e534eb5da04d719f3f7c79247f8e7cd7c96"
+    },
+    "left": {
+      "file": "left.png",
+      "sha256": "94a6e0cca4617c73285ddb77d82f4a46004787d2fed7b2e4b93849f9819828f3"
+    },
+    "right": {
+      "file": "right.png",
+      "sha256": "044fbb36f28a7ba2bbf241abd247ed11c2a324d795fce8ac763d2d784e09fbaf"
+    }
+  },
+  "status": "Generated source; assembly and visual inspection pending"
+}

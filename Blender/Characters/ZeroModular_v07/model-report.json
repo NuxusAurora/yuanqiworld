@@ -1,0 +1,56 @@
+{
+  "availableParts": [
+    "head",
+    "torso",
+    "pants",
+    "forearm",
+    "boot"
+  ],
+  "bones": 52,
+  "parts": {
+    "head": {
+      "sourceTriangles": 38906,
+      "removedFloaterVertices": 673,
+      "height": 0.3,
+      "bottom": 1.425
+    },
+    "torso": {
+      "sourceTriangles": 39974,
+      "removedFloaterVertices": 19,
+      "height": 0.5,
+      "bottom": 0.965
+    },
+    "pants": {
+      "sourceTriangles": 40000,
+      "removedFloaterVertices": 0,
+      "height": 0.745,
+      "bottom": 0.25
+    },
+    "forearm": {
+      "sourceTriangles": 40000,
+      "removedFloaterVertices": 0,
+      "height": 0.3,
+      "bottom": 0.775
+    },
+    "boot": {
+      "sourceTriangles": 40000,
+      "removedFloaterVertices": 0,
+      "height": 0.315,
+      "bottom": 0
+    }
+  },
+  "stage": "bound modular assembly; visual review required",
+  "handRefinement": "Continuous palm/thumb/finger surfaces, anatomical rest alignment, shared wrist blend, calibrated wrist poses",
+  "meshCount": 29,
+  "triangles": 218550,
+  "actions": [
+    "Walk",
+    "Run",
+    "JumpStart",
+    "JumpLoop",
+    "JumpLand",
+    "Idle",
+    "ArmedIdle"
+  ],
+  "weights": "Every vertex normalized and bound to the shared armature"
+}

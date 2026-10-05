@@ -1,5 +1,14 @@
 # 新 Agent 运行指南
 
+## 零 v07 分件建模与骨架（2026-10-05）
+
+- 制作入口：`Blender/Characters/ZeroModular_v07/ZeroModular_v07.blend`；绑定导出为同名 FBX/GLB，尚未替换 `Unity/Assets/Art/Characters/ZeroV04Game.fbx`。现有游戏入口及控制器不变。
+- 完整四视图在 `References/`；五个部件的小四视图、20 张独立输入、原始混元模型和生成时绑定的 `rigged.glb` 在 `Parts/`。来源及提示词见 `PROMPTS.md`，实际参数在每件 `HunyuanSource/generation.json`。
+- 裁图：`rtk proxy python -X utf8 Tools/BlenderAutomation/prepare_zero_modular_views.py head torso pants forearm boot`。分件生成：`rtk proxy python -u -X utf8 Tools/BlenderAutomation/generate_zero_modular.py --url http://127.0.0.1:8081`，需先启动已加载贴图的 MV 服务；每件生成后立即运行 Blender 绑定，已有回执会保留。本轮 8080 是其他服务，使用独立 8081，结束后关闭。
+- 只拼接/绑定/预览：`rtk proxy "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" --background --factory-startup --python-exit-code 1 --python Tools/BlenderAutomation/build_zero_modular.py -- --final --render`。重建会更新本 v07 制作文件，先保存人工修改；不需要重新生成混元。
+- 核验：同样 Blender 命令将脚本换成 `Tools/BlenderAutomation/verify_zero_modular.py`，不带末尾参数；成功输出 `ZERO_MODULAR_VERIFY_PASS` 并写 `verification.json`。覆盖连续手部拓扑、权重、七动作姿态、全帧腕部轴线与 FBX/GLB 回读。实际观察 `Review/` 的四面、整体和三张 `hand-*.png`；技术通过不等于最终美术验收。
+- 手部由 `Tools/BlenderAutomation/zero_modular_hands.py` 重建，掌指为连续网格，52 骨名称/层级保留，但双手静止方向及 v07 动作腕指姿态已校准。腰刀复用原资产。动作保留在 Blend 中，FBX/GLB 交付骨架和静止绑定网格，不内嵌烘焙动作。无实际枪械握持或 Unity Player 接入验收；后续替换需重校武器接触，并遵循 Unity 队列与可见验收。
+
 ## 海崖训练场与环形竞技庭院（2026-09-28）
 
 - 正式入口：Builds/SingleGunSlice.exe → 主房间人机门进入海崖对战；联网模式门靠近按 E 并走入，只进入离线庭院场景预览。

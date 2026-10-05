@@ -1,0 +1,30 @@
+{
+  "source": "turnaround.png",
+  "boxes": {
+    "front": [
+      16,
+      0,
+      458,
+      1024
+    ],
+    "back": [
+      458,
+      0,
+      867,
+      1024
+    ],
+    "left": [
+      900,
+      0,
+      1103,
+      1024
+    ],
+    "right": [
+      1256,
+      0,
+      1516,
+      1024
+    ]
+  },
+  "use": "Assembly proportions only; use isolated Parts views for Hunyuan"
+}

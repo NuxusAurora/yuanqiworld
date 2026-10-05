@@ -1,0 +1,117 @@
+"""Verify continuous hands, aligned wrist motion, skinning and export round trips."""
+import json
+import math
+from pathlib import Path
+import bpy
+import bmesh
+import numpy as np
+
+ROOT=Path(__file__).resolve().parents[2]
+ASSET=ROOT/'Blender/Characters/ZeroModular_v07'
+report={}
+
+
+def positions(obj,deps):
+    evaluated=obj.evaluated_get(deps)
+    mesh=evaluated.to_mesh()
+    points=np.array([tuple(evaluated.matrix_world@v.co) for v in mesh.vertices])
+    evaluated.to_mesh_clear()
+    return points
+
+
+bpy.ops.wm.open_mainfile(filepath=str(ASSET/'ZeroModular_v07.blend'))
+rig=bpy.data.objects['ZeroV04Rig']
+rig.animation_data.action=None
+for b in rig.pose.bones:b.matrix_basis.identity()
+bpy.context.view_layer.update()
+meshes=[o for o in bpy.context.scene.objects if o.type=='MESH']
+assert len(rig.data.bones)==52
+for obj in meshes:
+    assert obj.find_armature()==rig,obj.name
+    for vertex in obj.data.vertices:
+        assert all(math.isfinite(v) for v in vertex.co)
+        assert abs(sum(g.weight for g in vertex.groups)-1)<.0001,(obj.name,vertex.index)
+report['boundMeshCount']=len(meshes)
+report['boneCount']=len(rig.data.bones)
+hands=[o for o in meshes if o.name.startswith('Zero07_ContinuousHand_')]
+assert len(hands)==2
+report['continuousHands']=[]
+hand_edges={}
+for obj in hands:
+    bm=bmesh.new();bm.from_mesh(obj.data)
+    assert all(e.is_manifold for e in bm.edges),obj.name
+    unseen=set(bm.verts);components=0
+    while unseen:
+        stack=[unseen.pop()];components+=1
+        while stack:
+            for edge in stack.pop().link_edges:
+                for v in edge.verts:
+                    if v in unseen:unseen.remove(v);stack.append(v)
+    assert components==1,(obj.name,components)
+    bm.free()
+    indices=np.array([tuple(e.vertices) for e in obj.data.edges])
+    hand_edges[obj.name]=indices
+    report['continuousHands'].append({'name':obj.name,'connectedComponents':components,'closedManifold':True})
+assert not any('Z02_Glove_' in o.name or 'Z02_Thumb_' in o.name for o in meshes)
+report['poseChecks']=[]
+report['wristAlignmentFrames']=0
+for action_name in ('Idle','Walk','Run','ArmedIdle','JumpStart','JumpLoop','JumpLand'):
+    action=bpy.data.actions.get(action_name)
+    assert action,action_name
+    rig.animation_data.action=action
+    if action.slots:rig.animation_data.action_slot=action.slots[0]
+    for frame in range(int(action.frame_range[0]),int(action.frame_range[1])+1):
+        bpy.context.scene.frame_set(frame);bpy.context.view_layer.update()
+        for side in ('L','R'):
+            arm=rig.pose.bones['Forearm.'+side];hand=rig.pose.bones['Hand.'+side]
+            a=(arm.tail-arm.head).normalized();b=(hand.tail-hand.head).normalized()
+            angle=math.degrees(a.angle(b))
+            assert angle<.1,(action_name,frame,side,angle)
+            assert (hand.head-arm.tail).length<.00001
+        report['wristAlignmentFrames']+=1
+    maxextent=0
+    for frame in (int(action.frame_range[0]),int(sum(action.frame_range)/2),int(action.frame_range[1])):
+        bpy.context.scene.frame_set(frame);bpy.context.view_layer.update()
+        deps=bpy.context.evaluated_depsgraph_get()
+        evaluated={o.name:positions(o,deps) for o in meshes}
+        points=np.concatenate(list(evaluated.values()))
+        assert np.isfinite(points).all(),(action_name,frame)
+        extent=points.max(axis=0)-points.min(axis=0)
+        assert max(extent)<3,(action_name,frame,extent)
+        maxextent=max(maxextent,float(max(extent)))
+        for obj in hands:
+            p=evaluated[obj.name];e=hand_edges[obj.name]
+            longest=float(np.linalg.norm(p[e[:,0]]-p[e[:,1]],axis=1).max())
+            assert longest<.012,(action_name,frame,obj.name,longest)
+            report['maximumPosedHandEdgeMeters']=max(report.get('maximumPosedHandEdgeMeters',0),longest)
+    report['poseChecks'].append({'action':action_name,'frames':3,'maxExtent':maxextent})
+
+expected_count=len(meshes)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.fbx(filepath=str(ASSET/'ZeroModular_v07.fbx'))
+meshes=[o for o in bpy.context.scene.objects if o.type=='MESH']
+rigs=[o for o in bpy.context.scene.objects if o.type=='ARMATURE']
+assert len(rigs)==1
+assert len(rigs[0].data.bones)==52
+assert len(meshes)==expected_count,(len(meshes),expected_count)
+assert all(o.find_armature()==rigs[0] for o in meshes)
+for obj in meshes:
+    assert obj.data.materials,obj.name
+    for v in obj.data.vertices:
+        assert v.groups,(obj.name,v.index)
+report['fbxRoundtrip']='PASS: same bound mesh count, 52 bones, materials, vertex weights'
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=str(ASSET/'ZeroModular_v07.glb'))
+rigs=[o for o in bpy.context.scene.objects if o.type=='ARMATURE']
+assert len(rigs)==1 and len(rigs[0].data.bones)==52
+custom_shapes={p.custom_shape for p in rigs[0].pose.bones if p.custom_shape}
+meshes=[o for o in bpy.context.scene.objects if o.type=='MESH' and o not in custom_shapes]
+report['glbImporterBoneDisplayHelpers']=[o.name for o in custom_shapes]
+assert len(meshes)==expected_count,(len(meshes),expected_count,[o.name for o in meshes])
+assert all(o.find_armature()==rigs[0] and o.data.materials for o in meshes)
+assert all(v.groups for o in meshes for v in o.data.vertices)
+report['glbRoundtrip']='PASS: same bound mesh count, 52 bones, materials, vertex weights'
+report['unityIntegration']='Not performed; standalone bound Blender/FBX/GLB assets'
+report['status']='PASS'
+(ASSET/'verification.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
+print('ZERO_MODULAR_VERIFY_PASS',json.dumps(report))

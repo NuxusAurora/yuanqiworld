@@ -1,0 +1,19 @@
+{
+  "scope": "Four sides and open/flexed/grip hand close-ups reviewed; no Unity or actual weapon contact acceptance",
+  "findings": "Continuous wrist silhouette; separate fingers; no overlapping cuff shells or torn thumb web in inspected close-ups",
+  "limitations": "Stylized hands; no fingernail detail. Hair, face and garment detail remain first-pass. Weapon grip requires contact fitting.",
+  "files": {
+    "back.png": "074e309f3faf6d4aaff5bba7c8b4c13341b5dd7bb4fd75402c760a89e2924056",
+    "face.png": "daf9767eefcbac758c784e4f13cad0581b1df86801d91e5dc7d2e6a531b5c15d",
+    "front.png": "c325e1f1c7ae9e1a344282928f158402edca10b057597234a27c2bd01f6ee606",
+    "hand-fist.png": "7ae559a43cb7945da1d61a10b5d91d9f3fa41f8d7dbe4f01a9ed6381d8018cd9",
+    "hand-grip.png": "6122728dee66a8b939fd11e8ca329288148f13671102deb685a9d32432aa48bf",
+    "hand-open.png": "648359ffa565bd3e1071287811c96c09dafae27b92538fb74f30aa8e3522352e",
+    "hero.png": "1edc558fdf1a2e5524a4705e7b700ccba2e2b618e1100a146e95ef84a1b153ce",
+    "idle.png": "b8731354c3471d4ed86c35f255db495ca27b073118e0201bb667059418fda24c",
+    "left.png": "310b81aa24aa329a44f0814714afe07daccab781af8a12d71b86dd9ef25019a7",
+    "right.png": "7c11a27610552bbfdb8b0539af5fe3bdae8de2d2edfb5ce4ea8cf947b058fe5d",
+    "run.png": "a2f84d49a2d828709ba00b5a4eefec25e4bc5674def6add9ad085db5ca75bfeb",
+    "walk.png": "4253a26b0d65ca359b7387879d9fcb29aa21542c5fc532914dd3faf7f0f1fcb3"
+  }
+}

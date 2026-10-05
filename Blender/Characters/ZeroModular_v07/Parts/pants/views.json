@@ -1,0 +1,56 @@
+{
+  "source": "turnaround.png",
+  "source_sha256": "6f3a1322ada3cce37210d7c18dd7f132dc5f9a6dd9018d474b09d692d40b63dd",
+  "source_size": [
+    1536,
+    1024
+  ],
+  "common_crop_canvas": 886,
+  "output_size": [
+    768,
+    768
+  ],
+  "method": "column separation; crop and uniform-scale white padding; no painted changes",
+  "views": {
+    "front": {
+      "file": "front.png",
+      "source_box": [
+        45,
+        93,
+        440,
+        857
+      ],
+      "sha256": "431ca6b504786a5a4744a2c3629741b3ef8f560c02b893c301117f548f651e21"
+    },
+    "back": {
+      "file": "back.png",
+      "source_box": [
+        454,
+        93,
+        858,
+        857
+      ],
+      "sha256": "d370e0e9e6074d9bf36eecf69ff58eaf57b1381f8faefc77d24e1d36f47b4b93"
+    },
+    "left": {
+      "file": "left.png",
+      "source_box": [
+        917,
+        93,
+        1140,
+        857
+      ],
+      "sha256": "640fd961449a72cb0c1184acaa53c714ab97824bf087fb2f52990a386ba36d59"
+    },
+    "right": {
+      "file": "right.png",
+      "source_box": [
+        1240,
+        93,
+        1468,
+        857
+      ],
+      "sha256": "76e62049ee1f60ecbc7f4b579000d32b87045062e89db7b876728c11c3cc39a0"
+    }
+  }
+}
