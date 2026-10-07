@@ -1,5 +1,14 @@
 # 新 Agent 运行指南
 
+## 光明 LightNova 与击杀黑暗净化（2026-10-07）
+
+- 正式入口 `Builds/SingleGunSlice.exe`；第 2 局在元素 → 初级元素选择光明（无需单选目标）。保留双手画圈手势，脚下法阵/光柱蓄力约 1.05 秒，金白双层光墙 360° 扩散到 26 米，约 5.75 秒结束。若规则判定黑暗被光明击杀，在光墙到达时播放黑暗球挣扎/裂光/碎裂净化/光点升空，随后原倒地；多个光明不重复生成净化。
+- 源码：`Unity/Assets/Game/Battle/LightSkillVfx.cs`、`LightNova.cs`、`DarkOrb.cs`、`Skills/LightPresentation.cs`。只读净化快照经 `BattlePresentationPlayer` → `SkillPlaybackContext` 传递；领域规则不依赖特效。原稿/哈希在 `Reference/VFX/`，URP 模板在 `Resources/YuanQi/Battle/VFX/LightNova/`、`DarkOrb/`。
+- FIFO 定向验证：EditMode `PresentationAssetTests;HolyVfxAssetTests`；PlayMode `LightSkillVfxTests;LightningSkillVfxTests;IceSkillVfxTests;ThunderboltSkillVfxTests;SliceFlowTests`，之后标准 `validate.py build`。取消释放生成材质/贴图/网格；法阵与净化球维持世界位置。未扫到的待净化实例随光明结束销毁，已触发的净化粒子可播完，避免视觉阻塞回合退出。
+- 可见 Player：`-acceptanceCapture -lightReview -acceptanceOutput <新绝对目录>`，由 `Diagnostics/LightNovaAcceptance.cs` 捕获实际手势、法阵/光柱、双层光墙、黑暗裂纹/碎片/烟雾/光点、倒地、消散，以及无黑暗时无净化。读取 `result.txt`、退出码与全部 PNG；技术 PASS 之后仍须查看图片。
+- 本任务独立 Player 与截图：`Generated/Acceptance/light-nova-purification-20261007/`；测试/构建证据：`Generated/Validation/light-nova-purification-20261007/`。黑暗 DarkBeam 的准备/使用两段为另一个任务，参见对应运行条目。
+
+
 ## 冰冻状态大冰块（2026-10-07）
 
 - 正式入口 `Builds/SingleGunSlice.exe`：第 5 局寒冰命中后，规则 Frozen 的角色被半透明切角大冰块完整包裹，冰面有浅蓝霜边和稀疏裂纹；下一冰冻回合结束后清除。反弹冻结施法者、格挡无冰块，均沿用现有规则。

@@ -1,24 +1,26 @@
 using YuanQi3D.Common;
 using System;
-using System.Linq;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace YuanQi3D.Battle
 {
-    /// <summary>Hand light, two-hand casting gesture, and an arena-wide holy ripple.</summary>
+    /// <summary>Hand light, two-hand casting gesture, and an arena-wide LightNova with explicitly assigned purification visuals.</summary>
     public sealed class LightSkillVfx : MonoBehaviour, ISkillVfx
     {
         public const float ReleaseDelay = 1.05f;
-        public const float Duration = 2.35f;
+        public const float Duration = ReleaseDelay + LightNova.WaveDuration + LightNova.TailDuration;
         public const float MapRadius = 26f;
 
         private static readonly Color White = new Color(1f, .98f, .88f, 1f);
         private Transform actor, leftArm, leftForearm, leftHand, rightArm, rightForearm, rightHand;
         private Vector3 leftPalmOffset, rightPalmOffset;
-        private Material waveMaterial;
-        private LineRenderer[] waves;
-        private Light[] handLights;
+        private Material handMaterial;
+        private Texture2D handTexture;
+        private readonly List<DarkOrb> purifications = new List<DarkOrb>();
+        public LightNova Nova { get; private set; }
+        public float CastTime => elapsed;
         private Transform[] handGlows;
         private ParticleSystem[] handMotes;
         private Transform[] virtualHands;
@@ -26,8 +28,7 @@ namespace YuanQi3D.Battle
         private bool casting;
 
         public bool IsCasting => casting;
-        public float WaveRadius => casting && elapsed >= ReleaseDelay
-            ? Mathf.Lerp(.2f, MapRadius, Mathf.Clamp01((elapsed - ReleaseDelay) / (Duration - ReleaseDelay))) : 0f;
+        public float WaveRadius => Nova != null ? Nova.WaveRadius : 0f;
 
         public static LightSkillVfx Spawn(Transform caster, Material particleMaterial)
         {
@@ -44,7 +45,7 @@ namespace YuanQi3D.Battle
         {
             casting = true;
             elapsed = 0f;
-            foreach (var wave in waves) wave.enabled = false;
+            Nova = LightNova.Spawn(transform, actor.position, MapRadius, ReleaseDelay);
         }
 
         private void Build(Transform caster, Material particleMaterial)
@@ -68,34 +69,16 @@ namespace YuanQi3D.Battle
                 rightHand = virtualHands[1] = CreateVirtualHand(rightArm, .40f);
             }
 
-            waveMaterial = new Material(particleMaterial) { name = "Holy ripple (runtime)" };
-            waveMaterial.SetTexture("_BaseMap", Texture2D.whiteTexture);
-            waveMaterial.SetFloat("_DstBlend", (float)BlendMode.One);
-            waveMaterial.SetColor("_BaseColor", Color.white);
-            waveMaterial.SetColor("_Color", Color.white);
-            waves = new LineRenderer[3];
-            for (int i = 0; i < waves.Length; i++)
-            {
-                var child = new GameObject("Holy water wave " + (i + 1));
-                child.transform.SetParent(transform, false);
-                var line = child.AddComponent<LineRenderer>();
-                line.sharedMaterial = waveMaterial;
-                line.useWorldSpace = false;
-                line.loop = true;
-                line.positionCount = 128;
-                line.widthMultiplier = i == 0 ? .30f : .14f;
-                line.numCornerVertices = 2;
-                line.shadowCastingMode = ShadowCastingMode.Off;
-                line.receiveShadows = false;
-                line.enabled = false;
-                waves[i] = line;
-            }
-
-            handLights = new Light[2];
+            var template = Resources.Load<Material>("YuanQi/Battle/VFX/LightNova/Particles");
+            if (template == null) throw new InvalidOperationException("Missing holy hand material.");
+            handMaterial = new Material(template) { name = "Holy hands (runtime)" };
+            handMaterial.SetColor("_BaseColor", Color.white);
+            handTexture = CreateHandDot();
+            handMaterial.SetTexture("_BaseMap", handTexture);
             handGlows = new Transform[2];
             handMotes = new ParticleSystem[2];
-            CreateHandGlow(leftHand, 0, particleMaterial);
-            CreateHandGlow(rightHand, 1, particleMaterial);
+            CreateHandGlow(leftHand, 0, handMaterial);
+            CreateHandGlow(rightHand, 1, handMaterial);
         }
 
         private Transform CreateVirtualHand(Transform arm, float side)
@@ -106,22 +89,33 @@ namespace YuanQi3D.Battle
             return anchor;
         }
 
+        private static Texture2D CreateHandDot()
+        {
+            const int size = 32;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            { name = "Holy hand dot (runtime)", wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear };
+            var pixels = new Color[size * size];
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float radius = new Vector2((x + .5f) / size * 2f - 1f, (y + .5f) / size * 2f - 1f).magnitude;
+                    float alpha = Mathf.Pow(Mathf.Clamp01(1f - radius), 2f);
+                    pixels[y * size + x] = new Color(1f, 1f, 1f, alpha);
+                }
+            texture.SetPixels(pixels);
+            texture.Apply(false, true);
+            return texture;
+        }
+
         private void CreateHandGlow(Transform hand, int index, Material material)
         {
             var child = new GameObject(index == 0 ? "Left holy hand glow" : "Right holy hand glow");
             child.transform.SetParent(transform, false);
             child.transform.position = hand.position;
             handGlows[index] = child.transform;
-            var light = child.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = White;
-            light.range = .48f;
-            light.intensity = .12f;
-            light.shadows = LightShadows.None;
-            handLights[index] = light;
-
             var motes = child.AddComponent<ParticleSystem>();
             motes.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            motes.useAutoRandomSeed = false; motes.randomSeed = (uint)(new System.Random().Next(1, int.MaxValue));
             var main = motes.main;
             main.loop = true;
             main.playOnAwake = false;
@@ -149,10 +143,9 @@ namespace YuanQi3D.Battle
         {
             if (!casting) return;
             elapsed += Time.deltaTime;
-            float brightness = Mathf.Lerp(.12f, .25f, Mathf.SmoothStep(0f, 1f, elapsed / ReleaseDelay));
-            foreach (var light in handLights) light.intensity = brightness;
-            DrawWaves();
-            if (elapsed >= Duration) Destroy(gameObject);
+            purifications.RemoveAll(orb => orb == null);
+            // Pending visuals must not hold up an already resolved round; active purifications may finish their tail.
+            if (elapsed >= Duration && !purifications.Exists(orb => orb.IsDying)) Destroy(gameObject);
         }
 
         // Called after the Animator has posed the skeleton. The two hands trace a
@@ -219,37 +212,18 @@ namespace YuanQi3D.Battle
             handGlows[1].position = rightHand.position;
         }
 
-        private void DrawWaves()
+        public DarkOrb CreatePurification(Vector3 point)
         {
-            float phase = (elapsed - ReleaseDelay) / (Duration - ReleaseDelay);
-            if (phase < 0f) return;
-            phase = Mathf.Clamp01(phase);
-            float front = WaveRadius;
-            float fade = 1f - Mathf.SmoothStep(.90f, 1f, phase);
-            for (int i = 0; i < waves.Length; i++)
-            {
-                float radius = front - i * .36f;
-                var line = waves[i];
-                line.enabled = radius > .1f && fade > .005f;
-                if (!line.enabled) continue;
-                for (int point = 0; point < line.positionCount; point++)
-                {
-                    float angle = point * Mathf.PI * 2f / line.positionCount;
-                    float ripple = Mathf.Sin(angle * 12f - phase * 20f - i) * .11f;
-                    float r = radius + ripple;
-                    line.SetPosition(point, new Vector3(Mathf.Cos(angle) * r,
-                        1.08f + i * .035f + Mathf.Sin(angle * 8f - phase * 15f) * .025f,
-                        Mathf.Sin(angle) * r));
-                }
-                var tint = i == 0 ? White : new Color(.32f, .75f, 1f, 1f);
-                tint.a = (i == 0 ? .95f : .68f) * fade;
-                line.startColor = line.endColor = tint;
-            }
+            var orb = DarkOrb.Spawn(transform, point);
+            orb.HideUntilPurification();
+            purifications.Add(orb);
+            return orb;
         }
 
         private void OnDestroy()
         {
-            if (waveMaterial != null) Destroy(waveMaterial);
+            if (handMaterial != null) Destroy(handMaterial);
+            if (handTexture != null) Destroy(handTexture);
             if (virtualHands != null)
                 foreach (var hand in virtualHands)
                     if (hand != null) Destroy(hand.gameObject);

@@ -29,6 +29,8 @@ namespace YuanQi3D.Battle
         private readonly List<GameObject> projectiles = new List<GameObject>();
         private readonly List<CombatantPresentation> deathAudioActors = new List<CombatantPresentation>();
         private bool[] frozenActors;
+        private readonly Dictionary<int, IReadOnlyList<CombatantPresentation>> lightPurifications =
+            new Dictionary<int, IReadOnlyList<CombatantPresentation>>();
         public bool IsPreparingGun { get; private set; }
         public bool IsGunReady { get; private set; }
         public bool GunAimActive => IsGunReady && player != null && player.IsGunDrawn && !player.IsCocking && !player.IsHolstering;
@@ -138,6 +140,7 @@ namespace YuanQi3D.Battle
             var defeated = new bool[results.Length];
             var defeatedActors = new bool[battle.ParticipantCount + 1];
             frozenActors = CaptureFrozen(battle);
+            CaptureLightPurifications(battle);
             bool playerCastsElement = false;
             for (int id = 1; id <= battle.ParticipantCount; id++)
                 defeatedActors[id] = battle.Health(id) == 0;
@@ -166,6 +169,7 @@ namespace YuanQi3D.Battle
             var results = new SliceResolution[battle.LastResults.Count];
             var defeatedActors = new bool[battle.ParticipantCount + 1];
             frozenActors = CaptureFrozen(battle);
+            CaptureLightPurifications(battle);
             for (int id = 1; id <= battle.ParticipantCount; id++)
                 defeatedActors[id] = battle.Health(id) == 0;
             for (int i = 0; i < results.Length; i++) results[i] = battle.LastResults[i];
@@ -269,7 +273,27 @@ namespace YuanQi3D.Battle
         private SkillPlaybackContext Context(SliceResolution result, bool targetDefeated,
             bool trapCounter, bool counterDefeated, bool inherited) => new SkillPlaybackContext(
                 result, targetDefeated, counterDefeated, trapCounter, inherited, Actor,
-                id => frozenActors != null && id > 0 && id < frozenActors.Length && frozenActors[id], PlayOptionalSkillAudio);
+                id => frozenActors != null && id > 0 && id < frozenActors.Length && frozenActors[id], PlayOptionalSkillAudio,
+                lightPurifications.TryGetValue(result.CasterId, out var victims) && result.SkillId == SkillId.Light ? victims : null);
+
+        // The domain already records why Dark died. Assign each recorded victim to
+        // one visual owner, even when multiple Light actions happen simultaneously.
+        private void CaptureLightPurifications(SliceBattle battle)
+        {
+            lightPurifications.Clear();
+            int visualOwner = 0;
+            foreach (var result in battle.LastClassicResults)
+                if (result.SkillId == SkillId.Light && result.Type == ResolutionType.Kill)
+                { visualOwner = result.CasterId; break; }
+            if (visualOwner == 0) return;
+            var victims = new List<CombatantPresentation>();
+            foreach (var result in battle.LastClassicResults)
+                if (result.SkillId == SkillId.Dark && battle.Health(result.CasterId) == 0)
+                    foreach (var step in result.Steps)
+                        if (step.Code == "light-field-kills-dark")
+                        { victims.Add(Actor(result.CasterId)); break; }
+            lightPurifications[visualOwner] = victims.AsReadOnly();
+        }
 
         private IEnumerator PlayAction(SliceResolution result, bool isDefeated,
             bool trapCounter, bool counterVictimDefeated)
@@ -450,6 +474,7 @@ namespace YuanQi3D.Battle
                 if (enemy != null) { enemy.CancelEffects(); enemy.SetFrozenFrost(false); }
             }
             frozenActors = null;
+            lightPurifications.Clear();
         }
 
         private void OnDisable() => Cancel();

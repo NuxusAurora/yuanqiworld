@@ -25,6 +25,8 @@ rtk proxy python Tools/Validation/validate.py all
 
 ## AI 运行验收
 
+光明复验：`-acceptanceCapture -lightReview -acceptanceOutput <全新绝对目录>`。`Diagnostics/LightNovaAcceptance.cs` 通过原菜单/结算入口确认光明对黑暗，捕获手势、脚下法阵和光柱、360° 双层光墙、黑暗球挣扎裂光/净化碎片烟雾/光点升空及倒地、远处光墙和消散；另验证无黑暗时无净化及取消。`result.txt` 应为 `LIGHT_VFX_PASS`，退出 0，仍须检查所有图片和 Player 日志。部分采样使用 0.3 倍时间便于看清过程，不称为正常速度真人输入验收。PlayMode `LightSkillVfxTests` 覆盖波前同步、结算筛选、多人唯一实例、世界固定、独立随机数、实际碎裂信号、未到达实例的退出保护和资源回收；EditMode `HolyVfxAssetTests` 核对六个构建材质模板。
+
 `-darkReview` 由独立 `Diagnostics/DarkBeamAcceptance.cs` 展示新 DarkBeam 的两段：准备的小黑点、吸入黑雾、长成黑球与保持；使用时延续原实例、射线伸展、命中及地面侵蚀，随后检查陷阱反弹、同级格挡、对空黑球和取消。参数 `-acceptanceCapture -darkReview -acceptanceOutput <全新绝对目录>`；退出 0、`DARK_VFX_PASS` 为技术边界结果，另须查看实际 PNG。诊断短暂放慢时间捕捉 0.14 秒的伸展，正常玩法时序不变。定向测试为 `DarkSkillVfxTests;TrapSkillVfxTests`，仍经 FIFO 队列。
 
 冰冻大冰块复验沿用 `-iceReview`：新增 `ice-block-front.png`、`ice-block-side.png`、`ice-block-back.png`，在第六局、冰刺消散后检查全身半透明切角包裹；冰块跟随规则 Frozen，解冻移除，不增加碰撞。PlayMode `IceSkillVfxTests` 包含实际角色蒙皮包围、双角色资源隔离和取消释放回归。证据位于 `Generated/Acceptance/frozen-ice-block-20261007/`，构建及测试仍先经 FIFO 队列。

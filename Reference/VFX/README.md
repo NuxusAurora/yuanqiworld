@@ -1,5 +1,14 @@
 # 用户提供的技能特效来源
 
+## 光明 LightNova 与净化 DarkOrb（2026-10-07）
+
+- 用户提供 `C:/Users/jacky/Downloads/LightNova.cs` 与 `DarkOrb.cs`。原稿逐字节保存为同目录 `.cs.source.txt`；SHA-256 分别为 `fced8f9c6c91d61f48e1c7afce7db977b7abaeebc6d53564e16551b6599c0697`、`de70cfc8cc53027b05b35141b550a0a918cfbd03d09659131f4f4ab56866cc95`。附带注释是演示说明；实际接入遵照用户要求与项目边界。
+- 光明保留原双手画圈、上下背对靠拢手势；脚下 2.4 米法阵与 4.6 米蓄力光柱，约 1.05 秒后两层金白光墙 360° 扩散至 26 米，伴随双地面光环、光尘与前沿光点；光墙高约 2.1 米。保留原稿普通透明混合，不增加光源/Bloom。
+- `BattlePresentationPlayer` 只读既有结算的 `light-field-kills-dark` 步骤与死亡快照，分配一次净化视觉；`LightPresentation` 在光墙到达后触发黑暗球挣扎、裂出金白光纹、碎片/烟雾转亮、光点升空与光柱，碎裂时衔接原受击/倒地。黑暗施法表现仍由其独立任务维护；非黑暗死亡不生成 DarkOrb。
+- 移除原输入、自动触发、演示球、全场静态列表以及相机震动/直接相机访问。实例独立随机数与粒子 seed；生成网格、贴图、材质在完成或取消时释放，法阵/净化坐标固定世界空间。URP 材质模板位于 Resources 的 `YuanQi/Battle/VFX/LightNova/` 和 `DarkOrb/`；修正原 `start3DRotation` 为 `startRotation3D`。
+- 源入口 `Unity/Assets/Game/Battle/LightNova.cs`、`DarkOrb.cs`、`LightSkillVfx.cs`、`Skills/LightPresentation.cs`。旧目录当前为空，本次依据当前已移植规则；不改领域规则、技能数值、角色资产或既有音频资源。
+
+
 ## 黑暗 DarkBeam：准备与使用（2026-10-07）
 
 - 用户提供 `C:/Users/jacky/Downloads/DarkBeam.cs`，原稿逐字节保存于 `DarkBeam.cs.source.txt`；SHA-256 `c6202028fa3c9f59e0310d6ec31725f997bc080b87cb73b0715f95900899b64b`。

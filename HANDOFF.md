@@ -1,5 +1,24 @@
 # 当前交接（2026-10-07）
 
+## 最新：光明 LightNova 与击杀黑暗净化（2026-10-07）
+
+已将用户提供的 LightNova.cs、DarkOrb.cs 接入现有光明：保留双手画圈与上下背对靠拢，脚下 2.4 米法阵、4.6 米光柱蓄力 1.05 秒；金白双层光墙高 2.1 米，360° 扩散到 26 米，光明约 5.75 秒消散。手部预览改为柔和圆点。领域规则已判定由光明击杀的黑暗，在光墙到达时由原黑暗球衔接挣扎/裂光，0.45 秒后碎散为烟雾、碎片与升空光点，并衔接原受击、死亡音效和倒地。多光明只为每个黑暗死者分配一个净化实例，非黑暗不产生 DarkOrb。
+
+入口 `Battle/LightNova.cs`、`DarkOrb.cs`、`LightSkillVfx.cs`、`Skills/LightPresentation.cs`；只读结算对象经 `BattlePresentationPlayer` → `SkillPlaybackContext` 传递，不改规则/数值/角色/音频资产。原稿及 SHA-256 在 `Reference/VFX/`。移除演示输入、自动施放、相机震动和全局扫描；六个 Resources 材质显式保留 URP Shader，普通透明混合、无新增光源/Bloom。实例拥有生成资源及随机数，取消/结束释放，世界锚点不随角色移动或倒地偏转。未到达的待净化实例按时清理，已触发净化可播完尾段。
+
+验证：#328 资产 10/10、运行 55/60，五项失败源于净化 Opaque 材质 YAML；相邻 Lightning/Ice/Thunderbolt/SliceFlow 52 项当时通过。修正后 #332 材质 **6/6**、光明 8/8；#334 复现碎裂信号早一帧，#337 复现未扫到净化点阻塞回合退出，均修复。实机发现手部方片后补圆点贴图，**#340 最终光明 10/10**，源码前后一致 `c3a16453ee558865fd922caf9cf156f4d4f0df741ba316d7ac99ae87e669b2bb`，证据 `Generated/Validation/light-nova-purification-20261007/20261007T114614Z/`。未称为全仓库测试通过。
+
+**#341 最终标准 Windows 构建成功**，构建前后及实机后源码均匹配上述摘要，回执 Matched；证据 `Generated/Validation/20261007T114823258306Z/`。正式 `Builds/SingleGunSlice.exe` 已更新；完整独立 Player 在 `Generated/Acceptance/light-nova-purification-20261007/PlayerFinal/`。take-04 **退出 0、LIGHT_VFX_PASS**，全部 11 张 PNG 已实际查看：手势、法阵/光柱、整圈双光墙、黑暗裂光/碎片烟雾/升空光点、倒地、消散及无黑暗场景；日志无脚本/Shader/资源异常。部分阶段以 0.3 倍时间采样，不代替真人输入或专项音效试听；此前 Player/take 保留作诊断对照。
+
+解耦复查通过：结算单向提供明确死者与位置，纯 VFX 不读 UI/输入/相机，不写领域状态，不共享可变资源或玩法随机数；波前、多人唯一实例、实际碎裂时点、取消/资源隔离、世界固定和退出保护有回归。并发黑暗工作已独立提交 `3af63e5`，本次保留其准备/射线/陷阱反弹接线；旧目录当前为空，沿用当前已移植规则。
+
+提交空白检查将两个新运行脚本的 CRLF 识别为行尾空白，提交前只将 LightNova.cs、DarkOrb.cs 换行规范为 LF；逐行代码文本一致，证据 `normalization.json`。字节摘要因此改变，已有测试/Player 对应上面的 c3a164... 版本，未改行为或强制重建。
+
+记录 `WorkLogs/2026-10-07-10-light-nova-purification.md`；RUNBOOK、验证 README 和来源说明已更新。源码/材质/meta/原稿/文档按本次差异本地提交，完整 Player、截图和复验助手留在忽略的 Generated，不推送。清理本任务缓存和活动登记。本次无必需未完成项。
+
+下一步：运行正式 Player，第 2 局在元素 → 初级元素选择光明体验正常速度；固定复验用上述独立 Player，参数 `-acceptanceCapture -lightReview -acceptanceOutput <全新绝对目录>`。
+
+
 ## 最新：黑暗替换为 DarkBeam 准备与使用（2026-10-07）
 
 用户要求使用下载的 DarkBeam.cs，两段分别是准备、使用。已接入 `Battle/DarkBeam.cs`、`DarkSkillVfx.cs` 和 `Skills/DarkPresentation.cs`：选中准备时黑点在 2.2 秒吸入黑雾长成约 0.4 米黑球并保持；确认使用延续原实例/进度，蓄满后 0.35 秒停顿、0.14 秒射线伸展、持续 1.6 秒，命中烟雾与目标地面侵蚀随后淡出。三个 Resources 材质保证 URP 构建；移除原输入、自动触发与相机震动，无新增光源/Bloom。原稿及来源在 Reference/VFX，数值、规则、技能资产和音频未改。

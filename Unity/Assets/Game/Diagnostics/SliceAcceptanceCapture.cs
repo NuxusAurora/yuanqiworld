@@ -137,62 +137,8 @@ namespace YuanQi3D.Diagnostics
             }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-lightReview") >= 0)
             {
-                WorldBattleSession.StartNewGame();
-                yield return SceneManager.LoadSceneAsync("BattlePrototype");
-                yield return null;
-                var lightBattle = FindFirstObjectByType<BattlePrototypeController>();
-                var actor = GameObject.Find("PlayerCombatant").transform;
-                lightBattle.View.ReleaseMouseControl();
-                lightBattle.View.enabled = false;
-                lightBattle.CurrentBattle.Confirm(1, "Energy", 0);
-                lightBattle.CurrentBattle.Confirm(2, "Energy", 0);
-                lightBattle.CurrentBattle.Advance();
-                lightBattle.Menu.OpenCategory(BattleCardCategory.Element);
-                lightBattle.Menu.ChooseSlot(1);
-                if (lightBattle.Menu.Selection == null) lightBattle.Menu.ChooseSlot(1);
-                if (actor.GetComponentInChildren<LightSkillVfx>() == null)
-                    throw new InvalidOperationException("Selecting Light did not illuminate both hands.");
-                foreach (var canvas in FindObjectsByType<Canvas>(FindObjectsSortMode.None))
-                    canvas.enabled = false;
-                var camera = Camera.main;
-                camera.fieldOfView = 42f;
-                camera.transform.position = actor.TransformPoint(new Vector3(1.4f, 1.45f, 2.2f));
-                camera.transform.LookAt(actor.TransformPoint(new Vector3(0f, 1.20f, 0f)));
-                yield return Capture("light-selected-hands");
-                lightBattle.CurrentBattle.Confirm(2, "Energy", 0);
-                if (!lightBattle.ConfirmAction("Light", 0))
-                    throw new InvalidOperationException("Light was not confirmed after gaining energy.");
-                yield return new WaitForSecondsRealtime(.30f);
-                yield return Capture("light-draw-circle");
-                yield return new WaitForSecondsRealtime(.72f);
-                yield return Capture("light-hands-back-to-back");
-                yield return new WaitForSecondsRealtime(.10f);
-                yield return Capture("light-waist-release");
-                camera.fieldOfView = 55f;
-                camera.transform.position = new Vector3(0f, 30f, -22f);
-                camera.transform.LookAt(new Vector3(0f, 1f, 0f));
-                float rippleDeadline = Time.realtimeSinceStartup + 8f;
-                var ripple = actor.GetComponentInChildren<LightSkillVfx>();
-                while (ripple != null && ripple.WaveRadius < 10f && Time.realtimeSinceStartup < rippleDeadline)
-                    yield return null;
-                if (ripple == null || ripple.WaveRadius < 10f)
-                    throw new InvalidOperationException("The holy ripple did not cross the arena.");
-                yield return Capture("light-mid-ripple");
-                while (ripple != null && ripple.WaveRadius < 19f && Time.realtimeSinceStartup < rippleDeadline)
-                    yield return null;
-                if (ripple == null || ripple.WaveRadius < 19f)
-                    throw new InvalidOperationException("The holy ripple did not reach the far arena edge.");
-                yield return Capture("light-wide-ripple");
-                while (actor.GetComponentInChildren<LightSkillVfx>() != null &&
-                    Time.realtimeSinceStartup < rippleDeadline + 3f)
-                    yield return null;
-                if (actor.GetComponentInChildren<LightSkillVfx>() != null)
-                    throw new InvalidOperationException("The Light effect did not disappear.");
-                yield return Capture("light-faded");
-                File.WriteAllText(Path.Combine(directory, "result.txt"),
-                    "LIGHT_VFX_PASS: hand preview, casting gesture, arena ripple, and cleanup rendered.");
-                Debug.Log("YHRS_LIGHT_VFX_PASS");
-                Application.Quit(0);
+                deadline += 45f;
+                yield return LightNovaAcceptance.Run(directory, Capture);
                 yield break;
             }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-darkReview") >= 0)
