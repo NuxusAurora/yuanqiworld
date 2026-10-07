@@ -672,7 +672,8 @@ namespace YuanQi3D.Tests
             }
             Assert.That(battle.ConfirmAction("DoubleGun", 2), Is.True);
             var projectiles = new System.Collections.Generic.HashSet<GameObject>();
-            float deadline = Time.realtimeSinceStartup + 5f;
+            // Multi-gun deaths now include the same inherited bell as single-gun deaths.
+            float deadline = Time.realtimeSinceStartup + 5f + Resources.Load<BattleAudioLibrary>("BattleAudio").Death.length;
             while (battle.IsPresenting && Time.realtimeSinceStartup < deadline)
             {
                 var projectile = GameObject.Find("SingleGun projectile");

@@ -27,6 +27,7 @@ namespace YuanQi3D.Battle
         private Coroutine resolution;
         private readonly List<Coroutine> actionCoroutines = new List<Coroutine>();
         private readonly List<GameObject> projectiles = new List<GameObject>();
+        private readonly List<CombatantPresentation> deathAudioActors = new List<CombatantPresentation>();
         private bool[] frozenActors;
         public bool IsPreparingGun { get; private set; }
         public bool IsGunReady { get; private set; }
@@ -53,9 +54,38 @@ namespace YuanQi3D.Battle
             selectionAudio.playOnAwake = false;
             selectionAudio.spatialBlend = 0f;
             selectionAudio.clip = generatedAudio.Resolve("SingleGun", "prepare", "battle.selection") ?? clips.Selection;
+            ObserveDeathAudio(player);
+            ObserveDeathAudio(enemy);
         }
 
-        public void SetActors(IReadOnlyList<Transform> combatants) => actors = combatants;
+        public void SetActors(IReadOnlyList<Transform> combatants)
+        {
+            ClearDeathAudioObservers();
+            actors = combatants;
+            if (actors != null)
+                foreach (var actor in actors) ObserveDeathAudio(actor.GetComponent<CombatantPresentation>());
+            else { ObserveDeathAudio(player); ObserveDeathAudio(enemy); }
+        }
+
+        private void ObserveDeathAudio(CombatantPresentation actor)
+        {
+            if (actor == null || deathAudioActors.Contains(actor)) return;
+            deathAudioActors.Add(actor);
+            actor.DeathAudioPlayed += OnDeathAudioPlayed;
+        }
+
+        private void OnDeathAudioPlayed(AudioClip clip)
+        {
+            resolutionAudioEndsAt = Mathf.Max(resolutionAudioEndsAt, PlaybackTime + clip.length);
+            AudioPlayed?.Invoke("death", clip);
+        }
+
+        private void ClearDeathAudioObservers()
+        {
+            foreach (var actor in deathAudioActors)
+                if (actor != null) actor.DeathAudioPlayed -= OnDeathAudioPlayed;
+            deathAudioActors.Clear();
+        }
 
         public void PrepareGunSelection()
         {
@@ -96,6 +126,8 @@ namespace YuanQi3D.Battle
 
         public void Play(SliceBattle battle, Action completed)
         {
+            // The roster's list can grow or shrink after SetActors (practice mode).
+            SetActors(actors);
             // Preserve an in-flight selection preparation when the user
             // confirms quickly. Resolution waits for it instead of drawing twice.
             if (resolution != null) StopCoroutine(resolution);
@@ -124,6 +156,7 @@ namespace YuanQi3D.Battle
 
         public void PlayInheritedAudioOnly(SliceBattle battle, Action completed)
         {
+            SetActors(actors);
             if (resolution != null) StopCoroutine(resolution);
             StopActions();
             CancelGunSelection();
@@ -154,6 +187,8 @@ namespace YuanQi3D.Battle
             yield return new WaitUntil(() => remaining == 0);
             actionCoroutines.Clear();
             ApplyFrozenSnapshot();
+            ApplyDefeatedSnapshot(defeatedActors);
+            yield return Wait(.75f);
             while (PlaybackTime < resolutionAudioEndsAt)
                 yield return null;
             IsPlaying = false;
@@ -193,8 +228,7 @@ namespace YuanQi3D.Battle
             ApplyFrozenSnapshot();
             // Area and unanimated skills can kill without an explicit impact target.
             // Reuse the established Hit -> Defeat animation for those actors too.
-            for (int id = 1; id < defeatedActors.Length; id++)
-                if (defeatedActors[id]) Actor(id)?.PlayHit(true);
+            ApplyDefeatedSnapshot(defeatedActors);
             yield return Wait(.75f);
             // In batch mode AudioSource.isPlaying can remain true after the clip's expected end.
             // The one-shot audio continues on its own; it need not hold the result screen open.
@@ -210,6 +244,12 @@ namespace YuanQi3D.Battle
         {
             yield return action;
             completed();
+        }
+
+        private void ApplyDefeatedSnapshot(bool[] defeatedActors)
+        {
+            for (int id = 1; id < defeatedActors.Length; id++)
+                if (defeatedActors[id]) Actor(id)?.PlayHit(true);
         }
 
         private static bool IsTrapCounter(SliceResolution result, SliceResolution[] results) =>
@@ -339,7 +379,6 @@ namespace YuanQi3D.Battle
                 }
                 if (result.Outcome == SliceOutcome.Hit && !trapCounter)
                 {
-                    if (isDefeated) PlayResolutionAudio(generatedAudio.Resolve(result.SkillId.ToString(), "death", "battle.death") ?? clips.Death, "death");
                     Actor(result.TargetId).PlayHit(isDefeated);
                 }
         }
@@ -414,6 +453,7 @@ namespace YuanQi3D.Battle
         }
 
         private void OnDisable() => Cancel();
+        private void OnDestroy() => ClearDeathAudioObservers();
 
         private void StopActions()
         {

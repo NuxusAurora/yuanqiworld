@@ -15,6 +15,39 @@ namespace YuanQi3D.Tests
 {
     public sealed class AdventureAudioTests
     {
+        [UnityTest]
+        public IEnumerator GuardDeathSharesBellAndRespawnAllowsAnotherDeath()
+        {
+            var human = new GameObject("Distant death test target");
+            var enemy = new GameObject("Guard death audio");
+            try
+            {
+                human.transform.position = Vector3.one * 1000;
+                var target = human.AddComponent<AdventureTarget>();
+                target.Bind(false, () => 1, _ => { });
+                var actor = enemy.AddComponent<YuanQi3D.Battle.CombatantPresentation>();
+                var guard = enemy.AddComponent<AdventureGuard>();
+                guard.Initialize(target, null, null, null);
+                int count = 0;
+                actor.DeathAudioPlayed += clip => {
+                    count++;
+                    Assert.That(clip, Is.SameAs(Resources.Load<YuanQi3D.Battle.BattleAudioLibrary>("BattleAudio").Death));
+                };
+                guard.Damage(1);
+                guard.Damage(1);
+                yield return new WaitForSeconds(.25f);
+                Assert.That(count, Is.EqualTo(1));
+                guard.ApplyBattle(0, 0);
+                actor.PlayHit(true);
+                yield return new WaitForSeconds(.25f);
+                Assert.That(count, Is.EqualTo(1), "Round synchronization must not play a second bell for an already dead guard.");
+                guard.ResetGuard();
+                guard.Damage(1);
+                yield return new WaitForSeconds(.25f);
+                Assert.That(count, Is.EqualTo(2));
+            }
+            finally { Object.DestroyImmediate(enemy); Object.DestroyImmediate(human); }
+        }
         [Test]
         public void GuardShotHasAudibleRangeAtItsNoticeDistance()
         {

@@ -219,6 +219,16 @@ namespace YuanQi3D.Diagnostics
             yield return EnterBeach();combat=FindFirstObjectByType<AdventureCombatController>();guard=combat.guards[0];
             Check(combat.ResourcesState.Energy==5&&guard.Energy==enemyEnergy,"Room return discarded adventure state");
             yield return Capture("10-return-state");
+            int deathBells = 0;
+            float deathBellStarted = 0f;
+            AudioClip deathBell = null;
+            combat.actor.DeathAudioPlayed += clip =>
+            {
+                deathBells++; deathBellStarted = Time.unscaledTime; deathBell = clip;
+                File.WriteAllText(Path.Combine(directory,"death-audio.csv"),
+                    "event,clip,unscaled_start,duration\n" +
+                    FormattableString.Invariant($"death,{clip.name},{deathBellStarted:F6},{clip.length:F6}\n"));
+            };
             // Real guard perception/projectile damage should force death without defensive input.
             Vector3 exposed=guard.transform.position+guard.transform.forward*7f;
             if(Physics.Raycast(exposed+Vector3.up*8,Vector3.down,out floor,20,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore))exposed.y=floor.point.y+.05f;
@@ -227,6 +237,10 @@ namespace YuanQi3D.Diagnostics
             yield return new WaitUntil(()=>combat.Mode==AdventureMode.Respawning);
             yield return Capture("12-defeat");
             yield return new WaitUntil(()=>combat.Mode==AdventureMode.World);yield return Hold(.2f);
+            Check(deathBells==1&&deathBell==UnityEngine.Resources.Load<YuanQi3D.Battle.BattleAudioLibrary>("BattleAudio").Death,
+                "Adventure projectile death must play exactly one inherited bell");
+            Check(Time.unscaledTime-deathBellStarted>=deathBell.length,"Respawn cut off the death bell");
+            Debug.Log($"DEATH_BELL_PLAYER_PASS clip={deathBell.name} count={deathBells} duration={deathBell.length:F3}");
             Check(combat.ResourcesState.Health==1&&combat.ResourcesState.Energy==5&&combat.ResourcesState.Reserve==5,"Death did not restore resources");
             Check(Vector3.Distance(combat.world.transform.position,combat.beach.landing)<.3f&&guard.Health==1,"Death did not reset the beach");
             Check(Vector3.Distance(Camera.main.transform.position,combat.world.transform.position)<6f,"Respawn camera did not follow teleport");

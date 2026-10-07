@@ -32,6 +32,10 @@ namespace YuanQi3D.Battle
         private readonly List<Renderer> stowedKnifeHandles = new List<Renderer>();
         private int animationToken;
         private bool defeated;
+        private AudioSource deathAudio;
+        private float deathAudioEndsAt;
+        public float DeathAudioRemaining => Mathf.Max(0f, deathAudioEndsAt - Time.unscaledTime);
+        public event System.Action<AudioClip> DeathAudioPlayed;
         public const float GunDrawDuration = 23f / 24f;
         public const float BladeHandlingDuration = .8f;
         public bool KeepWeaponsEquipped { get; set; }
@@ -518,9 +522,23 @@ namespace YuanQi3D.Battle
 
         private void PlayDefeat()
         {
+            if (defeated) return;
             defeated = true;
             animationToken++;
             PlayState("Defeat", 0f);
+            if (deathAudio == null)
+            {
+                deathAudio = gameObject.AddComponent<AudioSource>();
+                deathAudio.playOnAwake = false;
+                deathAudio.spatialBlend = 0f;
+                deathAudio.clip = Resources.Load<AudioClip>("YuanQi/Battle/Audio/Resolution/PlayerDeath");
+            }
+            if (deathAudio.clip != null)
+            {
+                deathAudioEndsAt = Time.unscaledTime + deathAudio.clip.length;
+                deathAudio.Play();
+                DeathAudioPlayed?.Invoke(deathAudio.clip);
+            }
             StartCoroutine(FallAndDesaturate());
         }
 
@@ -751,6 +769,7 @@ namespace YuanQi3D.Battle
 
         public void CancelEffects()
         {
+            StopDeathAudio();
             skills?.Cancel();
             StopAllCoroutines();
             EndHandling();
@@ -777,6 +796,19 @@ namespace YuanQi3D.Battle
             foreach (var materials in ownedMaterials)
                 foreach (var material in materials)
                     if (material != null) Destroy(material);
+        }
+
+        private void StopDeathAudio()
+        {
+            deathAudioEndsAt = 0f;
+            if (deathAudio != null) deathAudio.Stop();
+        }
+
+        private void OnDisable()
+        {
+            StopDeathAudio();
+            // Disabling a MonoBehaviour does not automatically stop its pending Hit coroutine.
+            StopAllCoroutines();
         }
 
         private static Transform FindChild(Transform root, string childName)

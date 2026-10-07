@@ -26,6 +26,13 @@
 - 当前首版保留概念图主要构图，远景地形/植被简化、旗帜静态。不要把无联网的场景预览描述为在线功能完成。
 
 
+## 统一死亡钟声（2026-10-06）
+
+- 正式入口仍为 `Builds/SingleGunSlice.exe`。回合战斗及海滩冒险中的敌我角色在 `Hit → Defeat` 转换时播放原 `PlayerDeath.mp3` 钟声，每个角色每次死亡仅播放一次；复活重置，取消/禁用停止。
+- 统一入口：`Unity/Assets/Game/Battle/CombatantPresentation.cs`，提供 `DeathAudioPlayed` 与真实时间的 `DeathAudioRemaining`。`BattlePresentationPlayer.cs` 观察死亡音频事件并等待尾音，兼容多人演出；`Game/Flow/AdventureCombatController.cs` 重生等待钟声完成。资源沿用 `Unity/Assets/Resources/YuanQi/Battle/Audio/Resolution/PlayerDeath.mp3`。
+- 定向 PlayMode：按下文 Unity 队列运行 `-testFilter "GeneratedAudioPlaybackTests;SliceFlowTests;AdventureAudioTests;AdventureWeaponHandlingTests;LightSkillVfxTests;TrapSkillVfxTests;LightningSkillVfxTests"`，读取测试 XML。覆盖独立/技能/多人/反弹致死、一次死亡去重、取消不迟发、守卫复活及结算等待。
+- 实机流程：`Builds/SingleGunSlice.exe -adventureCombatReview <全新绝对输出目录> -screen-width 1280 -screen-height 720 -screen-fullscreen 0`。成功应有 `DEATH_BELL_PLAYER_PASS` 与 `ADVENTURE_COMBAT_PLAYER_PASS`，输出 `death-audio.csv` 记录钟声资源、开始时间和时长，并检查重生未截断。系统扬声器回环用于核对实际音频输出；自动流程通过不代表真人音色审美认可。
+
 ## 守卫枪声与走跑脚步（2026-09-28）
 
 - 正式入口为 `Builds/SingleGunSlice.exe`：主房间、选档大厅及世界/海滩的主角走跑有脚步；冒险守卫巡逻/追击有脚步，实际三连发逐发播放守卫枪声。左右短音交替，跑步更响；空中、阻挡、传送、暂停、死亡/禁用不产生补播。当前为通用鞋底声音，没有地表材质区分。

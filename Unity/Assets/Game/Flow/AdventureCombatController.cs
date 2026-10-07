@@ -236,6 +236,7 @@ namespace YuanQi3D.Flow
             foreach (var bullet in FindObjectsByType<AdventureProjectile>(FindObjectsSortMode.None)) Destroy(bullet.gameObject);
             Notify("生命耗尽 · 返回小船重新开始");
             yield return new WaitForSecondsRealtime(1.5f);
+            while (actor.DeathAudioRemaining > 0f) yield return null;
             session.Resources.Respawn(); session.Guards.Clear();
             actor.ResetForWorld(); PlacePlayer(beach.landing,Quaternion.Euler(0,45,0));
             world.RestoreView(new Vector2(45,10),3f,true);
