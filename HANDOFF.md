@@ -1,5 +1,13 @@
 # 当前交接（2026-10-06）
 
+## 最新：常态待机双臂间隙（2026-10-06）
+
+用户指出常态双臂贴身，定位为旧 `Idle` 动画在新的较窄绑定姿势下使肘腕向身体内侧偏转。新增 `Tools/BlenderAutomation/zero_modular_pose.py`，修正 `Idle` 上臂相对旧动作向外 18°，实际全循环外展为 6.29–10.41°，手腕至少在肩部外侧 49.4 mm；保留呼吸节奏和制作版其他六个动作。已更新制作 Blend、游戏 Blend/FBX 和共享 Prefab，完整重建脚本会应用同一修正，重复执行不会叠加偏转。`Review/idle-front.png` 为新待机预览。
+
+验证：Blender 345 帧腕轴及新增待机间隙检查通过，确认制作版只有 `Idle` 曲线变化；#279 资产 **10/10**，含 Unity 导入后的整个待机循环检查。#281 动作 **63/64**，唯一失败为 `DoubleGunCreatesTwoSeparateProjectiles` 的 5 秒等待超时；同期死亡钟声工作新增演出尾音等待，[INFERRED] 与该固定时限冲突，已保留失败证据，未在模型任务中改音频逻辑或放宽该测试。#282 Windows 构建成功，构建前后源摘要一致，含当时同期音频修改；在队列持锁时复制独立完整 Player。实际走跑/待机、世界触发、锁定战斗播放和胜利返回通过，另完成左右握枪近景并查看画面。
+
+本地独立 Player 与画面在 `Generated/Acceptance/zero-v07-idle-clearance/`，验证在 `Generated/Validation/zero-v07-idle-clearance/`；详细记录 `WorkLogs/2026-10-06-02-zero-idle-clearance.md`。运行时姿态代码没有增加新偏移。下一步从当前游戏观察常态臂距；双枪超时由同期音频任务继续核验，不将本轮 63/64 描述为全通过。
+
 ## 最新：零 v07 接入游戏与手臂、衣袖、靴子精修（2026-10-06）
 
 正式角色已换为分件生成的 v07，游戏入口仍是 `Builds/SingleGunSlice.exe`。游戏源在 `Blender/Characters/ZeroModular_v07/ZeroModular_v07_Game.blend`，导出入口为 `Tools/BlenderAutomation/export_zero_modular_game.py`；保留 Unity `ZeroV04Game.fbx`、`ZeroV04Visual.prefab` 和控制器 GUID 以维持场景引用。游戏版 25 个网格、52 骨、14 动作；制作版 29 个网格包含四个由游戏运行时提供的靴套网格。

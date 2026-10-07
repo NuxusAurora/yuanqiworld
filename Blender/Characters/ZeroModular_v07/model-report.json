@@ -55,5 +55,6 @@
     "Idle",
     "ArmedIdle"
   ],
-  "weights": "Every vertex normalized and bound to the shared armature"
+  "weights": "Every vertex normalized and bound to the shared armature",
+  "idleAnimationRefinement": "Idle upper arms opened 18 degrees relative to inherited clip; rest pose and other source actions retained"
 }

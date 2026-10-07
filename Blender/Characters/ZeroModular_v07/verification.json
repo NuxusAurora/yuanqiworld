@@ -76,6 +76,11 @@
     }
   ],
   "wristAlignmentFrames": 345,
+  "idleArmClearance": {
+    "minUpperOutwardDegrees": 6.290771112848854,
+    "maxUpperOutwardDegrees": 10.414025227123584,
+    "minWristOutsideShoulderMeters": 0.04940393567085266
+  },
   "maximumPosedHandEdgeMeters": 0.005589452103150348,
   "fbxRoundtrip": "PASS: same bound mesh count, 52 bones, materials, vertex weights",
   "glbImporterBoneDisplayHelpers": [

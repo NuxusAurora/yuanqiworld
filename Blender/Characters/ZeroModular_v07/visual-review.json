@@ -1,6 +1,6 @@
 {
-  "scope": "Standalone four sides, arm/boot seams and hand closeups plus final Windows Player walk/run/jump and grip captures visually inspected",
-  "findings": "Fuller hands and arms, relaxed rest stance, bracer caps inside sleeves, trouser cuffs aligned to boots. Player grip and locomotion inspected separately from numeric tests.",
+  "scope": "Prior four sides, hands, seams and jump review retained; current idle front/breathing phases, Windows Player walk/run and gun grip captures visually inspected",
+  "findings": "Idle upper arms lightly opened; hands clear the waist during the breathing loop. Source wrists stay aligned. Current game idle and weapon closeups inspected separately.",
   "limitations": "Stylized glove/finger surfaces and generated cloth; strong poses still compress folds. No cloth simulation or corrective shape keys. Technical checks do not certify all possible poses.",
   "files": {
     "arm-rest-back.png": "a4875861ea670a3294e3afeb75fc5fc0f4dfd050cbe453d57b97a8b2eb8b7c72",
@@ -16,11 +16,13 @@
     "hand-grip.png": "d85158b0193df068e24be9a2f04888804aab5605952c7cc158c8217183d3f541",
     "hand-open.png": "9ba7b36142fc06120d16d879526683d4ac219900c87aeda8e1be91a77b255e83",
     "hero.png": "2350bbad9e4cfe2e9b8a65cb9a8f77f356c48ae4c2fe18e25027a3a6ae8e470c",
-    "idle.png": "da4810595100eb59b414f984003181451539ff52352a4f7734b22e8bfc384436",
+    "idle-front.png": "d6e96f8aa9d0145af82756770a8b92f0223a058eb2718c175bf1b57af07809fa",
+    "idle.png": "3b6dc6f95acae132b20efa1cf0a47fd461811e544ccd367653abc957dff91014",
     "left.png": "0c11d34b4339961fc00d92528dee4471a62b47235e621ddece53625bbc67e751",
     "right.png": "45f1b9de45600f2d80bcea7f273d3ef903cc221c863838bdd87dd691906cbf50",
     "run.png": "86adc3d901e5a2533b9342c03171ee8af269b8ce17c3e450dceb86c5c6f2dee8",
     "walk.png": "687e035042dcc0def70719d19370ec6746867e3265fabecd01ce7b5acd1e804d"
   },
-  "gameEvidence": "Generated/Validation/zero-v07-integration/integration-evidence.json (local); WorkLogs/2026-10-06-01-zero-v07-integration.md"
+  "gameEvidence": "Generated/Validation/zero-v07-idle-clearance/evidence.json (local); WorkLogs/2026-10-06-02-zero-idle-clearance.md",
+  "priorGameEvidence": "Generated/Validation/zero-v07-integration/integration-evidence.json (local); WorkLogs/2026-10-06-01-zero-v07-integration.md"
 }

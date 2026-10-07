@@ -15,6 +15,7 @@ from mathutils import Vector, Matrix
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from zero_articulation import skeleton, smooth
+from zero_modular_pose import open_idle_arms
 from zero_modular_hands import build as build_hands, align_skeleton
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -365,6 +366,8 @@ for action in dst.actions:
                                 for key in curve.keyframe_points:
                                     key.co.y=value;key.handle_left.y=value;key.handle_right.y=value
 rig.animation_data_create()
+open_idle_arms(rig)
+report['idleAnimationRefinement']='Idle upper arms opened 18 degrees relative to inherited clip; rest pose and other source actions retained'
 rig.animation_data.action=None
 socket=bpy.data.objects.new('WeaponSocket',None);scene.collection.objects.link(socket)
 socket.parent=rig;socket.parent_type='BONE';socket.parent_bone='Hand.R'

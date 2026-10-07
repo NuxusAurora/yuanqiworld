@@ -86,6 +86,7 @@ for obj in hands:
 assert not any('Z02_Glove_' in o.name or 'Z02_Thumb_' in o.name for o in meshes)
 report['poseChecks']=[]
 report['wristAlignmentFrames']=0
+report['idleArmClearance']={'minUpperOutwardDegrees':180.0,'maxUpperOutwardDegrees':0.0,'minWristOutsideShoulderMeters':1.0}
 for action_name in ('Idle','Walk','Run','ArmedIdle','JumpStart','JumpLoop','JumpLand'):
     action=bpy.data.actions.get(action_name)
     assert action,action_name
@@ -99,6 +100,17 @@ for action_name in ('Idle','Walk','Run','ArmedIdle','JumpStart','JumpLoop','Jump
             angle=math.degrees(a.angle(b))
             assert angle<.1,(action_name,frame,side,angle)
             assert (hand.head-arm.tail).length<.00001
+            if action_name=='Idle':
+                upper=rig.pose.bones['Arm.'+side];sign=-1 if side=='L' else 1
+                delta=upper.tail-upper.head
+                outward=math.degrees(math.atan2(sign*delta.x,-delta.z))
+                clearance=sign*(hand.head.x-upper.head.x)
+                assert 5<outward<13,(frame,side,'Idle upper arm inward or overextended',outward)
+                assert .04<clearance<.09,(frame,side,'Idle wrist not clear of torso',clearance)
+                result=report['idleArmClearance']
+                result['minUpperOutwardDegrees']=min(result['minUpperOutwardDegrees'],outward)
+                result['maxUpperOutwardDegrees']=max(result['maxUpperOutwardDegrees'],outward)
+                result['minWristOutsideShoulderMeters']=min(result['minWristOutsideShoulderMeters'],clearance)
         report['wristAlignmentFrames']+=1
     maxextent=0
     for frame in (int(action.frame_range[0]),int(sum(action.frame_range)/2),int(action.frame_range[1])):

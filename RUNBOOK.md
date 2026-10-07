@@ -14,6 +14,7 @@
 - 更新游戏 FBX：使用上述 Blender 命令，将脚本改为 `Tools/BlenderAutomation/export_zero_modular_game.py`，不传末尾参数。然后按 Unity 队列运行 `YuanQi3D.Editor.YuanQi3DSliceScaffold.RefreshZeroVisual`，只更新共享角色 Prefab、URP 材质和控制器，保留场景；之后标准 `validate.py build` 更新 `Builds/SingleGunSlice.exe`。旧 `build_zero_v04_game_character.py` 仅用于历史模型重建，不再作为当前角色发布入口。
 - 定向检查：EditMode `PresentationAssetTests`；PlayMode `SliceFlowTests;GunSelectionTests;AdventureWeaponHandlingTests;JumpLocomotionTests;LightSkillVfxTests;LightningSkillVfxTests`。Player 使用 `-acceptanceCapture` 配合 `-walkReview`、`-jumpReview` 或 `-aimPoseReview` 分别记录走跑、跳跃和实机握枪近景。近景中手部不能被动画导入边界裁掉，因此共享 Prefab 的 SkinnedMeshRenderer 开启 `updateWhenOffscreen`。
 - 当前接入与精修验收记录：`WorkLogs/2026-10-06-01-zero-v07-integration.md`；最终资产 9/9、动作 64/64，正式 Player 走跑/跳跃及握枪近景证据在 `Generated/Acceptance/zero-v07-integrated-{walk,jump,aim}/`，本地汇总 `Generated/Validation/zero-v07-integration/integration-evidence.json`。
+- 常态手臂间隙由 `Tools/BlenderAutomation/zero_modular_pose.py` 修正 `Idle` 动作；完整重建会自动调用。只更新现有制作版待机时，用上面的 Blender 命令将脚本换成该文件，再运行当前游戏导出器、刷新 Prefab 和构建。修正相对旧动画向外打开 18°，实际待机上臂外展约 6–10°，保留呼吸循环。看 `Review/idle-front.png` 和实机待机，静止绑定四视图不能代替动作检查。
 
 ## 海崖训练场与环形竞技庭院（2026-09-28）
 

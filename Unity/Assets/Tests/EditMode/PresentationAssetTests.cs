@@ -185,6 +185,32 @@ namespace YuanQi3D.Tests
         }
 
         [Test]
+        public void IdleKeepsBothWristsOutsideTheTorsoWithoutWideArms()
+        {
+            const string path = "Assets/Art/Characters/ZeroV04Game.fbx";
+            var instance = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>(path));
+            try
+            {
+                var clip = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>()
+                    .Single(c => c.name.EndsWith("|Idle") && !c.name.StartsWith("__preview__"));
+                var bones = instance.GetComponentsInChildren<Transform>();
+                for (int sample = 0; sample <= 12; sample++)
+                {
+                    clip.SampleAnimation(instance, sample / 12f * clip.length);
+                    foreach (string side in new[] { "L", "R" })
+                    {
+                        Vector3 shoulder = instance.transform.InverseTransformPoint(bones.Single(b => b.name == "Arm." + side).position);
+                        Vector3 wrist = instance.transform.InverseTransformPoint(bones.Single(b => b.name == "Hand." + side).position);
+                        float clearance = Mathf.Sign(shoulder.x) * (wrist.x - shoulder.x);
+                        Assert.That(clearance, Is.InRange(.035f, .10f),
+                            $"Idle {side}, sample {sample}: wrist must clear the torso with a relaxed arm. Gap={clearance}");
+                    }
+                }
+            }
+            finally { Object.DestroyImmediate(instance); }
+        }
+
+        [Test]
         public void HighDetailSurfacesKeepTexturesAndHeadBindingInGamePrefab()
         {
             var visual = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/ZeroV04Visual.prefab");
