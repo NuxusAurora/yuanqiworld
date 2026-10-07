@@ -11,6 +11,36 @@
     "headLengthMeters": 0.20499995350837708,
     "headMeshTop": 1.6960811614990234
   },
+  "jawSkinning": {
+    "rigidJawVertices": 222,
+    "poses": [
+      {
+        "pitch": 0,
+        "yaw": -65,
+        "maxRigidPositionErrorMeters": 8.33000234328132e-09
+      },
+      {
+        "pitch": 0,
+        "yaw": 65,
+        "maxRigidPositionErrorMeters": 7.450580596923828e-09
+      },
+      {
+        "pitch": -25,
+        "yaw": 0,
+        "maxRigidPositionErrorMeters": 1.228781230931777e-07
+      },
+      {
+        "pitch": 25,
+        "yaw": 0,
+        "maxRigidPositionErrorMeters": 1.228781230931777e-07
+      },
+      {
+        "pitch": 25,
+        "yaw": 65,
+        "maxRigidPositionErrorMeters": 1.2065570608304177e-07
+      }
+    ]
+  },
   "torsoSeparation": "PASS: independent left/body/right regions; body panels have no arm/forearm weights; capped dark lining",
   "bootCuffAlignment": [
     {

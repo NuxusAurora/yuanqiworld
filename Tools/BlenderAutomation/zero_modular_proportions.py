@@ -1,10 +1,13 @@
-"""Shorten the exposed neck while preserving the generated face and hair."""
+"""Refine the assembled head/neck proportions and export current v07 assets."""
 import json
 import math
+import sys
 from pathlib import Path
 
 import bpy
 from mathutils import Matrix, Vector
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from zero_modular_face import refine_chin, render_chin_review
 
 NECK_REDUCTION_METERS = .025
 NECK_BLEND_BOTTOM = 1.415
@@ -81,6 +84,7 @@ def main():
         bone.matrix_basis.identity()
     bpy.context.view_layer.update()
     shorten_neck(rig, bpy.data.objects['Zero07_head'])
+    refine_chin(rig, bpy.data.objects['Zero07_head'])
     meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
     socket = bpy.data.objects['WeaponSocket']
 
@@ -119,6 +123,7 @@ def main():
         render(name, loc)
     render('face', (0,-5,1.555), (0,0,1.555), .40)
     render_neck_review(rig, review)
+    render_chin_review(rig, review)
     for name in ('Idle', 'Walk', 'Run'):
         action = bpy.data.actions[name]
         rig.animation_data.action = action
@@ -141,8 +146,12 @@ def main():
     report_path = asset / 'model-report.json'
     report = json.loads(report_path.read_text(encoding='utf-8'))
     report['neckRefinement'] = 'Neck shortened 25 mm; neck base blended into collar; face/hair proportions and existing action curves retained'
+    report['chinRefinement'] = bpy.data.objects['Zero07_head']['chin_refinement']
+    for obj in meshes:
+        obj.data.calc_loop_triangles()
+    report['triangles'] = sum(len(obj.data.loop_triangles) for obj in meshes)
     report_path.write_text(json.dumps(report, indent=2), encoding='utf-8')
-    print('ZERO_NECK_REFINED', rig.data.bones['Neck'].length)
+    print('ZERO_HEAD_REFINED', rig.data.bones['Neck'].length, report['triangles'])
 
 
 if __name__ == '__main__':

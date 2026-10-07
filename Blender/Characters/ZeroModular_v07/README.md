@@ -31,6 +31,8 @@
 
 ## 重建与核验
 
+下巴反馈通过 `Tools/BlenderAutomation/zero_modular_face.py` 局部修订：尖端上移约 7.3 mm，局部收回并圆润，细分/平滑稀疏的下颌及喉部表面；下颌刚性跟随 Head，喉部渐变至 Neck，修复按高度简单混合导致的转头拉扯。口鼻眼睛和上部头发坐标/UV 保留，自定义法线在原编码精度内保留；全部静止骨和动作保留，Neck 仍为 60 mm。完整构建及下方比例脚本均会在缩短颈部后调用，版本标记防止叠加。新增 `Review/chin-front/side/threequarter.png`，配合五张 `neck-*.png` 检查头部转动；制作核验新增五种姿态的刚性下颌检查。游戏更新及实机十张世界/战斗头部近景见 `WorkLogs/2026-10-07-01-zero-chin-refinement.md`。
+
 脖子过长反馈通过 `Tools/BlenderAutomation/zero_modular_proportions.py` 修订：颈部缩短 25 mm，隐藏基部平滑衔接衣领，脸及发型刚性下移，保留 UV、权重和原动作曲线；Neck 静止长度从 85 mm 改为 60 mm，Head 关节和游戏 FaceForward 同步。完整构建会应用同一修正；只修订现有制作版时，用下方 Blender 命令改为该脚本，再执行游戏导出、Unity Prefab 刷新和构建。重复执行不会再次压缩。`Review/neck-front/side/down/up/turn.png` 检查衔接；游戏低头限制为 25°、抬头 25°、转头 65°，保留实例平滑和视角控制。
 
 在仓库根执行，`rtk` 前缀必需：
@@ -48,7 +50,7 @@ rtk proxy "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" --backgr
 
 ## 验证范围与剩余限制
 
-最终为 29 个绑定网格、220234 三角面、52 骨。检查了四面和动作实渲染，以及 `hand-open/hand-fist/hand-grip.png`、静止手臂近景。双手各一个闭合连通表面；所有顶点权重归一化；七动作各三个姿态检查通过，345 个动画帧的双侧手腕轴线与连接位置通过；采样姿态手部最长边约 5.59 mm。FBX 与 GLB 回读保留网格、52 骨、材质与权重。GLB 导入器的 Icosphere 是骨骼显示辅助对象，不是导出角色网格。
+最终为 29 个绑定网格、222210 三角面、52 骨。检查了四面和动作实渲染，以及 `hand-open/hand-fist/hand-grip.png`、静止手臂近景。双手各一个闭合连通表面；所有顶点权重归一化；七动作各三个姿态检查通过，345 个动画帧的双侧手腕轴线与连接位置通过；采样姿态手部最长边约 5.59 mm。FBX 与 GLB 回读保留网格、52 骨、材质与权重。GLB 导入器的 Icosphere 是骨骼显示辅助对象，不是导出角色网格。
 
 当前为首轮拼接精修并接入游戏的版本。发束仍有图生几何的细碎起伏，面部近景纹理和背面布料细节仍可进一步人工雕刻/重绘；没有表情骨、完整手工四边面拓扑、LOD 或布料模拟。上面的 `verification.json` 仅覆盖制作版；游戏验证另见 `WorkLogs/2026-10-06-01-zero-v07-integration.md` 和项目 RUNBOOK。
 

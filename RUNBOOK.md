@@ -16,6 +16,7 @@
 - 当前接入与精修验收记录：`WorkLogs/2026-10-06-01-zero-v07-integration.md`；最终资产 9/9、动作 64/64，正式 Player 走跑/跳跃及握枪近景证据在 `Generated/Acceptance/zero-v07-integrated-{walk,jump,aim}/`，本地汇总 `Generated/Validation/zero-v07-integration/integration-evidence.json`。
 - 常态手臂间隙由 `Tools/BlenderAutomation/zero_modular_pose.py` 修正 `Idle` 动作；完整重建会自动调用。只更新现有制作版待机时，用上面的 Blender 命令将脚本换成该文件，再运行当前游戏导出器、刷新 Prefab 和构建。修正相对旧动画向外打开 18°，实际待机上臂外展约 6–10°，保留呼吸循环。看 `Review/idle-front.png` 和实机待机，静止绑定四视图不能代替动作检查。
 - 颈部比例由 `Tools/BlenderAutomation/zero_modular_proportions.py` 缩短 25 mm，Neck 静止长度 60 mm，Head 和游戏 FaceForward 同步；完整重建自动应用，单独执行重复运行不叠加。看 `Review/neck-{front,side,down,up,turn}.png`。运行时 `Common/HeadLookPose.cs` 的低头上限 25° 适配高领；头部回归在 `HeadLookTests`，Player 用 `-acceptanceCapture -headReview -acceptanceOutput <绝对目录>` 采样世界/战斗中常态、抬头、低头、左右转头，再用 `-aimPoseReview` 检查持枪。诊断现支持 v07 的头/衣领，所有模型输出仍经原 Prefab/GUID 接入。
+- 下巴局部轮廓与蒙皮由 `Tools/BlenderAutomation/zero_modular_face.py` 修订，完整构建及现有比例入口在缩短脖子后调用；重复运行不叠加。下巴尖上移约 7.3 mm、局部收回圆润，稀疏下颌/喉部细分，保留上部五官坐标/UV/原法线；下颌随 Head，喉部渐变至 Neck。看 `Review/chin-{front,side,threequarter}.png` 及 `neck-*.png`。制作核验新增五种头部姿态的刚性下颌检查；游戏继续按同一 FBX → Prefab 刷新 → 资产/HeadLookTests → 构建 → `-headReview` 实机验收流程。当前结果见 `WorkLogs/2026-10-07-01-zero-chin-refinement.md`，正式 Player 与独立验收副本均已更新。
 
 ## 海崖训练场与环形竞技庭院（2026-09-28）
 

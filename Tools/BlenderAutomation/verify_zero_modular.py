@@ -5,6 +5,7 @@ from pathlib import Path
 import bpy
 import bmesh
 import numpy as np
+from mathutils import Matrix, Vector
 
 ROOT=Path(__file__).resolve().parents[2]
 ASSET=ROOT/'Blender/Characters/ZeroModular_v07'
@@ -39,6 +40,25 @@ assert (head.head_local-neck.tail_local).length<1e-6,'Head disconnected from sho
 assert abs(head.length-.205)<1e-5,'Face/head bone length must be preserved'
 report['neckProportions']={'neckLengthMeters':neck.length,'headPivot':list(head.head_local),
                            'headLengthMeters':head.length,'headMeshTop':max(v.co.z for v in bpy.data.objects['Zero07_head'].data.vertices)}
+head_mesh=bpy.data.objects['Zero07_head']
+jaw=[v for v in head_mesh.data.vertices if 1.443<v.co.z<1.470 and v.co.y<-.055 and abs(v.co.x)<.070]
+assert len(jaw)>20,'No anatomical jaw sample'
+for v in jaw:
+    weights={head_mesh.vertex_groups[g.group].name:g.weight for g in v.groups}
+    assert weights.get('Head',0)>.99999,('Jaw dragged by neck',v.index,weights)
+report['jawSkinning']={'rigidJawVertices':len(jaw),'poses':[]}
+bone=rig.pose.bones['Head'];pivot=bone.bone.head_local
+for pitch,yaw in ((0,-65),(0,65),(-25,0),(25,0),(25,65)):
+    offset=Matrix.Rotation(math.radians(yaw),4,'Z')@Matrix.Rotation(math.radians(pitch),4,'X')
+    bone.matrix=Matrix.Translation(pivot)@offset@Matrix.Translation(-pivot)@bone.bone.matrix_local
+    bpy.context.view_layer.update()
+    points=positions(head_mesh,bpy.context.evaluated_depsgraph_get())
+    transform=rig.matrix_world@bone.matrix@bone.bone.matrix_local.inverted()@rig.matrix_world.inverted()@head_mesh.matrix_world
+    error=max((Vector(points[v.index])-transform@v.co).length for v in jaw)
+    assert error<1e-5,('Jaw deformed instead of moving with skull',pitch,yaw,error)
+    report['jawSkinning']['poses'].append({'pitch':pitch,'yaw':yaw,'maxRigidPositionErrorMeters':error})
+    bone.matrix_basis.identity()
+bpy.context.view_layer.update()
 torso=bpy.data.objects['Zero07_torso']
 regions=torso.data.attributes['SleeveRegion']
 assert {v.value for v in regions.data}=={-1,0,1}

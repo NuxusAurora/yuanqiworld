@@ -45,7 +45,7 @@
   "bootAlignment": "Calf trousers shifted outward up to 35 mm to shared shin/boot centers, smoothly fading into thighs",
   "torsoTopology": "Fused sleeve/body bridges separated into three capped surface islands; independent sleeve and torso weights",
   "meshCount": 29,
-  "triangles": 220234,
+  "triangles": 222210,
   "actions": [
     "Walk",
     "Run",
@@ -57,5 +57,6 @@
   ],
   "weights": "Every vertex normalized and bound to the shared armature",
   "idleAnimationRefinement": "Idle upper arms opened 18 degrees relative to inherited clip; rest pose and other source actions retained",
-  "neckRefinement": "Neck shortened 25 mm; neck base blended into collar; face/hair proportions and existing action curves retained"
+  "neckRefinement": "Neck shortened 25 mm; neck base blended into collar; face/hair proportions and existing action curves retained",
+  "chinRefinement": "Shorter round chin; local jaw/throat subdivision; rigid skull jaw and blended throat; face normals retained"
 }

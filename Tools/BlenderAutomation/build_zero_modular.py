@@ -17,6 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from zero_articulation import skeleton, smooth
 from zero_modular_pose import open_idle_arms
 from zero_modular_proportions import shorten_neck, render_neck_review
+from zero_modular_face import refine_chin, render_chin_review
 from zero_modular_hands import build as build_hands, align_skeleton
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -333,6 +334,7 @@ for obj in all_meshes:
     mod.use_deform_preserve_volume=False
 if 'head' in available:
     shorten_neck(rig,bpy.data.objects['Zero07_head'])
+    refine_chin(rig,bpy.data.objects['Zero07_head'])
 for name in available:
     parts=[o for o in all_meshes if o.get('part')==name or (name=='forearm' and o.get('part')=='hand')]
     select([rig]+parts)
@@ -341,6 +343,8 @@ report['restRefinement']='Upper sleeves +18%, forearms +15-24%; arms relaxed inw
 report['bootAlignment']='Calf trousers shifted outward up to 35 mm to shared shin/boot centers, smoothly fading into thighs'
 report['torsoTopology']='Fused sleeve/body bridges separated into three capped surface islands; independent sleeve and torso weights'
 report['neckRefinement']='Neck shortened 25 mm; neck base blended into collar; face/hair proportions and existing action curves retained'
+if 'head' in available:
+    report['chinRefinement']=bpy.data.objects['Zero07_head']['chin_refinement']
 
 with bpy.data.libraries.load(str(ROOT/'Blender/Characters/ZeroV04Game.blend'),link=False) as (src,dst):
     dst.actions=[n for n in src.actions if n in ('Idle','Walk','Run','ArmedIdle','JumpStart','JumpLoop','JumpLand')]
@@ -414,6 +418,7 @@ if opts.render:
     if 'head' in available:
         render('face',(0,-5,1.555),(0,0,1.555),.40)
         render_neck_review(rig,review)
+        render_chin_review(rig,review)
     if 'boot' in available:
         render('boots-front',(0,-3,.24),(0,0,.24),.60)
         render('boots-back',(0,3,.24),(0,0,.24),.60)

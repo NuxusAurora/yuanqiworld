@@ -1,4 +1,12 @@
-# 当前交接（2026-10-06）
+# 当前交接（2026-10-07）
+
+## 最新：零 v07 下巴与下颌蒙皮（2026-10-07）
+
+用户反馈下巴有问题。已局部收短、收回并圆润下巴尖（最低点上移约 7.3 mm），细分和平滑下颌/喉部表面；下颌改为刚性随 Head 转动，喉部平滑过渡至 Neck。`Tools/BlenderAutomation/zero_modular_face.py` 接入完整构建及现有比例修订入口，记录版本防止重复叠加。只改头部网格/权重；口鼻眼睛及上部发型坐标/UV 保留，面部原自定义法线在编码精度内保留。Neck 仍为 60 mm、全部静止骨架和七个制作动作相同；游戏十四动作、其他网格权重、FaceForward/WeaponSocket 也相同。
+
+制作版 29 网格、222210 三角面、52 骨；制作 Blend、头部绑定 GLB、整体 FBX/GLB、游戏 Blend/FBX、共享 Prefab 已更新。新预览 `Review/chin-{front,side,threequarter}.png`。独立完整重建的头部坐标/权重/UV/法线与骨架均一致；重复运行不叠加。制作核验通过，222 个下颌采样点在五种头部姿态中保持刚性，原手臂/腕部/靴口检查通过。Unity #294 刷新、#295 资产 **10/10**、#296 世界/战斗头部 **2/2**；#297 Windows 构建成功，构建前后及实机后源摘要一致 `0ccb408af8cc7660a0717c408be8e7b078cc43fe46b5c76150fb69aae785b8f6`。
+
+正式入口 `Builds/SingleGunSlice.exe` 已更新；完整独立 Player 在 `Generated/Acceptance/zero-v07-chin/Player/`。实机输入走跑/待机、世界触发、锁定战斗完整播放及胜利返回通过，退出 0；已查看世界与战斗共十张常态/抬低头/左右转头近景，下巴轮廓及随头运动正常。证据 `Generated/Validation/zero-v07-chin/evidence.json`，画面 `Generated/Acceptance/zero-v07-chin/head/`，详情 `WorkLogs/2026-10-07-01-zero-chin-refinement.md`。这是资产/离线流程修改，没有修改运行时视线限幅、玩法或存档；未重跑全项目测试。极端转头时原生成颈侧纹理/表面仍有折面，未引入修正形态键或布料模拟。下一步按实际游戏近景反馈继续局部美术精修，本次无必需未完成项。
 
 ## 最新：零 v07 颈部比例（2026-10-06）
 
