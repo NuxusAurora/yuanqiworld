@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "asset_id": "character-example-v01",
+  "asset_root": ".",
+  "service_url": "http://127.0.0.1:8080",
+  "expected_shape_model": "tencent/Hunyuan3D-2mv/hunyuan3d-dit-v2-mv-turbo",
+  "params": {
+    "steps": 5,
+    "guidance_scale": 5.0,
+    "octree_resolution": 256,
+    "check_box_rembg": true,
+    "num_chunks": 8000,
+    "randomize_seed": false
+  },
+  "parts": [
+    {
+      "name": "head", "seed": 100507,
+      "views": {"front": "Parts/head/front.png", "back": "Parts/head/back.png", "left": "Parts/head/left.png", "right": "Parts/head/right.png"},
+      "output": "Parts/head/HunyuanSource"
+    },
+    {
+      "name": "torso", "seed": 100608,
+      "views": {"front": "Parts/torso/front.png", "back": "Parts/torso/back.png", "left": "Parts/torso/left.png", "right": "Parts/torso/right.png"},
+      "output": "Parts/torso/HunyuanSource"
+    },
+    {
+      "name": "pants", "seed": 100709,
+      "views": {"front": "Parts/pants/front.png", "back": "Parts/pants/back.png", "left": "Parts/pants/left.png", "right": "Parts/pants/right.png"},
+      "output": "Parts/pants/HunyuanSource"
+    },
+    {
+      "name": "forearm", "seed": 100810,
+      "views": {"front": "Parts/forearm/front.png", "back": "Parts/forearm/back.png", "left": "Parts/forearm/left.png", "right": "Parts/forearm/right.png"},
+      "output": "Parts/forearm/HunyuanSource"
+    },
+    {
+      "name": "boot", "seed": 100911,
+      "views": {"front": "Parts/boot/front.png", "back": "Parts/boot/back.png", "left": "Parts/boot/left.png", "right": "Parts/boot/right.png"},
+      "output": "Parts/boot/HunyuanSource"
+    }
+  ]
+}

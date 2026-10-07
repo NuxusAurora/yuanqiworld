@@ -14,6 +14,8 @@
 
 制作静态特效实体、岩石、断崖或地形模块，且需要 AI 模型初稿时，读取项目 skill `.agents/skills/yuanqi-hunyuan3d-asset/SKILL.md`：先自行生成同一物体的多角度参考图，在混元 3D 的 MV 模式生成带纹理 GLB，经过 Blender 微调后接入 Unity 验收。具体入口、模式切换、资产整理和检查步骤由该 skill 与 `Tools/BlenderAutomation/HUNYUAN3D_LOCAL.md` 给出；已有可用资产或用户限定交付阶段时按实际需求调整。
 
+制作或修订可绑定/带动画的角色、分件重生成或把角色接入其他项目时，使用可复用 skill `hunyuan3d-character-pipeline`。项目源位于 `.agents/skills/hunyuan3d-character-pipeline/SKILL.md`，个人安装位于 `C:/Users/jacky/.codex/skills/hunyuan3d-character-pipeline/SKILL.md`。它覆盖完整四视图、部件四视图、逐件混元生成、Blender 共享骨架/蒙皮/精修、动作与挂点适配、派生导出及引擎验收；目标项目的比例、骨架、预算和引擎约定优先，不直接套用 Zero 的坐标或 52 骨参数。
+
 使用本机 EarthBuilder 生成地形、道路、水体或环境原型时，先读个人 skill `$earth-builder` 和 `D:\tool\earth-builder` 的当前 `README.md`、`RUNBOOK.md`、配置契约及生成器。工具工程是独立上游；在本项目接入时，将适配器和输入、输出限定在对应功能的 `Unity/Assets/` 子目录，核对硬编码路径、程序集、URP 与演示 Explorer 的差异。生成前检查目标输出及未保存场景，不覆盖正式游戏入口或其他任务的资产；Unity 批处理仍按本项目队列规则执行。不得把工具的自然语言、GIS 或参考图接入计划写成已实现功能。入口与验证说明见本项目 `RUNBOOK.md` 的 EarthBuilder 小节。
 
 旧版出现过的技能、角色、事件、数值和剧情，先查 `Reference/OLD_PROJECT.md` 指向的旧源码及资源，再决定 PORT、ADAPT、REPLACE、REFERENCE、REMOVE 或 UNKNOWN。3D 化默认先改变表现，不擅自改动已确认的核心玩法和战斗规则。推断与未确认内容分别标记 `[INFERRED]`、`[UNKNOWN]`，不得冒充事实。

@@ -1,5 +1,14 @@
 # 新 Agent 运行指南
 
+## 跨项目角色制作 skill（2026-10-07）
+
+- 个人调用：`$hunyuan3d-character-pipeline`，入口 `C:/Users/jacky/.codex/skills/hunyuan3d-character-pipeline/SKILL.md`；版本化源 `.agents/skills/hunyuan3d-character-pipeline/`。内容含完整角色流程、混元本机操作、蒙皮/动作精修、导出/验收及《元气》溯源案例。
+- 在其他项目读取其当前规则/资产/引擎契约，再按技能执行。`assets/character-manifest.example.json` 为可配置生成输入；`scripts/generate_parts.py` 支持只读 `--probe`、无网络 `--plan` 和显式 `--generate --client-cache <任务目录>`。按 `--parts <name>` 每次生成一件并进入目标项目 Blender 绑定；助手只保存原始源，不自动产生骨架或修改引擎资产。
+- 只读探测：`rtk proxy python -X utf8 .agents/skills/hunyuan3d-character-pipeline/scripts/generate_parts.py --probe http://127.0.0.1:8080`。核对公开 MV Tab、带纹理按钮、13 输入/5 输出，不证明推理成功。
+- 离线回归：`rtk proxy python -X utf8 .agents/skills/hunyuan3d-character-pipeline/scripts/test_generate_parts.py`；可用 `CHARACTER_PIPELINE_TEST_CACHE` 指定任务专属缓存父目录。16 项测试使用模拟服务/GLB，不启动 GPU、Blender 或 Unity。
+- 技能校验：`rtk proxy python -X utf8 C:/Users/jacky/.codex/skills/.system/skill-creator/scripts/quick_validate.py .agents/skills/hunyuan3d-character-pipeline`。维护后同步同名个人副本，排除 `__pycache__` 和临时产物，再核对文件哈希。
+- 本次只提取已完成流程，当前角色制作/导出仍按下方原入口。其他项目建立自身比例/骨架/导出器；原模型/动作/模型权重未随技能打包。
+
 ## 零 v07 分件建模与骨架（2026-10-05）
 
 - 制作入口：`Blender/Characters/ZeroModular_v07/ZeroModular_v07.blend`；游戏派生源为 `ZeroModular_v07_Game.blend`。当前正式游戏使用 v07，保留稳定入口 `Unity/Assets/Art/Characters/ZeroV04Game.fbx`、`ZeroV04Visual.prefab` 与控制器 GUID；文件名中的 v04 是兼容名称。
