@@ -8,6 +8,7 @@ import bpy
 from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from zero_modular_face import refine_chin, render_chin_review
+from zero_lower_face import replace_lower_face
 
 NECK_REDUCTION_METERS = .025
 NECK_BLEND_BOTTOM = 1.415
@@ -85,6 +86,8 @@ def main():
     bpy.context.view_layer.update()
     shorten_neck(rig, bpy.data.objects['Zero07_head'])
     refine_chin(rig, bpy.data.objects['Zero07_head'])
+    if (asset / 'Parts/lower_face/HunyuanSource/generation.json').exists():
+        replace_lower_face(rig, bpy.data.objects['Zero07_head'], asset=asset)
     meshes = [o for o in bpy.context.scene.objects if o.type == 'MESH']
     socket = bpy.data.objects['WeaponSocket']
 
@@ -147,6 +150,8 @@ def main():
     report = json.loads(report_path.read_text(encoding='utf-8'))
     report['neckRefinement'] = 'Neck shortened 25 mm; neck base blended into collar; face/hair proportions and existing action curves retained'
     report['chinRefinement'] = bpy.data.objects['Zero07_head']['chin_refinement']
+    if (asset / 'Parts/lower_face/assembly.json').exists():
+        report['lowerFaceRegeneration'] = json.loads((asset / 'Parts/lower_face/assembly.json').read_text(encoding='utf-8'))
     for obj in meshes:
         obj.data.calc_loop_triangles()
     report['triangles'] = sum(len(obj.data.loop_triangles) for obj in meshes)

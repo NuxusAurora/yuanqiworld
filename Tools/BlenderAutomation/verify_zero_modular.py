@@ -1,5 +1,6 @@
 """Verify continuous hands, aligned wrist motion, skinning and export round trips."""
 import json
+import hashlib
 import math
 from pathlib import Path
 import bpy
@@ -41,6 +42,16 @@ assert abs(head.length-.205)<1e-5,'Face/head bone length must be preserved'
 report['neckProportions']={'neckLengthMeters':neck.length,'headPivot':list(head.head_local),
                            'headLengthMeters':head.length,'headMeshTop':max(v.co.z for v in bpy.data.objects['Zero07_head'].data.vertices)}
 head_mesh=bpy.data.objects['Zero07_head']
+if (ASSET/'Parts/lower_face/HunyuanSource/generation.json').exists():
+    assert head_mesh.get('hunyuan_lower_face_version')==1,'Regenerated lower face not assembled'
+    assembly=json.loads((ASSET/'Parts/lower_face/assembly.json').read_text(encoding='utf-8'))
+    source=ASSET/'Parts/lower_face/HunyuanSource/textured_mesh.glb'
+    assert assembly['sourceSha256']==hashlib.sha256(source.read_bytes()).hexdigest()
+    assert assembly['generatedSurfaceMaxDeviationMeters']<1e-6
+    bm=bmesh.new();bm.from_mesh(head_mesh.data)
+    assert all(e.is_manifold for e in bm.edges),'Replacement opened the head'
+    bm.free()
+    report['hunyuanLowerFace']=assembly
 jaw=[v for v in head_mesh.data.vertices if 1.443<v.co.z<1.470 and v.co.y<-.055 and abs(v.co.x)<.070]
 assert len(jaw)>20,'No anatomical jaw sample'
 for v in jaw:

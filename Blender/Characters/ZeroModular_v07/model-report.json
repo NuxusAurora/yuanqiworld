@@ -45,7 +45,7 @@
   "bootAlignment": "Calf trousers shifted outward up to 35 mm to shared shin/boot centers, smoothly fading into thighs",
   "torsoTopology": "Fused sleeve/body bridges separated into three capped surface islands; independent sleeve and torso weights",
   "meshCount": 29,
-  "triangles": 222210,
+  "triangles": 255100,
   "actions": [
     "Walk",
     "Run",
@@ -58,5 +58,23 @@
   "weights": "Every vertex normalized and bound to the shared armature",
   "idleAnimationRefinement": "Idle upper arms opened 18 degrees relative to inherited clip; rest pose and other source actions retained",
   "neckRefinement": "Neck shortened 25 mm; neck base blended into collar; face/hair proportions and existing action curves retained",
-  "chinRefinement": "Shorter round chin; local jaw/throat subdivision; rigid skull jaw and blended throat; face normals retained"
+  "chinRefinement": "Hunyuan regenerated lips, cheeks and jaw; connected surface transfer, blended seam and baked head atlas",
+  "lowerFaceRegeneration": {
+    "source": "Parts/lower_face/HunyuanSource/textured_mesh.glb",
+    "sourceSha256": "819a2d2c9b27b5173f57dbdc24e89d7249e9e4a6cb4b489355a5fb3a5e7951a1",
+    "method": "Radial transfer of regenerated surface into subdivided connected skin topology; generated UV color baked to existing head atlas",
+    "replacedVertices": 17035,
+    "fullyGeneratedVertices": 7575,
+    "maxReplacementMeters": 0.01294877539414384,
+    "bones": 52,
+    "generatedSurfaceMaxDeviationMeters": 1.3054804526291264e-07,
+    "closedConnectedBoundary": true,
+    "protected": "hair, eyes, ears, back neck, other body meshes and all actions",
+    "alignment": {
+      "height": 0.104,
+      "base": 1.408,
+      "centerY": -0.045,
+      "widthScale": 1.11
+    }
+  }
 }

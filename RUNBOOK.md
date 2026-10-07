@@ -11,6 +11,11 @@
 
 ## 零 v07 分件建模与骨架（2026-10-05）
 
+- 当前下半脸已独立用混元重新生成（2026-10-07），源及小四视图在 `Blender/Characters/ZeroModular_v07/Parts/lower_face/`，提示词/裁切/参数/绑定/装配回执均保留。标准启动器 `D:/tool/hunyuan3d/启动多视图.bat`，本次真实 MV 纹理生成使用 8080、steps=8、octree=384、seed=100707；任务结束后关闭自建服务。
+- 下半脸裁图/生成使用随附 Python：`rtk proxy "D:/tool/hunyuan3d/Hunyuan3D2_WinPortable/python_standalone/python.exe" -X utf8 Tools/BlenderAutomation/prepare_zero_modular_views.py lower_face`；同一 Python 运行 `Tools/BlenderAutomation/generate_zero_lower_face.py --cache Generated/Tasks/<任务专属目录>`。每件完成立即绑定；已有生成回执拒绝覆盖，重新生成须另存版本并更新消费入口。
+- `zero_lower_face.py` 将新生成的外层嘴唇/脸颊/下颌/下巴表面转接到连续头部网格，继承法线并烘焙同名头部贴图；原有完整构建及 `zero_modular_proportions.py` 修订入口会自动采用，标记防叠加。后续仍按下方游戏导出/Prefab 刷新验证；当前制作版 29 网格、255100 三角面、52 骨。原五件生成源保留；新片段后部贴图伪影不进入角色后颈。
+- 当前下半脸实机验收入口：`Generated/Acceptance/zero-lower-face/Player/SingleGunSlice.exe`，`-acceptanceCapture -headReview` 保存世界/战斗常态、抬低头和左右转头。正式入口仍为 `Builds/SingleGunSlice.exe`。记录 `WorkLogs/2026-10-07-03-zero-lower-face-regeneration.md`，证据 `Generated/Validation/zero-lower-face/`；此前 chin-only 记录是历史版本。
+
 - 制作入口：`Blender/Characters/ZeroModular_v07/ZeroModular_v07.blend`；游戏派生源为 `ZeroModular_v07_Game.blend`。当前正式游戏使用 v07，保留稳定入口 `Unity/Assets/Art/Characters/ZeroV04Game.fbx`、`ZeroV04Visual.prefab` 与控制器 GUID；文件名中的 v04 是兼容名称。
 - 完整四视图在 `References/`；五个部件的小四视图、20 张独立输入、原始混元模型和生成时绑定的 `rigged.glb` 在 `Parts/`。来源及提示词见 `PROMPTS.md`，实际参数在每件 `HunyuanSource/generation.json`。
 - 裁图：`rtk proxy python -X utf8 Tools/BlenderAutomation/prepare_zero_modular_views.py head torso pants forearm boot`。分件生成：`rtk proxy python -u -X utf8 Tools/BlenderAutomation/generate_zero_modular.py --url http://127.0.0.1:8081`，需先启动已加载贴图的 MV 服务；每件生成后立即运行 Blender 绑定，已有回执会保留。本轮 8080 是其他服务，使用独立 8081，结束后关闭。

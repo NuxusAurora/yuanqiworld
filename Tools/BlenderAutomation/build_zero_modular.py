@@ -18,6 +18,7 @@ from zero_articulation import skeleton, smooth
 from zero_modular_pose import open_idle_arms
 from zero_modular_proportions import shorten_neck, render_neck_review
 from zero_modular_face import refine_chin, render_chin_review
+from zero_lower_face import replace_lower_face
 from zero_modular_hands import build as build_hands, align_skeleton
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -335,6 +336,9 @@ for obj in all_meshes:
 if 'head' in available:
     shorten_neck(rig,bpy.data.objects['Zero07_head'])
     refine_chin(rig,bpy.data.objects['Zero07_head'])
+    if (ASSET/'Parts/lower_face/HunyuanSource/generation.json').exists():
+        replace_lower_face(rig,bpy.data.objects['Zero07_head'],asset=ASSET)
+        report['lowerFaceRegeneration']=json.loads((ASSET/'Parts/lower_face/assembly.json').read_text(encoding='utf-8'))
 for name in available:
     parts=[o for o in all_meshes if o.get('part')==name or (name=='forearm' and o.get('part')=='hand')]
     select([rig]+parts)

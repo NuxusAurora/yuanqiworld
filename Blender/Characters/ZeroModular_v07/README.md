@@ -31,7 +31,15 @@
 
 ## 重建与核验
 
-下巴反馈通过 `Tools/BlenderAutomation/zero_modular_face.py` 局部修订：尖端上移约 7.3 mm，局部收回并圆润，细分/平滑稀疏的下颌及喉部表面；下颌刚性跟随 Head，喉部渐变至 Neck，修复按高度简单混合导致的转头拉扯。口鼻眼睛和上部头发坐标/UV 保留，自定义法线在原编码精度内保留；全部静止骨和动作保留，Neck 仍为 60 mm。完整构建及下方比例脚本均会在缩短颈部后调用，版本标记防止叠加。新增 `Review/chin-front/side/threequarter.png`，配合五张 `neck-*.png` 检查头部转动；制作核验新增五种姿态的刚性下颌检查。游戏更新及实机十张世界/战斗头部近景见 `WorkLogs/2026-10-07-01-zero-chin-refinement.md`。
+当前下半脸按用户要求重新由混元生成，替代上一轮仍被指出损坏的轮廓。`Parts/lower_face/` 保存独立小四视图、四张输入、提示词、原始白模/纹理 GLB、即时绑定副本与生成/装配回执。本轮使用标准启动器的 8080 MV Turbo 服务，steps=8、octree=384、seed=100707，Front 提供纹理，实际生成耗时约 118 秒。生成完成后立即绑定 52 骨，原始五件混元源保留。
+
+`Tools/BlenderAutomation/zero_lower_face.py` 从外侧采样新生成的嘴唇、脸颊、下颌及下巴表面，转接到细分后的连续头部拓扑；沿边界渐变并局部平滑，保留上部脸/发型、耳部及后颈，继承新表面的自定义法线。使用外侧采样避开混元的内部重叠面；新颜色先按表面取样再烘焙到原头部 UV 图表，避免跨越新模型 UV 岛时拉花。头部仍为一个闭合网格，继续使用同名 `head_BaseColor.png`，Unity 无新增运行时材质或依赖。下颌刚性随 Head，喉部过渡至 Neck。
+
+完整构建和现有比例修订入口会在旧版颈/下巴预处理后应用这份生成源，标记防止重复叠加；旧局部雕刻仅保留为确定性的基底处理，不再代表最终下颌表面。当前制作版 **255100** 三角面、29 网格、52 骨。采用表面 7575 个完全替换点到混元源的最大偏差约 0.000131 mm；核验检查输入源哈希、闭合接缝及五种头部姿态。原始片段背面有贴图伪影，未用于角色后颈；绑定审查副本清理一个重复面，原始 GLB 未改。游戏验证与当前预览见 `WorkLogs/2026-10-07-03-zero-lower-face-regeneration.md`。
+
+裁切新片段使用混元随附 Python（包含 NumPy/Pillow）：`rtk proxy "D:/tool/hunyuan3d/Hunyuan3D2_WinPortable/python_standalone/python.exe" -X utf8 Tools/BlenderAutomation/prepare_zero_modular_views.py lower_face`。生成入口为同一 Python 执行 `generate_zero_lower_face.py --cache Generated/Tasks/<本任务目录>`；已有生成回执会拒绝覆盖，进一步重生成须另存版本并更新消费入口。已有生成源的装配修订用下面的 Blender 命令将脚本换成 `zero_modular_proportions.py`；之后游戏导出、Prefab 刷新、定向测试和实机验收步骤相同。
+
+上一轮下巴反馈曾通过 `Tools/BlenderAutomation/zero_modular_face.py` 局部修订：尖端上移约 7.3 mm，局部收回并圆润，细分/平滑稀疏的下颌及喉部表面；下颌刚性跟随 Head，喉部渐变至 Neck，修复按高度简单混合导致的转头拉扯。口鼻眼睛和上部头发坐标/UV 保留，自定义法线在原编码精度内保留；全部静止骨和动作保留，Neck 仍为 60 mm。完整构建及下方比例脚本均会在缩短颈部后调用，版本标记防止叠加。新增 `Review/chin-front/side/threequarter.png`，配合五张 `neck-*.png` 检查头部转动；制作核验新增五种姿态的刚性下颌检查。游戏更新及实机十张世界/战斗头部近景见 `WorkLogs/2026-10-07-01-zero-chin-refinement.md`。
 
 脖子过长反馈通过 `Tools/BlenderAutomation/zero_modular_proportions.py` 修订：颈部缩短 25 mm，隐藏基部平滑衔接衣领，脸及发型刚性下移，保留 UV、权重和原动作曲线；Neck 静止长度从 85 mm 改为 60 mm，Head 关节和游戏 FaceForward 同步。完整构建会应用同一修正；只修订现有制作版时，用下方 Blender 命令改为该脚本，再执行游戏导出、Unity Prefab 刷新和构建。重复执行不会再次压缩。`Review/neck-front/side/down/up/turn.png` 检查衔接；游戏低头限制为 25°、抬头 25°、转头 65°，保留实例平滑和视角控制。
 
@@ -46,12 +54,12 @@ rtk proxy "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" --backgr
 
 只需重新拼接/绑定时运行后两条，无须重跑混元。生成器保护已有 `generation.json`，修改输入后应新建资产版本并更新制作脚本的输出目录，不能把旧生成回执当作新输入的结果。
 
-本机标准混元入口见 `Tools/BlenderAutomation/HUNYUAN3D_LOCAL.md`。本轮 8080 被已有 Python 静态服务占用，因此使用启动器相同的本地 Python、模型缓存和 `--mv --turbo --profile 4` 参数，额外指定 `--port 8081`；没有停止 8080 服务。实际 steps=5、octree=256、chunks=8000，Front 提供纹理参考，实际种子和耗时见每件回执。本轮结束后停止自建的 8081 服务。
+本机标准混元入口见 `Tools/BlenderAutomation/HUNYUAN3D_LOCAL.md`。原五件生成时 8080 被已有 Python 静态服务占用，因此使用启动器相同的本地 Python、模型缓存和 `--mv --turbo --profile 4` 参数，额外指定 `--port 8081`；没有停止当时的 8080 服务。原五件实际 steps=5、octree=256、chunks=8000，Front 提供纹理参考，实际种子和耗时见每件回执。原五件任务结束后停止自建的 8081 服务；本次下半脸任务使用上文的 8080 参数。
 
 ## 验证范围与剩余限制
 
-最终为 29 个绑定网格、222210 三角面、52 骨。检查了四面和动作实渲染，以及 `hand-open/hand-fist/hand-grip.png`、静止手臂近景。双手各一个闭合连通表面；所有顶点权重归一化；七动作各三个姿态检查通过，345 个动画帧的双侧手腕轴线与连接位置通过；采样姿态手部最长边约 5.59 mm。FBX 与 GLB 回读保留网格、52 骨、材质与权重。GLB 导入器的 Icosphere 是骨骼显示辅助对象，不是导出角色网格。
+最终为 29 个绑定网格、255100 三角面、52 骨。检查了四面和动作实渲染，以及 `hand-open/hand-fist/hand-grip.png`、静止手臂近景。双手各一个闭合连通表面；所有顶点权重归一化；七动作各三个姿态检查通过，345 个动画帧的双侧手腕轴线与连接位置通过；采样姿态手部最长边约 5.59 mm。FBX 与 GLB 回读保留网格、52 骨、材质与权重。GLB 导入器的 Icosphere 是骨骼显示辅助对象，不是导出角色网格。
 
-当前为首轮拼接精修并接入游戏的版本。发束仍有图生几何的细碎起伏，面部近景纹理和背面布料细节仍可进一步人工雕刻/重绘；没有表情骨、完整手工四边面拓扑、LOD 或布料模拟。上面的 `verification.json` 仅覆盖制作版；游戏验证另见 `WorkLogs/2026-10-06-01-zero-v07-integration.md` 和项目 RUNBOOK。
+当前为拼接精修并接入游戏的版本，下半脸已独立重新生成。近景唇线仍偏柔和，极端转头时原颈侧纹理/表面仍有折面；发束仍有图生几何的细碎起伏，背面布料细节也可继续提升。没有表情骨、完整手工四边面拓扑、LOD 或布料模拟。上面的 `verification.json` 仅覆盖制作版；当前游戏验证见 `WorkLogs/2026-10-07-03-zero-lower-face-regeneration.md` 和项目 RUNBOOK，原接入记录保留在 `WorkLogs/2026-10-06-01-zero-v07-integration.md`。
 
-一次把开放的头发表面体素重建的尝试导致缺面，已弃用；交付保留完整原始头部并仅做局部平滑，原 GLB 未改。
+早期把开放的头发表面体素重建的尝试导致缺面，已弃用；交付保留原头部发型并做局部平滑，下半脸使用本次的新生成表面。原五件 GLB 未改，新下半脸原始 GLB 也单独保留。

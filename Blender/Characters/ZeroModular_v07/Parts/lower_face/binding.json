@@ -1,0 +1,18 @@
+{
+  "bones": 52,
+  "vertices": 16910,
+  "cleanedInvalidSourceElements": true,
+  "bounds": [
+    [
+      -0.07633158564567566,
+      -0.11479371041059494,
+      1.4079999923706055
+    ],
+    [
+      0.07633158564567566,
+      0.024793706834316254,
+      1.5119999647140503
+    ]
+  ],
+  "stage": "Generated fragment bound to the shared skeleton at the final assembly alignment"
+}
