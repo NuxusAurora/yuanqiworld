@@ -31,6 +31,8 @@
 
 ## 重建与核验
 
+脖子过长反馈通过 `Tools/BlenderAutomation/zero_modular_proportions.py` 修订：颈部缩短 25 mm，隐藏基部平滑衔接衣领，脸及发型刚性下移，保留 UV、权重和原动作曲线；Neck 静止长度从 85 mm 改为 60 mm，Head 关节和游戏 FaceForward 同步。完整构建会应用同一修正；只修订现有制作版时，用下方 Blender 命令改为该脚本，再执行游戏导出、Unity Prefab 刷新和构建。重复执行不会再次压缩。`Review/neck-front/side/down/up/turn.png` 检查衔接；游戏低头限制为 25°、抬头 25°、转头 65°，保留实例平滑和视角控制。
+
 在仓库根执行，`rtk` 前缀必需：
 
 ```powershell

@@ -1,6 +1,16 @@
 {
   "boundMeshCount": 29,
   "boneCount": 52,
+  "neckProportions": {
+    "neckLengthMeters": 0.060000061988830566,
+    "headPivot": [
+      0.0,
+      0.0,
+      1.4500000476837158
+    ],
+    "headLengthMeters": 0.20499995350837708,
+    "headMeshTop": 1.6960811614990234
+  },
   "torsoSeparation": "PASS: independent left/body/right regions; body panels have no arm/forearm weights; capped dark lining",
   "bootCuffAlignment": [
     {
@@ -42,37 +52,37 @@
     {
       "action": "Idle",
       "frames": 3,
-      "maxExtent": 1.7212214086175663
+      "maxExtent": 1.6962215516687138
     },
     {
       "action": "Walk",
       "frames": 3,
-      "maxExtent": 1.6731137782335281
+      "maxExtent": 1.6495273858308792
     },
     {
       "action": "Run",
       "frames": 3,
-      "maxExtent": 1.4927585907280445
+      "maxExtent": 1.4762804098427296
     },
     {
       "action": "ArmedIdle",
       "frames": 3,
-      "maxExtent": 1.720785351964878
+      "maxExtent": 1.696181508275913
     },
     {
       "action": "JumpStart",
       "frames": 3,
-      "maxExtent": 1.6953129023313522
+      "maxExtent": 1.6738892048597336
     },
     {
       "action": "JumpLoop",
       "frames": 3,
-      "maxExtent": 1.6953129023313522
+      "maxExtent": 1.6738892048597336
     },
     {
       "action": "JumpLand",
       "frames": 3,
-      "maxExtent": 1.689643045887351
+      "maxExtent": 1.6654880251735449
     }
   ],
   "wristAlignmentFrames": 345,

@@ -56,5 +56,6 @@
     "ArmedIdle"
   ],
   "weights": "Every vertex normalized and bound to the shared armature",
-  "idleAnimationRefinement": "Idle upper arms opened 18 degrees relative to inherited clip; rest pose and other source actions retained"
+  "idleAnimationRefinement": "Idle upper arms opened 18 degrees relative to inherited clip; rest pose and other source actions retained",
+  "neckRefinement": "Neck shortened 25 mm; neck base blended into collar; face/hair proportions and existing action curves retained"
 }

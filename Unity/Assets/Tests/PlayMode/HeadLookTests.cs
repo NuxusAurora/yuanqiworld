@@ -12,6 +12,16 @@ namespace YuanQi3D.Tests
 {
     public sealed class HeadLookTests
     {
+        private float previousDelta;
+
+        [UnitySetUp]
+        public IEnumerator StableSimulation()
+        {
+            previousDelta = Time.captureDeltaTime;
+            Time.captureDeltaTime = 1f / 60f;
+            yield break;
+        }
+
         [UnityTest] public IEnumerator BattleHeadFollowsVerticalView() => CheckPitch("BattlePrototype");
         [UnityTest] public IEnumerator WorldHeadFollowsVerticalView() => CheckPitch("WorldPrototype");
 
@@ -25,6 +35,15 @@ namespace YuanQi3D.Tests
             Component controller = battle != null ? (Component)battle : world;
             Transform actor = battle != null ? battle.Actors[0] : world.transform;
             if (battle != null) battle.ReleaseMouseControl(); else world.ReleaseMouseControl();
+            var animator = actor.GetComponentInChildren<Animator>();
+            if (world != null)
+            {
+                float deadline = Time.time + 3f;
+                while ((!animator.GetBool("Grounded") || !animator.GetCurrentAnimatorStateInfo(0).IsName("Idle")) && Time.time < deadline)
+                    yield return null;
+                Assert.That(animator.GetBool("Grounded") && animator.GetCurrentAnimatorStateInfo(0).IsName("Idle"), Is.True,
+                    "Calibrate the neutral face after standing still, rather than during landing.");
+            }
             var field = controller.GetType().GetField(battle != null ? "angles" : "orbitAngles", BindingFlags.Instance | BindingFlags.NonPublic);
             var head = actor.GetComponentsInChildren<Transform>().Single(t => t.name == "Head");
             float yaw = actor.eulerAngles.y;
@@ -38,10 +57,10 @@ namespace YuanQi3D.Tests
             field.SetValue(controller, new Vector2(yaw, 70));
             yield return new WaitForSeconds(.7f);
             float down = head.TransformDirection(faceAxis).y;
-            Assert.That(down, Is.InRange(-.65f, -.35f), "Looking down is visibly pitched and limited for collar clearance.");
+            Assert.That(down, Is.InRange(-.48f, -.35f), "The short neck must keep the chin above the high collar at the look limit.");
             yield return new WaitForSeconds(.5f);
             float heldDown = head.TransformDirection(faceAxis).y;
-            Assert.That(heldDown, Is.InRange(-.65f, -.35f));
+            Assert.That(heldDown, Is.InRange(-.48f, -.35f));
             Assert.That(heldDown, Is.EqualTo(down).Within(.06f), "Head motion may breathe, but must not drift.");
             Assert.That(Quaternion.Angle(root, actor.rotation), Is.LessThan(.1f));
             field.SetValue(controller, new Vector2(yaw + 140, 0));
@@ -52,6 +71,7 @@ namespace YuanQi3D.Tests
 
         [UnityTearDown] public IEnumerator Cleanup()
         {
+            Time.captureDeltaTime = previousDelta;
             yield return SceneManager.LoadSceneAsync("Bootstrap");
             WorldBattleSession.StartNewGame();
         }

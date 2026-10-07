@@ -16,6 +16,7 @@ from mathutils import Vector, Matrix
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from zero_articulation import skeleton, smooth
 from zero_modular_pose import open_idle_arms
+from zero_modular_proportions import shorten_neck, render_neck_review
 from zero_modular_hands import build as build_hands, align_skeleton
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -330,6 +331,8 @@ select([rig]);bpy.ops.object.mode_set(mode='POSE');bpy.ops.pose.armature_apply(s
 for obj in all_meshes:
     mod=obj.modifiers.new('Zero shared skeleton','ARMATURE');mod.object=rig
     mod.use_deform_preserve_volume=False
+if 'head' in available:
+    shorten_neck(rig,bpy.data.objects['Zero07_head'])
 for name in available:
     parts=[o for o in all_meshes if o.get('part')==name or (name=='forearm' and o.get('part')=='hand')]
     select([rig]+parts)
@@ -337,6 +340,7 @@ for name in available:
 report['restRefinement']='Upper sleeves +18%, forearms +15-24%; arms relaxed inward 8 degrees; hidden elbow caps extended and sleeve weights isolated'
 report['bootAlignment']='Calf trousers shifted outward up to 35 mm to shared shin/boot centers, smoothly fading into thighs'
 report['torsoTopology']='Fused sleeve/body bridges separated into three capped surface islands; independent sleeve and torso weights'
+report['neckRefinement']='Neck shortened 25 mm; neck base blended into collar; face/hair proportions and existing action curves retained'
 
 with bpy.data.libraries.load(str(ROOT/'Blender/Characters/ZeroV04Game.blend'),link=False) as (src,dst):
     dst.actions=[n for n in src.actions if n in ('Idle','Walk','Run','ArmedIdle','JumpStart','JumpLoop','JumpLand')]
@@ -407,7 +411,9 @@ def render(name,loc,target=(0,0,.865),scale=2):
     scene.render.filepath=str(review/(name+'.png'));bpy.ops.render.render(write_still=True)
 if opts.render:
     for name,loc in {'front':(0,-5,.865),'back':(0,5,.865),'left':(-5,0,.865),'right':(5,0,.865),'hero':(3,-5,2.3)}.items():render(name,loc)
-    if 'head' in available:render('face',(0,-5,1.58),(0,0,1.58),.40)
+    if 'head' in available:
+        render('face',(0,-5,1.555),(0,0,1.555),.40)
+        render_neck_review(rig,review)
     if 'boot' in available:
         render('boots-front',(0,-3,.24),(0,0,.24),.60)
         render('boots-back',(0,3,.24),(0,0,.24),.60)
@@ -437,6 +443,7 @@ if opts.render:
             if action.slots:rig.animation_data.action_slot=action.slots[0]
             scene.frame_set(8);bpy.context.view_layer.update()
             render(action_name.lower(),(3,-5,2.3))
+            if action_name=='Idle':render('idle-front',(0,-5,1.1))
             if action_name=='Run':
                 hand=rig.pose.bones['Hand.R'].head
                 render('hand-fist',hand+Vector((.25,-.6,.2)),hand+Vector((0,0,-.03)),.23)

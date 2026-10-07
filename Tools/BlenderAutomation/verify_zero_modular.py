@@ -33,6 +33,12 @@ for obj in meshes:
         assert abs(sum(g.weight for g in vertex.groups)-1)<.0001,(obj.name,vertex.index)
 report['boundMeshCount']=len(meshes)
 report['boneCount']=len(rig.data.bones)
+neck=rig.data.bones['Neck'];head=rig.data.bones['Head']
+assert .0599<neck.length<.0601,('Short neck rest length',neck.length)
+assert (head.head_local-neck.tail_local).length<1e-6,'Head disconnected from shortened neck'
+assert abs(head.length-.205)<1e-5,'Face/head bone length must be preserved'
+report['neckProportions']={'neckLengthMeters':neck.length,'headPivot':list(head.head_local),
+                           'headLengthMeters':head.length,'headMeshTop':max(v.co.z for v in bpy.data.objects['Zero07_head'].data.vertices)}
 torso=bpy.data.objects['Zero07_torso']
 regions=torso.data.attributes['SleeveRegion']
 assert {v.value for v in regions.data}=={-1,0,1}
@@ -136,6 +142,7 @@ meshes=[o for o in bpy.context.scene.objects if o.type=='MESH']
 rigs=[o for o in bpy.context.scene.objects if o.type=='ARMATURE']
 assert len(rigs)==1
 assert len(rigs[0].data.bones)==52
+assert abs(rigs[0].data.bones['Neck'].length-.060)<1e-5,'FBX neck correction missing'
 assert len(meshes)==expected_count,(len(meshes),expected_count)
 assert all(o.find_armature()==rigs[0] for o in meshes)
 for obj in meshes:
@@ -147,6 +154,7 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(ASSET/'ZeroModular_v07.glb'))
 rigs=[o for o in bpy.context.scene.objects if o.type=='ARMATURE']
 assert len(rigs)==1 and len(rigs[0].data.bones)==52
+assert abs(rigs[0].data.bones['Neck'].length-.060)<1e-5,'GLB neck correction missing'
 custom_shapes={p.custom_shape for p in rigs[0].pose.bones if p.custom_shape}
 meshes=[o for o in bpy.context.scene.objects if o.type=='MESH' and o not in custom_shapes]
 report['glbImporterBoneDisplayHelpers']=[o.name for o in custom_shapes]

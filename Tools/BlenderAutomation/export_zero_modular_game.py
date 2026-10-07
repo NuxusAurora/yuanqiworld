@@ -113,7 +113,7 @@ for bone in rig.pose.bones:bone.matrix_basis.identity()
 bpy.context.view_layer.update()
 face=bpy.data.objects.new('FaceForward',None)
 bpy.context.scene.collection.objects.link(face)
-face.location=(0,-.080,1.565)
+face.location=rig.data.bones['Head'].head_local+Vector((0,-.080,.090))
 bpy.context.view_layer.update()
 face_world=face.matrix_world.copy()
 face.parent=rig;face.parent_type='BONE';face.parent_bone='Head'
@@ -153,6 +153,7 @@ bpy.ops.export_scene.fbx(filepath=str(GAME/'ZeroV04Game.fbx'),use_selection=True
     bake_anim_force_startend_keying=True,bake_anim_simplify_factor=0.0)
 report={'source':'ZeroModular_v07.blend','gameFbx':'Unity/Assets/Art/Characters/ZeroV04Game.fbx',
         'meshes':len(meshes),'bones':len(rig.data.bones),'actions':sorted(required),
-        'bootHolster':'Provided by existing runtime presentation','socketRestPosition':list(center)}
+        'bootHolster':'Provided by existing runtime presentation','socketRestPosition':list(center),
+        'neckLengthMeters':rig.data.bones['Neck'].length,'faceRestPosition':list(face_world.translation)}
 (SOURCE/'game-export.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 print('ZERO_V07_GAME_EXPORT',json.dumps(report))

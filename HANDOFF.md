@@ -1,5 +1,15 @@
 # 当前交接（2026-10-06）
 
+## 最新：零 v07 颈部比例（2026-10-06）
+
+用户指出脖子太长。`Tools/BlenderAutomation/zero_modular_proportions.py` 将颈部缩短 25 mm，隐藏基部向衣领平滑过渡，脸/发型整体下移；Neck 静止长度从 85 mm 改为 60 mm，Head 和游戏 FaceForward 同步。制作版只改变头部顶点及 Neck/Head 两骨，UV、权重、其他部位和七个动作曲线保持；完整重建输出与本次精修的头部/骨架坐标一致，重复执行不叠加。已更新制作 Blend、各件绑定 GLB、游戏 Blend/FBX 和共享 Prefab。低头极限从 35° 改为 25°，保留抬头/偏航、平滑、视角及玩法规则。
+
+验证：Blender 345 帧腕轴、待机间隙、靴口、颈长与静态 FBX/GLB 回读通过；#288 资产 **10/10**。#289 动作 **65/66**，世界头部测试混入落地姿势；诊断 #290 确认 JumpLand/JumpLoop 及身体前倾在中性脸轴校准后变化。测试改为稳定 60 Hz 并等待 Grounded/Idle，未改移动物理或放宽低头阈值；#291 头部 **2/2**，最终 #292 动作 **66/66**。#293 Windows 构建成功，前后及实机后源摘要一致 `a148d7c89d99c0a0f2c7ffad990a983037fea73b67223deb824b65d185dab9eb`。
+
+正式入口 `Builds/SingleGunSlice.exe` 已更新；完整独立 Player 在 `Generated/Acceptance/zero-v07-neck/Player/`。实机世界走跑/触发、锁定战斗播放和胜利返回通过，退出 0；已查看世界/战斗共十张头部姿态近景，以及自由/锁定持枪的侧面和左右手近景。持枪采样是视觉检查，不是额外输入验收。证据 `Generated/Validation/zero-v07-neck/`，画面 `Generated/Acceptance/zero-v07-neck/{head,aim}/`，记录 `WorkLogs/2026-10-06-04-zero-neck-proportions.md`；制作预览 `Review/neck-*.png`。
+
+本次解耦复核通过：比例修订在离线网格/静止骨架，HeadLookPose 继续拥有每实例视线限制与平滑，诊断拥有临时灯光并恢复相机/控制器；GUID、骨名、动作和 WeaponSocket 契约保留，无反向依赖、玩法或存档变化。极端转头的生成颈部仍有少量折面，无布料模拟/姿态修正形态键。下一步从正式游戏观察新的头颈比例，后续只按具体画面继续人工精修；本次没有必需的未完成项。
+
 ## 最新：统一死亡钟声（2026-10-06）
 
 用户要求统一接入死亡钟声。`CombatantPresentation.PlayDefeat` 现在是唯一播放入口，使用原 `PlayerDeath.mp3`；回合技能、反弹、多席死亡和冒险敌我死亡均复用一次死亡的演出状态防重播。取消/禁用中止播放及待发协程，`ResetForWorld` 允许下一次死亡播放。`BattlePresentationPlayer` 观察实际音频事件、随练习名单变化刷新订阅，并在普通/多人演出中等待尾音；冒险重生在原 1.5 秒演出后继续等待钟声结束，避免提前重置截断约 3.528 秒的音效。

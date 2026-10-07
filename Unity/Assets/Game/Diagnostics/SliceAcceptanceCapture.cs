@@ -936,8 +936,9 @@ namespace YuanQi3D.Diagnostics
             var head = actor.GetComponentsInChildren<Transform>().Single(t => t.name == "Head");
             var animator = actor.GetComponentInChildren<Animator>();
             var camera = Camera.main;
-            if (!actor.GetComponentsInChildren<Renderer>().Any(r => r.name == "Z05_Folded_Neck_Wrap"))
-                throw new InvalidOperationException("Head review is not using the v05 refinement.");
+            var surfaces = actor.GetComponentsInChildren<Renderer>();
+            if (!surfaces.Any(r => r.name == "Zero07_head") || !surfaces.Any(r => r.name == "Zero07_torso"))
+                throw new InvalidOperationException("Head review requires the current modular head and collar.");
             // Local review fill exposes facial geometry in this backlit test arena.
             // It exists only for the opt-in comparison and is removed afterwards.
             var fillObject = new GameObject("Head review fill");
@@ -951,9 +952,12 @@ namespace YuanQi3D.Diagnostics
             Quaternion cameraRotation = camera.transform.rotation;
             Canvas[] canvases = FindObjectsByType<Canvas>(FindObjectsSortMode.None);
             foreach (var canvas in canvases) canvas.gameObject.SetActive(false);
-            for (int i = 0; i < 3; i++)
+            Vector2[] views = { new Vector2(0f, 0f), new Vector2(0f, -25f),
+                new Vector2(0f, 70f), new Vector2(-65f, 0f), new Vector2(65f, 0f) };
+            string[] labels = { "neutral", "up", "down", "left", "right" };
+            for (int i = 0; i < views.Length; i++)
             {
-                field.SetValue(controller, new Vector2(actor.eulerAngles.y, new[] { 0f, -25f, 70f }[i]));
+                field.SetValue(controller, new Vector2(actor.eulerAngles.y + views[i].x, views[i].y));
                 yield return new WaitForSecondsRealtime(.8f);
                 // Freeze the actual runtime pose for a fixed-camera comparison.
                 Quaternion pose = head.localRotation;
@@ -963,7 +967,7 @@ namespace YuanQi3D.Diagnostics
                 camera.fieldOfView = 30f;
                 camera.transform.position = actor.TransformPoint(new Vector3(.85f, 1.66f, 1.3f));
                 camera.transform.LookAt(actor.TransformPoint(new Vector3(0f, 1.48f, 0f)));
-                yield return Capture(prefix + "-head-" + new[] { "neutral", "up", "down" }[i]);
+                yield return Capture(prefix + "-head-" + labels[i]);
                 animator.enabled = true;
                 controller.enabled = true;
             }

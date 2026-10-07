@@ -19,9 +19,10 @@ namespace YuanQi3D.Common
         public void Apply(Vector2 viewAngles, float deltaTime, bool frozen = false)
         {
             if (head == null) return;
+            // The shortened neck needs a smaller downward pitch for the high collar.
             Vector2 target = new Vector2(
                 Mathf.Clamp(Mathf.DeltaAngle(actor.eulerAngles.y, viewAngles.x), -65f, 65f),
-                Mathf.Clamp(viewAngles.y, -25f, 35f));
+                Mathf.Clamp(viewAngles.y, -25f, 25f));
             if (!frozen) current = Vector2.Lerp(current, target, 1f - Mathf.Exp(-12f * deltaTime));
             // Imported bones do not share the actor's XYZ axes. Rotate in actor space,
             // then convert back to the animated parent's space; never accumulate a pose.

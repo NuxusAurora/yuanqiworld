@@ -1,28 +1,37 @@
 {
-  "scope": "Prior four sides, hands, seams and jump review retained; current idle front/breathing phases, Windows Player walk/run and gun grip captures visually inspected",
-  "findings": "Idle upper arms lightly opened; hands clear the waist during the breathing loop. Source wrists stay aligned. Current game idle and weapon closeups inspected separately.",
-  "limitations": "Stylized glove/finger surfaces and generated cloth; strong poses still compress folds. No cloth simulation or corrective shape keys. Technical checks do not certify all possible poses.",
+  "scope": "Current four sides, source face/neck limits, idle/walk/run, and Windows Player world/battle head angles and gun closeups inspected; prior hand, sleeve, boot and jump evidence retained",
+  "findings": "Neck shortened 25 mm with matching Head rest pivot and FaceForward. Face/hair shape, UVs, weights and source action curves preserved. Runtime downward look capped at 25 degrees; viewed head angles and gun poses retain collar clearance.",
+  "limitations": "Generated neck surface still has angular folds at extreme yaw; no corrective shape keys or cloth simulation. Posed aim capture is visual inspection, not input acceptance.",
   "files": {
     "arm-rest-back.png": "a4875861ea670a3294e3afeb75fc5fc0f4dfd050cbe453d57b97a8b2eb8b7c72",
     "arm-rest-front.png": "356d79f766759bc564ed630a20e8a7fb7091ac9f04d9a55161371a6f69c33dce",
     "arms-raised-front.png": "aacbd84474346b89fe1347fb862bd8beb206272423f896e982597265fba8d2e6",
     "arms-raised-side.png": "8e26c480bd01029ac394d84e2bbd56bddfa70b9225a2fef01efbbf5fd23780f7",
-    "back.png": "d40ae90c43e5557591413a152536d7c6e8ee2b8233bbb7900a89ef52270a91e0",
+    "back.png": "59dd81d63d2d59fbf8ab8fea1db941688b6f268ce9cfec4ca669d15081bb3e29",
     "boots-back.png": "84a710ab9be8a5306f097de55c8f8bdf79f55f5b0b012152b0cc9385a0629fef",
     "boots-front.png": "c7abaf5d58c04cd13e0fe05aedd28496c34aa5e32663ba364150754a00cbe0bd",
-    "face.png": "6364aa4c0f9c1432a91e0bd10c76d20f0b26f53a4b5f2b9fe707acc9d8ff9d16",
-    "front.png": "6e21196a75b40ff7fd64705cdb9076557df0166ea9cbf161a3cfa3da793b6fd0",
+    "face.png": "3d22b812b2a7fa33a8c7a6238e1cc58a83a20fa4a7ba782087aaab1c2bbb51f4",
+    "front.png": "4fcf679d27d8189609fc2b4a09053f6f1302172197bfe8d5c640402dac87072d",
     "hand-fist.png": "1dc7acb59c94204f1476ee5da0668d24a7b408641e2e61a4410350efc781e0b6",
     "hand-grip.png": "d85158b0193df068e24be9a2f04888804aab5605952c7cc158c8217183d3f541",
     "hand-open.png": "9ba7b36142fc06120d16d879526683d4ac219900c87aeda8e1be91a77b255e83",
-    "hero.png": "2350bbad9e4cfe2e9b8a65cb9a8f77f356c48ae4c2fe18e25027a3a6ae8e470c",
-    "idle-front.png": "d6e96f8aa9d0145af82756770a8b92f0223a058eb2718c175bf1b57af07809fa",
-    "idle.png": "3b6dc6f95acae132b20efa1cf0a47fd461811e544ccd367653abc957dff91014",
-    "left.png": "0c11d34b4339961fc00d92528dee4471a62b47235e621ddece53625bbc67e751",
-    "right.png": "45f1b9de45600f2d80bcea7f273d3ef903cc221c863838bdd87dd691906cbf50",
-    "run.png": "86adc3d901e5a2533b9342c03171ee8af269b8ce17c3e450dceb86c5c6f2dee8",
-    "walk.png": "687e035042dcc0def70719d19370ec6746867e3265fabecd01ce7b5acd1e804d"
+    "hero.png": "a3ff7f764dfe03d1bd6e14fd0d488f29076c58379b8d783b7525535379eae6b3",
+    "idle-front.png": "e2f1f6c4d75210012397f9484d2bd6c6faf31205f4e0314c4c233addbec8f6b9",
+    "idle.png": "9390a77dbaade71fc39eb2cc9e83d3f7504b8e17cd1188d030b9d83dead8727f",
+    "left.png": "35cd4973071064aec4440318e7d2c7a0907a8bd5ca16240b6d023ec3f9111266",
+    "neck-down.png": "4af6538f2df64260022d662d995325b56809c05b5c53ee1f6b0c9c22f5f33c78",
+    "neck-front.png": "e93b20c0359b02b1bd611ce68ec3d60c03a707266be037d57a49f531573399ee",
+    "neck-side.png": "ea4ac4a1f3b4c0c4810a0f399604e4ccd06101bfefd481ef8f0af5dee1d2e9e1",
+    "neck-turn.png": "bf0df96d60e52c654b2abceee5bb53b77dd04f04c957e51009b7133941729b36",
+    "neck-up.png": "10b7fbb0d432122480311a538c64ba99c632009964e8b703107823bfcf9743ca",
+    "right.png": "cf20b29cd3a3db8107cfa16945397cebc1776ca9c3d7c3ba6a1d1e8f70223058",
+    "run.png": "fe3feee6bba96b2d1b4baafad21eea408e5ec9592aac7699758b0845ce330726",
+    "walk.png": "abc50f1a4a0c0c8a562da10d38a6461b1376b92ae32d495b5783f0c547bd12d1"
   },
-  "gameEvidence": "Generated/Validation/zero-v07-idle-clearance/evidence.json (local); WorkLogs/2026-10-06-02-zero-idle-clearance.md",
-  "priorGameEvidence": "Generated/Validation/zero-v07-integration/integration-evidence.json (local); WorkLogs/2026-10-06-01-zero-v07-integration.md"
+  "gameEvidence": "Generated/Validation/zero-v07-neck/evidence.json (local); WorkLogs/2026-10-06-04-zero-neck-proportions.md",
+  "priorGameEvidence": "Generated/Validation/zero-v07-integration/integration-evidence.json (local); WorkLogs/2026-10-06-01-zero-v07-integration.md",
+  "earlierGameEvidence": [
+    "Generated/Validation/zero-v07-idle-clearance/evidence.json (local); WorkLogs/2026-10-06-02-zero-idle-clearance.md",
+    "Generated/Validation/zero-v07-integration/integration-evidence.json (local); WorkLogs/2026-10-06-01-zero-v07-integration.md"
+  ]
 }
