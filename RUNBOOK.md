@@ -1,5 +1,14 @@
 # 新 Agent 运行指南
 
+## Duang 方形全息护盾（2026-10-07）
+
+- 正式入口 `Builds/SingleGunSlice.exe`；第一局基础 → Duang 即可选择，无需目标、0 元气。身前 0.6m 展开 9×9 五圈蓝色网格、背板与角框，受击涟漪/火花/弹头拍扁落地，闪电格挡时电流爬行，最后由外向内收起。规则继续决定格挡；2 攻闪电可挡，4 攻霹雳仍穿透。
+- 源码 `Unity/Assets/Game/Battle/DuangShield.cs`、`DuangSfx.cs`、`DuangShieldHolo.shader`、`Skills/DuangPresentation.cs`；唯一注册器连接现有枪/电系演出。构建材质 `Unity/Assets/Resources/YuanQi/Battle/VFX/Duang/`。原稿及哈希 `Reference/VFX/Duang-sources.json`；边界 `Design/DUANG_PRESENTATION.md`。
+- 按本页 FIFO 规则运行 `Generated/Validation/duang-shield-20261007/helpers/check_duang.py`：EditMode `DuangAssetTests;PresentationAssetTests;ExtendedClassicRuleTests;FullClassicRosterTests`，PlayMode `DuangTests;DragonShieldTests;LightningSkillVfxTests;ThunderboltSkillVfxTests;SliceFlowTests`。标准 `validate.py build` 更新正式程序。
+- 实机复验参数 `-acceptanceCapture -duangReview -acceptanceOutput <全新绝对目录>`。检查退出0/DUANG_PASS及全部 PNG，包含展开/背板/角框/侧面间隙/收起、真实枪击/涟漪/掉弹、闪电电流、三席位共享盾及清空。正常速度合成音频事件记录 `audio-events.csv`；技术结果不代替用户听感或真人输入验收。
+- 固定副本 `Generated/Acceptance/duang-shield-20261007/PlayerFinal/SingleGunSlice.exe`，最终证据 `take-02/`，11图/音频/analysis.json全部保留。FIFO #357资产59/59、#360运行62/62、#362构建成功；构建与实机源码回执Matched。菜单确认前不展开；海滩冻结使用注入的非缩放时钟。最后三席位正常速度，其余短动作放慢采样；诊断镜头聚焦防守者，部分射手在画外。
+- 输出回环复验：`rtk proxy uv run --python 3.11 --with PyAudioWPatch python Generated/Validation/duang-shield-20261007/helpers/record_duang.py --player Generated/Acceptance/duang-shield-20261007/PlayerFinal/SingleGunSlice.exe --output Generated/Acceptance/duang-shield-20261007/<全新take> --mode gameplay --timeout 100`。仅采集系统声音输出；结果检查器 `analyze_capture.py <上述take路径> PlayerFinal` 核对图片、事件、PCM与源码回执。
+
 ## 龙盾头部前上方与挡龙爪（2026-10-07）
 
 - 正式入口 `Builds/SingleGunSlice.exe`；第一局基础 → 龙盾即可使用。盾面整体在使用者前方，网格最后缘含涟漪余量再留 0.3 m，面板中心取实际 `HeadAimPoint.y + 0.35m`；`BeginCast` 接收面板中心世界坐标。基础龙爪按原规则需4元气，攻击选择龙盾的目标时在抬高后的盾面实际接触、停爪/涟漪/火花、回弹散尘，不撕地。领域规则、其他龙势保持。

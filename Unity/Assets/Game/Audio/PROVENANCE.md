@@ -1,5 +1,11 @@
 # 战斗音频来源
 
+## Duang 程序化音效（2026-10-07）
+
+`Game/Battle/DuangSfx.cs` 适配用户三文件中的同名脚本；原字节及SHA-256见 `Reference/VFX/DuangSfx.cs.source.txt` 和 `Duang-sources.json`。保留振荡器/滤波噪声/包络/软限幅公式，44.1kHz单声道，无外部采样或模型输出。展开五圈click、lock成型、hum循环、ping0～3枪击、drop落弹、thunder/zap雷击和fold收起由 `DuangShield` 按真实战斗时点播放。源稿gun/charge配方仍保留但不自动制造演示枪/雷球或发声。
+
+每个盾实例拥有声音缓存、两个AudioSource及所生成AudioClip；取消/结束立即停止并释放。既有枪/闪电/死亡音频资产保持。来源脚本独立许可凭据[UNKNOWN]，仅按用户授权用于本项目。PCM、实际Player输出与用户听感是不同验收层级，具体结果见本次WorkLog。
+
 ## 守卫枪声与脚步（2026-09-28）
 
 `Resources/Audio/Locomotion/GuardShot.wav` 由当前项目继承的 `YuanQi/Battle/Audio/Resolution/YuanQi_GunFire.mp3` 制作：65～14000 Hz 主体叠加低电平、延后 40 ms 的 110～2400 Hz 尾音，最终峰值上限 -3 dBFS，0.74 秒。原 MP3、主角及经典回合使用的枪声均保留。继承音频的独立许可凭据仍为 `[UNKNOWN]`，只供本项目使用，不把派生混音标为可自由商用。

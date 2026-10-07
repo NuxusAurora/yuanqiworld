@@ -1,0 +1,657 @@
+// DuangShield.cs —— Duang：方形全息护盾，逐层展开，挡住子弹和闪电（Unity 6 / URP 17）
+// 按网页版 duang-shield.html 移植，时间线、颜色、音效一致。
+//
+// 需要同目录的：DuangShieldHolo.shader、DuangSfx.cs（本脚本不依赖龙盾的任何文件）
+// 用法：建一个空物体放在地面上（位置 = 盾的落点），挂上本脚本，运行即可。
+//   攻击者（枪口、雷球）在该物体的 +X 方向（红轴），盾面朝 +X；转动物体的 Y 轴即可改朝向。
+//   placeCamera 勾选时，开始运行会把主相机摆到网页版的同一视角。
+//   空格：在默认点释放    鼠标左键单击地面：在点击处释放（有 Collider 用射线，否则用脚本所在高度的水平面）
+//   T：慢放开关    M：音效开关    代码调用：Cast() / Cast(Vector3 worldPoint)
+// 音效在运行时合成，不需要音频文件。无 Bloom 依赖。
+// 打包时请确保 "Hark/DuangShieldHolo"、"Universal Render Pipeline/Particles/Unlit"、"Universal Render Pipeline/Lit" 被包含
+// （在 Inspector 里直接指定三个 Shader 最省事）。
+
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+public class DuangShield : MonoBehaviour
+{
+    [Header("触发")]
+    public bool playOnStart = true;
+    public bool autoLoop = true;
+    public float loopDelay = .8f;
+    public bool clickGroundToCast = true;
+    public LayerMask groundMask = ~0;
+
+    [Header("整体")]
+    [Min(.05f)] public float effectScale = 1f;
+    [Range(.05f, 2f)] public float timeScale = 1f;
+    public bool slowMotion = false;
+    public Camera targetCamera;
+    [Tooltip("开始运行时把相机摆到网页版视角（盾在左、攻击者在右）")] public bool placeCamera = true;
+
+    [Header("颜色")]
+    public Color mainColor = new Color32(0x35, 0xb8, 0xff, 255);
+    public Color hotColor = new Color32(0xdf, 0xf6, 0xff, 255);
+    public Color boltColor = new Color32(0xd9, 0xc8, 0xff, 255);
+
+    [Header("音效")]
+    public bool sound = true;
+    [Range(0, 1)] public float volume = .8f;
+    [Range(0, 1)] public float spatialBlend = 0f;
+
+    [Header("Shader（留空自动查找）")]
+    public Shader holoShader;
+    public Shader unlitShader;
+    public Shader litShader;
+
+    // ---------------- 时间线（秒） ----------------
+    // 0.00–1.00 方形全息护盾逐层展开：中心一格先亮，向外一圈一圈"翻开"（共 5 层，每层一声"咔"，逐层升调），
+    //           0.70 背板网格浮现，0.90 前层四角框弹出锁定（一声大 duang，盾身弹簧般颤动），随后持续嗡鸣
+    // 1.15      右侧枪口浮现
+    // 1.40–2.45 连发 7 枪：曳光弹打在盾面上被挡住（每发一声短 duang）——盾面涟漪、受击格闪亮、火花反弹，弹头被拍扁后掉落
+    // 2.90–3.35 右上方蓄起雷球（蓄能电流声）
+    // 3.35      闪电劈中盾面（低沉大 duang + 雷击）：电流沿格子边缘爬满盾面、盾身震颤，余电从盾底导入地面
+    // 4.70–5.40 护盾从外圈到中心逐层收起（收起音）；5.80 结束
+    const int N = 9, MAXH = 12;
+    const float HALF = 1.3f, TILE = 2 * HALF / N, SH_Y = 1.45f;
+    const float T_END = 5.8f, T_OPEN = 1.0f, T_GUN = 1.15f, T_CHARGE = 2.9f, T_BOLT = 3.35f, T_FOLD = 4.7f;
+    static readonly float[] SHOTS = { 1.4f, 1.58f, 1.72f, 1.9f, 2.15f, 2.3f, 2.45f };
+    static readonly Vector3 MUZZLE = new Vector3(4.4f, 1.35f, 0), STORM = new Vector3(4.0f, 3.2f, 0);
+
+    static readonly int ID_TimeS = Shader.PropertyToID("_TimeS"), ID_Layer = Shader.PropertyToID("_Layer"), ID_Fold = Shader.PropertyToID("_Fold"),
+        ID_Tile = Shader.PropertyToID("_Tile"), ID_Half = Shader.PropertyToID("_Half"), ID_Alpha = Shader.PropertyToID("_Alpha"),
+        ID_Bolt = Shader.PropertyToID("_Bolt"), ID_Hits = Shader.PropertyToID("_Hits"), ID_ColA = Shader.PropertyToID("_ColA"),
+        ID_ColB = Shader.PropertyToID("_ColB"), ID_ColBolt = Shader.PropertyToID("_ColBolt"), ID_BaseColor = Shader.PropertyToID("_BaseColor");
+
+    class Bullet
+    {
+        public Transform tr, body; public Renderer tracer; public Vector3 pos, dir, tgt, vel, spin; public Vector2 tgt2; public int state; public float t;
+    }
+    class Fx
+    {
+        public Transform root, shield, gun, orb; public Material shMat, backMat, brMat, baseMat, orbMat;
+        public Transform[] corners = new Transform[4]; public int[] cornerSign = new int[8];
+        public Ribbon boltCore, boltGlow, arcCore, arcGlow;
+        public List<Bullet> bullets = new List<Bullet>();
+        public Vector4[] hits = new Vector4[MAXH]; public int hitN;
+        public Vector2 boltTarget; public List<List<Vector3>> boltPaths, surfPaths;
+        public float t, moteAcc, gunKick, boltRegen = -1, surfRegen = -1, wobT = -1, wobA;
+        public int ring = -1; public HashSet<string> flags = new HashSet<string>();
+        public List<Object> owned = new List<Object>();
+        public bool Once(string k) => flags.Add(k);
+    }
+
+    Fx fx; Billboards parts; AudioSource sfxOne, sfxHum; float humTarget, humFade = 4;
+    Mesh tileMesh, quadMesh, flatQuad; Texture2D softTex, gridTex; Material brassMat, gunMat, tracerMat;
+    readonly System.Random rng = new System.Random(); float idle; Vector2 downPos; bool downValid;
+
+    // ================================================================
+    void Awake()
+    {
+        if (!holoShader) holoShader = Shader.Find("Hark/DuangShieldHolo");
+        if (!unlitShader) unlitShader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+        if (!litShader) litShader = Shader.Find("Universal Render Pipeline/Lit");
+        if (!holoShader) Debug.LogError("[DuangShield] 找不到 Shader \"Hark/DuangShieldHolo\"，请把 DuangShieldHolo.shader 放进项目或在 Inspector 指定。");
+        softTex = MakeSoftTex(); gridTex = MakeGridTex();
+        tileMesh = BuildTileMesh();
+        quadMesh = Quad(new Vector3(-.5f, -.5f, 0), Vector3.right, Vector3.up);
+        flatQuad = Quad(new Vector3(-.5f, 0, -.5f), Vector3.right, Vector3.forward);
+        parts = new Billboards(unlitShader, softTex, quadMesh);
+        brassMat = new Material(litShader); brassMat.SetColor(ID_BaseColor, Hex(0xc9a25e)); brassMat.SetFloat("_Metallic", .85f); brassMat.SetFloat("_Smoothness", .7f);
+        gunMat = new Material(litShader); gunMat.SetColor(ID_BaseColor, Hex(0x2a2c31)); gunMat.SetFloat("_Metallic", .6f); gunMat.SetFloat("_Smoothness", .55f);
+        tracerMat = ParticleMat(null, true); tracerMat.SetColor(ID_BaseColor, new Color(1f, .85f, .63f, .9f));
+        sfxOne = gameObject.AddComponent<AudioSource>(); sfxOne.playOnAwake = false; sfxOne.spatialBlend = spatialBlend;
+        sfxHum = gameObject.AddComponent<AudioSource>(); sfxHum.playOnAwake = false; sfxHum.loop = true; sfxHum.spatialBlend = spatialBlend;
+    }
+    void Start()
+    {
+        if (placeCamera && Cam)
+        {
+            var yaw = Quaternion.Euler(0, transform.eulerAngles.y, 0);
+            Cam.transform.position = transform.position + yaw * new Vector3(6.6f, 2.5f, -5.6f) * effectScale;
+            Cam.transform.LookAt(transform.position + yaw * new Vector3(1.9f, 1.35f, 0) * effectScale);
+        }
+        if (playOnStart) Cast();
+    }
+    void OnDestroy()
+    {
+        if (fx != null) Cleanup(fx);
+        parts?.Dispose();
+        foreach (var o in new Object[] { tileMesh, quadMesh, flatQuad, softTex, gridTex, brassMat, gunMat, tracerMat }) if (o) Destroy(o);
+    }
+    Camera Cam => targetCamera ? targetCamera : Camera.main;
+
+    // ================================================================
+    public void Cast() => Cast(transform.position);
+    public void Cast(Vector3 worldPoint)
+    {
+        if (fx != null) Cleanup(fx);
+        idle = 0;
+        var f = new Fx();
+        f.root = new GameObject("DuangShield_FX").transform;
+        f.root.SetPositionAndRotation(worldPoint, Quaternion.Euler(0, transform.eulerAngles.y, 0));
+        f.root.localScale = Vector3.one * effectScale;
+
+        // 盾面：立在根节点 x=0 平面，本地 +Z（法线）朝向攻击者 +X
+        f.shield = new GameObject("DuangPanel").transform; f.shield.SetParent(f.root, false);
+        f.shield.localPosition = new Vector3(0, SH_Y, 0); f.shield.localRotation = Quaternion.LookRotation(Vector3.right, Vector3.up);
+        f.shMat = new Material(holoShader); f.owned.Add(f.shMat);
+        f.shMat.SetColor(ID_ColA, mainColor); f.shMat.SetColor(ID_ColB, hotColor); f.shMat.SetColor(ID_ColBolt, boltColor);
+        f.shMat.SetFloat(ID_Tile, TILE); f.shMat.SetFloat(ID_Half, HALF); f.shMat.SetVector(ID_Bolt, new Vector4(0, 0, -1, 0));
+        for (int i = 0; i < MAXH; i++) f.hits[i] = new Vector4(0, 0, -1, 0);
+        f.shMat.SetVectorArray(ID_Hits, f.hits);
+        AddMesh("Tiles", f.shield, tileMesh, f.shMat);
+
+        // 背板网格（第二层）
+        f.backMat = ParticleMat(gridTex, true); f.owned.Add(f.backMat);
+        var back = AddMesh("BackGrid", f.shield, quadMesh, f.backMat); back.transform.localPosition = new Vector3(0, 0, -.07f); back.transform.localScale = new Vector3(HALF * 2, HALF * 2, 1);
+        // 前层四角框（第三层）：每角一个 L
+        f.brMat = ParticleMat(null, true); f.owned.Add(f.brMat);
+        int[,] sgn = { { -1, -1 }, { 1, -1 }, { -1, 1 }, { 1, 1 } };
+        for (int c = 0; c < 4; c++)
+        {
+            float sx = sgn[c, 0], sy = sgn[c, 1]; const float L = .42f, Wd = .045f;
+            var corner = new GameObject("Bracket").transform; corner.SetParent(f.shield, false);
+            var h = AddMesh("H", corner, quadMesh, f.brMat); h.transform.localPosition = new Vector3(-sx * L / 2, -sy * Wd / 2, .09f); h.transform.localScale = new Vector3(L, Wd, 1);
+            var v = AddMesh("V", corner, quadMesh, f.brMat); v.transform.localPosition = new Vector3(-sx * Wd / 2, -sy * L / 2, .09f); v.transform.localScale = new Vector3(Wd, L, 1);
+            f.corners[c] = corner; f.cornerSign[c * 2] = (int)sx; f.cornerSign[c * 2 + 1] = (int)sy;
+        }
+        // 落地光带
+        f.baseMat = ParticleMat(softTex, true); f.owned.Add(f.baseMat);
+        var bg = AddMesh("BaseGlow", f.root, flatQuad, f.baseMat); bg.transform.localPosition = new Vector3(0, .02f, 0); bg.transform.localScale = new Vector3(.7f, 1, HALF * 2.4f);
+
+        // 枪：枪管 + 机匣，枪口在节点原点，+Z 指向目标
+        f.gun = new GameObject("Gun").transform; f.gun.SetParent(f.root, false); f.gun.localPosition = MUZZLE;
+        f.gun.localRotation = Quaternion.LookRotation(ShToRoot(0, 0, 0) - MUZZLE, Vector3.up); f.gun.localScale = Vector3.zero;
+        var barrel = Prim(PrimitiveType.Cylinder, f.gun, gunMat); barrel.localRotation = Quaternion.Euler(90, 0, 0); barrel.localPosition = new Vector3(0, 0, -.33f); barrel.localScale = new Vector3(.11f, .35f, .11f);
+        var body = Prim(PrimitiveType.Cube, f.gun, gunMat); body.localPosition = new Vector3(0, 0, -.82f); body.localScale = new Vector3(.2f, .22f, .4f);
+
+        // 雷球
+        f.orbMat = ParticleMat(softTex, true); f.owned.Add(f.orbMat);
+        f.orb = AddMesh("StormOrb", f.root, quadMesh, f.orbMat).transform; f.orb.localPosition = STORM; f.orb.localScale = Vector3.zero;
+        // 电弧带
+        f.boltCore = new Ribbon("BoltCore", f.root, ParticleMat(null, true), Color.white);
+        f.boltGlow = new Ribbon("BoltGlow", f.root, ParticleMat(null, true), Hex(0x9a7bff));
+        f.arcCore = new Ribbon("ArcCore", f.root, ParticleMat(null, true), Hex(0xf2ecff));
+        f.arcGlow = new Ribbon("ArcGlow", f.root, ParticleMat(null, true), Hex(0x8f7dff));
+        f.boltTarget = new Vector2(Rnd(-.25f, .25f), Rnd(.05f, .4f));
+
+        fx = f;
+        UpdateFx(0);
+    }
+
+    // ================================================================
+    void Update()
+    {
+        HandleInput();
+        UpdateHum();
+        parts.scale = effectScale;
+        float dt = Mathf.Min(Time.deltaTime, 1f / 30f) * timeScale * (slowMotion ? .25f : 1f);
+        if (fx == null && autoLoop && (idle += dt) > loopDelay) Cast();
+        UpdateFx(dt); parts.Update(dt, Cam);
+    }
+
+    void UpdateFx(float dt)
+    {
+        if (fx == null) return;
+        var f = fx; f.t += dt; float t = f.t; var m = f.shMat;
+        Vector3 camLocal = Cam ? f.root.InverseTransformPoint(Cam.transform.position) : new Vector3(6.6f, 2.5f, -5.6f);
+        m.SetFloat(ID_TimeS, t);
+
+        // ---- 逐层展开 / 收起 ----
+        float layer = Seg(t, 0, T_OPEN) * 5.4f; m.SetFloat(ID_Layer, layer);
+        m.SetFloat(ID_Fold, Seg(t, T_FOLD, T_FOLD + .7f) * 5.2f);
+        int r = Mathf.Min(4, Mathf.FloorToInt(layer));
+        if (r > f.ring)
+        {
+            f.ring = r; Play("click" + r);
+            float s = (r + .5f) * TILE;     // 每层翻开时，外缘迸出一圈碎光
+            for (int i = 0; i < 6 + r * 6; i++)
+            {
+                float a = Rnd(-1, 1); int side = rng.Next(4);
+                Vector2 p2 = side == 0 ? new Vector2(a * s, s) : side == 1 ? new Vector2(a * s, -s) : side == 2 ? new Vector2(s, a * s) : new Vector2(-s, a * s);
+                var radial = ShToRoot(p2.x, p2.y, 0) - new Vector3(0, SH_Y, 0);
+                Mote(f, ShToRoot(p2.x, p2.y, .02f), new Vector3(Rnd(.05f, .3f), Rnd(-.1f, .2f), 0) + radial * .25f, Rnd(.25f, .5f), .06f, .02f, 0xbfeaff, .8f, 0, 2);
+            }
+        }
+        if (t > T_FOLD && f.Once("fold")) { HumStop(); Play("fold"); }
+        SetAlpha(f.backMat, mainColor, Seg(t, .7f, .95f) * (1 - Seg(t, T_FOLD + .2f, T_FOLD + .6f)) * .16f);
+        f.shield.Find("BackGrid").localScale = new Vector3(HALF * 2, HALF * 2, 1) * (.9f + .1f * EaseOut(Seg(t, .7f, .95f)));
+        SetAlpha(f.brMat, hotColor, Seg(t, .9f, 1f) * (1 - Seg(t, T_FOLD, T_FOLD + .25f)) * .95f);
+        float bs = t < T_FOLD ? .55f + .45f * BackOut(Seg(t, .9f, 1.12f)) : 1 - .4f * Seg(t, T_FOLD, T_FOLD + .25f);
+        for (int c = 0; c < 4; c++) f.corners[c].localPosition = new Vector3(f.cornerSign[c * 2], f.cornerSign[c * 2 + 1], 0) * (HALF + .06f) * bs;
+        if (t > .9f && f.Once("lock")) { Play("lock"); f.wobT = t; f.wobA = .06f; }
+        if (t > 1f && f.Once("hum")) HumStart();
+        SetAlpha(f.baseMat, mainColor, Seg(t, 0, .4f) * .45f * (1 - Seg(t, T_FOLD + .2f, T_FOLD + .7f)));
+        float alpha = (.75f + .25f * Seg(t, 0, .2f)) * (1 - Seg(t, T_FOLD + .55f, T_FOLD + .8f));
+        if (t > T_OPEN && t < T_FOLD)        // 待机光点
+        {
+            f.moteAcc += dt * 9;
+            while (f.moteAcc > 1) { f.moteAcc--; Mote(f, ShToRoot(Rnd(-HALF, HALF), Rnd(-HALF, HALF), Rnd(-.05f, .05f)), new Vector3(0, Rnd(.15f, .4f), 0), Rnd(.7f, 1.2f), .04f, .015f, 0x9fdcff, .8f, 0, .5f); }
+        }
+
+        // ---- 枪 ----
+        float gOp = Seg(t, T_GUN, T_GUN + .2f) * (1 - Seg(t, 2.7f, 2.95f));
+        f.gun.localScale = Vector3.one * EaseOut(gOp);
+        for (int i = 0; i < SHOTS.Length; i++) if (t > SHOTS[i] && f.Once("shot" + i)) Fire(f);
+        f.gunKick = Mathf.Max(0, f.gunKick - dt * 12);
+        f.gun.localPosition = MUZZLE - f.gun.localRotation * Vector3.forward * (.12f * f.gunKick);
+
+        // ---- 子弹 ----
+        foreach (var b in f.bullets) UpdateBullet(f, b, dt);
+
+        // ---- 闪电：蓄能 ----
+        float ch = Seg(t, T_CHARGE, T_BOLT);
+        float orbOp = t > T_CHARGE && t < T_BOLT + .5f ? (t < T_BOLT ? ch : 1 - Seg(t, T_BOLT, T_BOLT + .4f)) : 0;
+        SetAlpha(f.orbMat, boltColor, orbOp * (.75f + .25f * Mathf.Sin(t * 60)));
+        f.orb.localScale = Vector3.one * (orbOp > 0 ? .2f + .6f * ch * (t < T_BOLT ? 1 : 1 - Seg(t, T_BOLT, T_BOLT + .3f)) : 0);
+        if (Cam) f.orb.rotation = Cam.transform.rotation;
+        if (t > T_CHARGE && f.Once("charge")) Play("charge");
+        bool charging = t > T_CHARGE && t < T_BOLT;
+        if (charging)
+        {
+            if (Rnd(0, 1) < .5f) { var a = Random3().normalized * Rnd(.4f, .8f); Mote(f, STORM + a, -a * 2.5f, .25f, .05f, .02f, 0xe6dcff, 1, 0, 0); }
+            var arcs = new List<List<Vector3>>();
+            for (int i = 0; i < 3; i++) arcs.Add(Jagged(STORM, STORM + Random3().normalized * (.2f + .4f * ch), 3, .35f));
+            f.arcCore.Set(arcs, .015f, camLocal, .9f * ch); f.arcGlow.Set(arcs, .06f, camLocal, .35f * ch);
+        }
+        // ---- 闪电：劈中 ----
+        Vector3 hitPt = ShToRoot(f.boltTarget.x, f.boltTarget.y, .06f);
+        if (t > T_BOLT && f.Once("bolt"))
+        {
+            Shake(1); Play("thunder"); Play("zap");
+            m.SetVector(ID_Bolt, new Vector4(f.boltTarget.x, f.boltTarget.y, t, 0)); AddHit(f, f.boltTarget, 1.6f);
+            for (int i = 0; i < 40; i++) Mote(f, hitPt, new Vector3(Rnd(.5f, 3), Rnd(-2, 3), Rnd(-3, 3)), Rnd(.25f, .6f), Rnd(.03f, .07f), .015f, Rnd(0, 1) < .5f ? 0xffffff : 0xcbb8ff, 1, 6, 1.5f);
+            Mote(f, hitPt, Vector3.zero, .25f, .6f, 1.4f, 0xe9e0ff, 1, 0, 0);
+        }
+        float bk = t - T_BOLT;
+        if (bk > 0 && bk < .45f)               // 主闪电：每 0.04 秒重新生成形状
+        {
+            if (f.boltPaths == null || bk - f.boltRegen > .04f)
+            {
+                f.boltRegen = bk;
+                var main = Jagged(STORM, hitPt, 5, .22f); var paths = new List<List<Vector3>> { main };
+                for (int i = 0; i < 3; i++)
+                {
+                    var s = main[rng.Next(4, main.Count - 6)];
+                    var dirB = ((hitPt - STORM).normalized + new Vector3(Rnd(-.6f, .6f), Rnd(-.8f, .2f), Rnd(-.8f, .8f))) * Rnd(.5f, 1.2f);
+                    paths.Add(Jagged(s, s + dirB, 3, .3f));
+                }
+                f.boltPaths = paths;
+            }
+            float fl = (1 - Seg(bk, .25f, .45f)) * (Rnd(0, 1) < .2f ? .4f : 1);
+            f.boltCore.Set(f.boltPaths, .045f, camLocal, fl); f.boltGlow.Set(f.boltPaths, .2f, camLocal, .45f * fl);
+        }
+        else { f.boltCore.Hide(); f.boltGlow.Hide(); }
+        if (bk > 0 && bk < 1f)                 // 盾面电流爬行 + 盾底导地
+        {
+            if (f.surfPaths == null || bk - f.surfRegen > .05f)
+            {
+                f.surfRegen = bk; var paths = new List<List<Vector3>>(); int cnt = Mathf.RoundToInt(9 * (1 - bk));
+                for (int i = 0; i < cnt; i++)
+                {
+                    float x = f.boltTarget.x, y = f.boltTarget.y; var pts = new List<Vector3> { ShToRoot(x, y, .04f) };
+                    for (int s = 0; s < 7; s++)
+                    {
+                        if (Rnd(0, 1) < .5f) x += TILE * (Rnd(0, 1) < .5f ? -1 : 1); else y += TILE * (Rnd(0, 1) < .5f ? -1 : 1);
+                        x = Mathf.Clamp(x, -HALF, HALF); y = Mathf.Clamp(y, -HALF, HALF);
+                        pts.Add(ShToRoot(x + Rnd(-.03f, .03f), y + Rnd(-.03f, .03f), .04f));
+                    }
+                    var full = new List<Vector3> { pts[0] };
+                    for (int k = 1; k < pts.Count; k++) { var j = Jagged(pts[k - 1], pts[k], 2, .12f); j.RemoveAt(0); full.AddRange(j); }
+                    paths.Add(full);
+                }
+                if (bk > .1f && bk < .8f)
+                    for (int i = 0; i < 2; i++)
+                    {
+                        float x = Rnd(-HALF, HALF);
+                        paths.Add(Jagged(ShToRoot(x, -HALF, .03f), ShToRoot(x + Rnd(-.3f, .3f), -SH_Y, 0) + new Vector3(Rnd(.1f, .6f), 0, 0), 3, .25f));
+                    }
+                f.surfPaths = paths;
+            }
+            float so = (1 - Seg(bk, .6f, 1f)) * (Rnd(0, 1) < .25f ? .3f : 1);
+            f.arcCore.Set(f.surfPaths, .018f, camLocal, so); f.arcGlow.Set(f.surfPaths, .07f, camLocal, .4f * so);
+            if (Rnd(0, 1) < .5f) Mote(f, ShToRoot(Rnd(-HALF, HALF), Rnd(-HALF, HALF), .05f), new Vector3(Rnd(0, .6f), Rnd(-.3f, .6f), Rnd(-.4f, .4f)), Rnd(.15f, .3f), .04f, .01f, 0xe6dcff, 1, 3, 1);
+            alpha *= 1 + .8f * Mathf.Exp(-bk * 4);
+        }
+        else if (!charging) { f.arcCore.Hide(); f.arcGlow.Hide(); }
+
+        // 盾身：雷击后退 + duang 弹簧颤动
+        float recoil = bk > 0 ? Mathf.Exp(-bk * 6) * .08f : 0;
+        f.shield.localPosition = new Vector3(-recoil, SH_Y, 0);
+        if (f.wobT >= 0) { float wt = t - f.wobT, w = f.wobA * Mathf.Exp(-wt * 6) * Mathf.Sin(wt * 75); f.shield.localScale = new Vector3(1 + w, 1 - w * .6f, 1); }
+        m.SetFloat(ID_Alpha, alpha);
+        m.SetVectorArray(ID_Hits, f.hits);
+        if (t > T_END) { Cleanup(f); fx = null; }
+    }
+
+    // ---------------- 子弹 ----------------
+    void Fire(Fx f)
+    {
+        var tgt2 = new Vector2(Rnd(-.95f, .95f), Rnd(-.85f, .95f)); var tgt = ShToRoot(tgt2.x, tgt2.y, .05f);
+        f.gun.localRotation = Quaternion.LookRotation(tgt - MUZZLE, Vector3.up);
+        var dir = (tgt - MUZZLE).normalized; var from = MUZZLE + dir * .05f;
+        var tr = new GameObject("Bullet").transform; tr.SetParent(f.root, false); tr.localPosition = from; tr.localRotation = Quaternion.LookRotation(dir, Vector3.up);
+        var body = Prim(PrimitiveType.Capsule, tr, brassMat); body.localRotation = Quaternion.Euler(90, 0, 0); body.localScale = new Vector3(.056f, .063f, .056f);
+        var tracer = Prim(PrimitiveType.Cube, tr, tracerMat); tracer.localPosition = new Vector3(0, 0, -.38f); tracer.localScale = new Vector3(.016f, .016f, .7f);
+        f.bullets.Add(new Bullet { tr = tr, body = body, tracer = tracer.GetComponent<Renderer>(), pos = from, dir = dir, tgt = tgt, tgt2 = tgt2 });
+        var mz = MUZZLE + dir * .05f;   // 枪口火光 + 烟
+        Mote(f, mz, dir * 1.5f, .08f, .35f, .5f, 0xffe2a8, 1, 0, 2);
+        for (int i = 0; i < 3; i++) Puff(f, mz, dir * Rnd(.3f, .8f) + new Vector3(0, Rnd(.1f, .3f), Rnd(-.1f, .1f)), Rnd(.5f, .9f), .08f, .35f, 0xb5ada2, .35f, -.05f, 2);
+        f.gunKick = 1; Play("gun");
+    }
+    void UpdateBullet(Fx f, Bullet b, float dt)
+    {
+        if (!b.tr) return;
+        b.t += dt;
+        if (b.state == 0)                     // 飞行
+        {
+            float step = 38 * dt, left = Vector3.Distance(b.pos, b.tgt);
+            if (step >= left)                 // 命中盾面
+            {
+                b.pos = b.tgt; b.state = 1; b.t = 0; AddHit(f, b.tgt2, 1); Shake(.35f); Play("ping" + rng.Next(4));
+                for (int i = 0; i < 16; i++)
+                    Mote(f, b.pos, Vector3.right * Rnd(.5f, 2.5f) + new Vector3(0, Rnd(-1.2f, 2), Rnd(-2, 2)), Rnd(.25f, .55f), Rnd(.03f, .06f), .015f, Rnd(0, 1) < .6f ? 0xffd38a : 0xc8f0ff, 1, 7, 1.5f);
+                Mote(f, b.pos, Vector3.zero, .18f, .35f, .6f, 0xdff6ff, .9f, 0, 0);
+                Puff(f, b.pos + new Vector3(.05f, 0, 0), new Vector3(Rnd(.2f, .5f), Rnd(.05f, .2f), Rnd(-.1f, .1f)), Rnd(.5f, .8f), .06f, .3f, 0xb5ada2, .3f, -.05f, 2);
+                b.tracer.enabled = false;
+            }
+            else b.pos += b.dir * step;
+        }
+        else if (b.state == 1)                // 拍扁贴在盾面上
+        {
+            float k = Seg(b.t, 0, .05f);
+            b.tr.localScale = new Vector3(1 + .9f * k, 1 + .9f * k, 1 - .65f * k);
+            if (b.t > .12f) { b.state = 2; b.t = 0; b.vel = new Vector3(Rnd(.4f, 1f), Rnd(.2f, .8f), Rnd(-.4f, .4f)); b.spin = new Vector3(Rnd(-800, 800), Rnd(-800, 800), Rnd(-800, 800)); }
+        }
+        else                                  // 弹头掉落、弹跳、缩小消失
+        {
+            b.vel.y -= 9.8f * dt; b.pos += b.vel * dt;
+            if (b.pos.y < .04f) { b.pos.y = .04f; if (b.vel.y < -1) Play("drop"); b.vel.y *= -.3f; b.vel.x *= .5f; b.vel.z *= .5f; b.spin *= .5f; }
+            b.tr.localRotation *= Quaternion.Euler(b.spin * dt);
+            float sh = 1 - Seg(b.t, 1.2f, 1.6f); b.tr.localScale = new Vector3(1.9f, 1.9f, .35f) * sh;
+        }
+        b.tr.localPosition = b.pos;
+    }
+    void AddHit(Fx f, Vector2 p2, float strength)
+    {
+        f.hits[f.hitN++ % MAXH] = new Vector4(p2.x, p2.y, Mathf.Max(.0001f, f.t), strength);
+        f.wobT = f.t; f.wobA = .035f * strength;
+    }
+
+    // ---------------- 工具 ----------------
+    // 盾面本地 (x, y, z) → 根节点本地坐标（与盾的缩放/颤动无关的基准位置）
+    Vector3 ShToRoot(float x, float y, float z) => new Vector3(0, SH_Y, 0) + Quaternion.LookRotation(Vector3.right, Vector3.up) * new Vector3(x, y, z);
+
+    List<Vector3> Jagged(Vector3 a, Vector3 b, int depth, float rough)
+    {
+        var pts = new List<Vector3> { a, b };
+        for (int d = 0; d < depth; d++)
+        {
+            var np = new List<Vector3> { pts[0] };
+            for (int i = 1; i < pts.Count; i++)
+            {
+                var p = pts[i - 1]; var q = pts[i]; float L = Vector3.Distance(p, q);
+                np.Add((p + q) * .5f + Random3() * (L * rough)); np.Add(q);
+            }
+            pts = np; rough *= .62f;
+        }
+        return pts;
+    }
+    Vector3 Random3() => new Vector3(Rnd(-1, 1), Rnd(-1, 1), Rnd(-1, 1));
+
+    float shake; Vector3 shakeOff;
+    void Shake(float s) => shake = Mathf.Max(shake, s);
+    void LateUpdate()
+    {
+        var cam = Cam; if (!cam) return;
+        cam.transform.position -= shakeOff;
+        shake = Mathf.Max(0, shake - Time.deltaTime * 3); float s = shake * shake * .08f * effectScale;
+        shakeOff = new Vector3(Rnd(-.5f, .5f) * s, Rnd(-.5f, .5f) * s, 0);
+        cam.transform.position += shakeOff;
+    }
+
+    void Mote(Fx f, Vector3 localPos, Vector3 localVel, float life, float s0, float s1, int hex, float alpha, float grav, float drag)
+        => parts.Spawn(f.root.TransformPoint(localPos), f.root.TransformVector(localVel), life, s0, s1, Hex(hex), alpha, grav, drag, true);
+    void Puff(Fx f, Vector3 localPos, Vector3 localVel, float life, float s0, float s1, int hex, float alpha, float grav, float drag)
+        => parts.Spawn(f.root.TransformPoint(localPos), f.root.TransformVector(localVel), life, s0, s1, Hex(hex), alpha, grav, drag, false);
+
+    static void SetAlpha(Material m, Color c, float a) { c.a = a; m.SetColor(ID_BaseColor, c); }
+
+    GameObject AddMesh(string name, Transform parent, Mesh mesh, Material mat)
+    {
+        var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+        go.transform.SetParent(parent, false);
+        go.GetComponent<MeshFilter>().sharedMesh = mesh;
+        var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+        return go;
+    }
+    static Transform Prim(PrimitiveType type, Transform parent, Material mat)
+    {
+        var go = GameObject.CreatePrimitive(type);
+        var col = go.GetComponent<Collider>(); if (col) Destroy(col);
+        go.transform.SetParent(parent, false);
+        var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.Off;
+        return go.transform;
+    }
+
+    void Cleanup(Fx f)
+    {
+        HumStop();
+        foreach (var rb in new[] { f.boltCore, f.boltGlow, f.arcCore, f.arcGlow }) rb?.Dispose();
+        foreach (var o in f.owned) if (o) Destroy(o);
+        if (f.root) Destroy(f.root.gameObject);
+    }
+
+    // 9×9 方格网格：uv0 = 方格内角点 (-1..1)，uv1 = (方格中心 x, y, 层号)
+    static Mesh BuildTileMesh()
+    {
+        var pos = new List<Vector3>(); var q = new List<Vector2>(); var c3 = new List<Vector3>(); var idx = new List<int>();
+        Vector2[] corners = { new Vector2(-1, -1), new Vector2(1, -1), new Vector2(-1, 1), new Vector2(1, 1) };
+        for (int j = 0; j < N; j++) for (int i = 0; i < N; i++)
+        {
+            float cx = -HALF + TILE * (i + .5f), cy = -HALF + TILE * (j + .5f); int ring = Mathf.Max(Mathf.Abs(i - 4), Mathf.Abs(j - 4));
+            int v = pos.Count;
+            foreach (var k in corners) { pos.Add(new Vector3(cx + k.x * TILE * .47f, cy + k.y * TILE * .47f, 0)); q.Add(k); c3.Add(new Vector3(cx, cy, ring)); }
+            idx.Add(v); idx.Add(v + 2); idx.Add(v + 1); idx.Add(v + 1); idx.Add(v + 2); idx.Add(v + 3);
+        }
+        var m = new Mesh { name = "DuangTiles" };
+        m.SetVertices(pos); m.SetUVs(0, q); m.SetUVs(1, c3); m.SetTriangles(idx, 0);
+        m.bounds = new Bounds(Vector3.zero, Vector3.one * HALF * 4);   // 顶点在 Shader 里翻转/起伏，包围盒留足
+        return m;
+    }
+
+    Material ParticleMat(Texture tex, bool additive)
+    {
+        var m = new Material(unlitShader);
+        if (tex) m.SetTexture("_BaseMap", tex);
+        m.SetColor(ID_BaseColor, Color.white);
+        m.SetFloat("_Surface", 1); m.SetFloat("_Blend", additive ? 2 : 0);
+        m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
+        m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One); m.SetFloat("_DstBlendAlpha", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
+        m.SetFloat("_ZWrite", 0); m.SetFloat("_Cull", (float)CullMode.Off); m.SetOverrideTag("RenderType", "Transparent");
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        if (additive) m.EnableKeyword("_BLENDMODE_ADD"); else m.DisableKeyword("_BLENDMODE_ADD");
+        m.renderQueue = (int)RenderQueue.Transparent + 20;
+        return m;
+    }
+    static Texture2D MakeSoftTex()
+    {
+        const int w = 128; var tex = new Texture2D(w, w, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "DuangSoftDot" };
+        var px = new Color[w * w];
+        for (int y = 0; y < w; y++) for (int x = 0; x < w; x++)
+        {
+            float d = Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(w / 2f, w / 2f)) / (w / 2f);
+            px[y * w + x] = new Color(1, 1, 1, Mathf.Clamp01(1 - d));
+        }
+        tex.SetPixels(px); tex.Apply(); return tex;
+    }
+    // 背板：36×36 细网格，每 4 格一个亮点
+    static Texture2D MakeGridTex()
+    {
+        const int w = 512; var tex = new Texture2D(w, w, TextureFormat.RGBA32, true) { wrapMode = TextureWrapMode.Clamp, name = "DuangGrid" };
+        var px = new Color[w * w];
+        for (int y = 0; y < w; y++) for (int x = 0; x < w; x++)
+        {
+            float gx = x / (float)w * 36, gy = y / (float)w * 36;
+            float lx = Mathf.Abs(gx - Mathf.Round(gx)) * w / 36, ly = Mathf.Abs(gy - Mathf.Round(gy)) * w / 36;
+            float a = Mathf.Max(lx < .9f ? .55f : 0, ly < .9f ? .55f : 0);
+            bool dot = lx < 2.2f && ly < 2.2f && Mathf.RoundToInt(gx) % 4 == 0 && Mathf.RoundToInt(gy) % 4 == 0;
+            px[y * w + x] = new Color(1, 1, 1, dot ? .9f : a);
+        }
+        tex.SetPixels(px); tex.Apply(); return tex;
+    }
+    static Mesh Quad(Vector3 origin, Vector3 u, Vector3 v)
+    {
+        var m = new Mesh();
+        m.vertices = new[] { origin, origin + u, origin + v, origin + u + v };
+        m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+        m.colors = new[] { Color.white, Color.white, Color.white, Color.white };
+        m.triangles = new[] { 0, 2, 1, 1, 2, 3 };
+        m.RecalculateNormals(); m.RecalculateBounds(); return m;
+    }
+    static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8 & 255), (byte)(rgb & 255), 255);
+    static float Seg(float t, float a, float b) => Mathf.Clamp01((t - a) / (b - a));
+    static float EaseOut(float t) => 1 - Mathf.Pow(1 - t, 3);
+    static float BackOut(float t) { const float s = 1.8f; t -= 1; return t * t * ((s + 1) * t + s) + 1; }
+    float Rnd(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+
+    // ---------------- 音效 ----------------
+    void Play(string name) { if (sound) sfxOne.PlayOneShot(DuangSfx.Get(name, slowMotion), volume); }
+    void HumStart()
+    {
+        if (!sound) return;
+        sfxHum.clip = DuangSfx.Get("hum", slowMotion); sfxHum.volume = 0; sfxHum.Play(); humTarget = volume; humFade = volume / .3f;
+    }
+    void HumStop() { humTarget = 0; humFade = Mathf.Max(.01f, sfxHum ? sfxHum.volume / .25f : 1); }
+    void UpdateHum()
+    {
+        sfxOne.spatialBlend = sfxHum.spatialBlend = spatialBlend;
+        if (!sfxHum.isPlaying) return;
+        sfxHum.volume = Mathf.MoveTowards(sfxHum.volume, sound ? humTarget : 0, humFade * Time.unscaledDeltaTime);
+        if (sfxHum.volume <= 0 && humTarget <= 0) sfxHum.Stop();
+    }
+
+    // ---------------- 输入 ----------------
+    void HandleInput()
+    {
+        bool space = false, tKey = false, mKey = false, mDown = false, mUp = false; Vector2 mPos = Vector2.zero;
+#if ENABLE_INPUT_SYSTEM
+        var kb = Keyboard.current; var ms = Mouse.current;
+        if (kb != null) { space = kb.spaceKey.wasPressedThisFrame; tKey = kb.tKey.wasPressedThisFrame; mKey = kb.mKey.wasPressedThisFrame; }
+        if (ms != null) { mDown = ms.leftButton.wasPressedThisFrame; mUp = ms.leftButton.wasReleasedThisFrame; mPos = ms.position.ReadValue(); }
+#else
+        space = Input.GetKeyDown(KeyCode.Space); tKey = Input.GetKeyDown(KeyCode.T); mKey = Input.GetKeyDown(KeyCode.M);
+        mDown = Input.GetMouseButtonDown(0); mUp = Input.GetMouseButtonUp(0); mPos = Input.mousePosition;
+#endif
+        if (space) Cast();
+        if (tKey) slowMotion = !slowMotion;
+        if (mKey) { sound = !sound; if (!sound) HumStop(); }
+        if (!clickGroundToCast) return;
+        if (mDown) { downPos = mPos; downValid = true; }
+        if (mUp && downValid)
+        {
+            downValid = false;
+            if ((mPos - downPos).magnitude > 6) return;   // 拖拽时不触发
+            var cam = Cam; if (!cam) return;
+            var ray = cam.ScreenPointToRay(mPos);
+            if (Physics.Raycast(ray, out var hit, 500f, groundMask)) Cast(hit.point);
+            else if (new Plane(Vector3.up, transform.position).Raycast(ray, out float d)) Cast(ray.GetPoint(d));
+        }
+    }
+
+    // ================================================================
+    // 面向相机的电弧带：多条折线合成一个网格（根节点本地坐标）
+    class Ribbon
+    {
+        readonly Mesh mesh; readonly MeshRenderer mr; readonly Material mat; readonly Color col;
+        readonly List<Vector3> verts = new List<Vector3>(); readonly List<int> tris = new List<int>();
+        public Ribbon(string name, Transform parent, Material m, Color c)
+        {
+            mat = m; col = c;
+            var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer)); go.transform.SetParent(parent, false);
+            mesh = new Mesh { name = name }; mesh.MarkDynamic();
+            go.GetComponent<MeshFilter>().sharedMesh = mesh;
+            mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+            mat.renderQueue = (int)RenderQueue.Transparent + 30;
+            Hide();
+        }
+        public void Set(List<List<Vector3>> paths, float width, Vector3 camLocal, float opacity)
+        {
+            verts.Clear(); tris.Clear();
+            if (paths != null)
+                foreach (var pts in paths)
+                {
+                    int bas = verts.Count;
+                    for (int i = 0; i < pts.Count; i++)
+                    {
+                        var tg = (pts[Mathf.Min(pts.Count - 1, i + 1)] - pts[Mathf.Max(0, i - 1)]).normalized;
+                        float w = width * (i == 0 || i == pts.Count - 1 ? .35f : 1) / 2;
+                        var side = Vector3.Cross(tg, camLocal - pts[i]).normalized * w;
+                        verts.Add(pts[i] - side); verts.Add(pts[i] + side);
+                    }
+                    for (int i = 0; i < pts.Count - 1; i++) { int k = bas + i * 2; tris.Add(k); tris.Add(k + 1); tris.Add(k + 2); tris.Add(k + 1); tris.Add(k + 3); tris.Add(k + 2); }
+                }
+            mesh.Clear(); mesh.SetVertices(verts); mesh.SetTriangles(tris, 0);
+            mesh.bounds = new Bounds(new Vector3(2, 2, 0), Vector3.one * 12);
+            var c = col; c.a = Mathf.Clamp01(opacity); mat.SetColor(ID_BaseColor, c);
+            mr.enabled = opacity > .001f && verts.Count > 0;
+        }
+        public void Hide() { if (mr) mr.enabled = false; }
+        public void Dispose() { if (mesh) Object.Destroy(mesh); if (mat) Object.Destroy(mat); }
+    }
+
+    // 面向相机的柔光粒子（加色光点 / 普通烟尘）
+    class Billboards
+    {
+        class P { public Transform tr; public Renderer r; public Vector3 vel; public float life, t, s0, s1, alpha, grav, drag; public Color col; }
+        readonly List<P> list = new List<P>();
+        readonly Material addMat, alphaMat; readonly Mesh quad; readonly MaterialPropertyBlock mpb = new MaterialPropertyBlock();
+        public float scale = 1;
+        public Billboards(Shader unlit, Texture tex, Mesh q)
+        {
+            quad = q;
+            addMat = Make(unlit, tex, true); alphaMat = Make(unlit, tex, false);
+        }
+        static Material Make(Shader unlit, Texture tex, bool additive)
+        {
+            var m = new Material(unlit); m.SetTexture("_BaseMap", tex); m.SetColor(ID_BaseColor, Color.white);
+            m.SetFloat("_Surface", 1); m.SetFloat("_Blend", additive ? 2 : 0);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
+            m.SetFloat("_ZWrite", 0); m.SetFloat("_Cull", (float)CullMode.Off); m.SetOverrideTag("RenderType", "Transparent");
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); if (additive) m.EnableKeyword("_BLENDMODE_ADD");
+            m.renderQueue = (int)RenderQueue.Transparent + 25; return m;
+        }
+        public void Spawn(Vector3 pos, Vector3 vel, float life, float s0, float s1, Color col, float alpha, float grav, float drag, bool additive)
+        {
+            var go = new GameObject(additive ? "Mote" : "Puff", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.position = pos; go.transform.localScale = Vector3.zero;
+            go.GetComponent<MeshFilter>().sharedMesh = quad;
+            var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = additive ? addMat : alphaMat; mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+            list.Add(new P { tr = go.transform, r = mr, vel = vel, life = life, s0 = s0 * scale, s1 = s1 * scale, alpha = alpha, grav = grav * scale, drag = drag, col = col });
+        }
+        public void Update(float dt, Camera cam)
+        {
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                var p = list[i]; p.t += dt; float k = p.t / p.life;
+                if (k >= 1 || !p.tr) { if (p.tr) Object.Destroy(p.tr.gameObject); list.RemoveAt(i); continue; }
+                p.vel *= Mathf.Exp(-p.drag * dt); p.vel.y -= p.grav * dt; p.tr.position += p.vel * dt;
+                p.tr.localScale = Vector3.one * (p.s0 + (p.s1 - p.s0) * EaseOut(k));
+                if (cam) p.tr.rotation = cam.transform.rotation;
+                var c = p.col; c.a = p.alpha * Mathf.Min(1, k * 6) * (1 - k);
+                mpb.SetColor(ID_BaseColor, c); p.r.SetPropertyBlock(mpb);
+            }
+        }
+        public void Dispose()
+        {
+            foreach (var p in list) if (p.tr) Object.Destroy(p.tr.gameObject);
+            list.Clear(); Object.Destroy(addMat); Object.Destroy(alphaMat);
+        }
+    }
+}

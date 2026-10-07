@@ -269,8 +269,9 @@ namespace YuanQi3D.Battle
             var handler = Actor(result.CasterId).Skills.Get(result.SkillId);
             if (handler != null)
                 yield return handler.Play(Context(result, targetDefeated, trapCounter, counterVictimDefeated, true));
-            else if (result.SkillId == SkillId.SingleGun && trapCounter)
-                yield return PlayAction(result, false, true, counterVictimDefeated);
+            else if ((result.SkillId == SkillId.SingleGun && trapCounter) ||
+                (result.Skill == SliceSkill.SingleGun && resolvedSkills.TryGetValue(result.TargetId, out var targetSkill) && targetSkill == SkillId.Duang))
+                yield return PlayAction(result, targetDefeated, trapCounter, counterVictimDefeated);
         }
 
         private SkillPlaybackContext Context(SliceResolution result, bool targetDefeated,
@@ -343,12 +344,16 @@ namespace YuanQi3D.Battle
                     origin.PlayGunDraw(true);
                     yield return Wait(CombatantPresentation.GunDrawDuration);
                 }
+                var duang = DuangPresentation.ForBlockedTarget(
+                    Context(result, isDefeated, trapCounter, counterVictimDefeated, false), origin.transform.position);
+                if (duang != null) duang.HoldOpenUntil(duang.Elapsed + result.ShotCount * .3f);
                 for (int shot = 0; shot < result.ShotCount; shot++)
                 {
                     PlayResolutionAudio(generatedAudio.Resolve(result.SkillId.ToString(), "fire", "battle.shot") ?? clips.Shot, "fire");
                     Vector3 from = origin.MuzzleWorldPosition;
                     Vector3 to = result.TargetId == 0 ? from + origin.transform.forward * 5f :
                         trapCounter ? TrapPortalPoint(Actor(result.TargetId)) : Actor(result.TargetId).HeadAimPoint;
+                    if (duang != null) to = duang.ContactPoint(to);
                     origin.PlayFire(to);
                     from = origin.MuzzleWorldPosition;
                     var projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -373,6 +378,8 @@ namespace YuanQi3D.Battle
                         projectile.transform.position = Vector3.Lerp(from, to, t / .24f);
                         yield return null;
                     }
+                    projectile.transform.position = to;
+                    if (duang != null) duang.Hit(to, false);
                     Destroy(projectile);
                     projectiles.Remove(projectile);
                     if (trapCounter)

@@ -76,6 +76,13 @@ namespace YuanQi3D.Diagnostics
         private IEnumerator Run()
         {
             yield return new WaitForSecondsRealtime(.7f);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-duangReview") >= 0)
+            {
+                deadline = Time.realtimeSinceStartup + 100f;
+                yield return DuangAcceptance.Run(directory);
+                Application.Quit(0);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-dragonShieldReview") >= 0)
             {
                 deadline = Time.realtimeSinceStartup + 100f;

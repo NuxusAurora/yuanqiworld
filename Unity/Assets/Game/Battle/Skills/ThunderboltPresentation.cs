@@ -20,8 +20,15 @@ namespace YuanQi3D.Battle
                 ? origin.transform.TransformPoint(new Vector3(0f, 1.35f, 12f))
                 : context.Actor(result.TargetId).HeadAimPoint;
             Vector3 ground = result.TargetId == 0 ? origin.transform.position : context.Actor(result.TargetId).transform.position;
+            var shield = DuangPresentation.ForBlockedTarget(context, origin.transform.position);
+            if (shield != null)
+            {
+                target = shield.ContactPoint(target);
+                shield.HoldOpenUntil(shield.Elapsed + ThunderboltSkillVfx.ReleaseDelay + ThunderboltSkillVfx.ImpactDelay);
+            }
             Cast(ThunderboltSkillVfx.Duration, effect => effect.BeginCast(target, ground, result.TargetId != 0, result.Outcome));
             yield return new WaitForSeconds(ThunderboltSkillVfx.ReleaseDelay + ThunderboltSkillVfx.ImpactDelay);
+            if (shield != null) shield.Hit(target, true);
             if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
             {
                 context.PlayAudio(result.SkillId, "impact");

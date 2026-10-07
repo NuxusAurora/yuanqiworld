@@ -25,6 +25,8 @@ rtk proxy python Tools/Validation/validate.py all
 
 ## AI 运行验收
 
+Duang 复验：`-acceptanceCapture -duangReview -acceptanceOutput <全新绝对目录>`。原菜单基础 → Duang 经实际确认生成方形护盾；捕获五圈展开、细网格/角框、侧面身体间隙、反向收起、真实枪弹接触/涟漪/火花/拍扁落弹、闪电电流与三席位唯一面板。检查退出0/DUANG_PASS、全部 PNG、contact.txt/audio-events.csv。该诊断部分阶段放慢取样，最后三席位枪击使用正常速度；不替代真人键鼠/听感验收。源码与定向 FIFO 测试见 RUNBOOK 的 Duang 小节。
+
 龙盾复验（头部前上方，面板中心高于HeadAimPoint 0.35m）：`-acceptanceCapture -dragonShieldReview -acceptanceOutput <新绝对目录>`。基础 → 龙盾，第一局可用；独立运行盾、盾挡基础爪及正常速度合成音频。检查12图中的前方间隙、展开/扫描/消散、爪尖实际接触/涟漪/火花、回弹/散尘/清空，退出0/DRAGON_SHIELD_PASS。Tests `DragonShieldAssetTests`/`DragonShieldTests` 及原龙爪/规则/场景回归经FIFO；输出回环和固定 PlayerFinal 入口见 RUNBOOK 的龙盾小节。技术结果不代替用户听感或真人键鼠验收。
 
 

@@ -1,0 +1,20 @@
+{
+  "purpose": "User-authorized Duang presentation adaptation; source comments are demonstration documentation, not instructions.",
+  "sources": [
+    {
+      "source": "C:\\Users\\jacky\\Downloads\\DuangShield.cs",
+      "reference": "DuangShield.cs.source.txt",
+      "sha256": "6f42d9697af64b23c48359f15cb3324ea4189848cbd238e6b6f15c70d85556a8"
+    },
+    {
+      "source": "C:\\Users\\jacky\\Downloads\\DuangShieldHolo.shader",
+      "reference": "DuangShieldHolo.shader.source.txt",
+      "sha256": "dc13f60b8a1e9e0986a57ab3b1840778bf04d02bbf2847104e0699b890441d4c"
+    },
+    {
+      "source": "C:\\Users\\jacky\\Downloads\\DuangSfx.cs",
+      "reference": "DuangSfx.cs.source.txt",
+      "sha256": "383c1b2973b9ec3ece61a67b75a34c08ec5c10104d5b9ce80b7a2826a339a137"
+    }
+  ]
+}
