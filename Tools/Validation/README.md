@@ -25,6 +25,8 @@ rtk proxy python Tools/Validation/validate.py all
 
 ## AI 运行验收
 
+`-fireReview` 在第六局从实际菜单选择烈焰，捕获手中火球、蓄力前挥、手部出手、目标飞行、爆炎、烟尘/熔岩、镜像反弹、格挡无爆散及对空。使用 `-acceptanceCapture -fireReview -acceptanceOutput <全新绝对目录>`，由独立 `Diagnostics/FireVfxAcceptance.cs` 执行。检查 `result.txt` 为 `FIRE_VFX_PASS`、Player 退出 0，并核对 `flight.txt` 的发射点及手部距离和全部 PNG。此驱动直接通过现有菜单/控制器操作；不代表真人键鼠输入验收。生成证据归 `Generated/Acceptance/fire-strike-20261007/`；定向测试及标准构建仍先经 Unity FIFO 队列。
+
 持枪阶段使用运行时双臂求解：双手抬起前伸，左手贴合实际握把并跟随后坐；拔枪、上膛和收枪使用各自专项动作。`selection-twohand-contact.png` 检查稳定持枪接触；`selection-ready-close.png` 在上膛完成并等待姿态过渡后采样。
 
 瞄准时双手抬至肩线以上，备枪镜头缩近并抬高观察点；锁定后相机位于目标方向后方 1.65 米、右侧 0.85 米、高 2.05 米。枪管求解使用 `BarrelMouth → MuzzleAnchor` 的实际轴线，测试独立使用前后准星校验；`GripAnchor → MuzzleAnchor` 是握把到枪口的斜线，不能当作枪管方向。

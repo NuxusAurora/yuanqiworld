@@ -1,5 +1,14 @@
 # 新 Agent 运行指南
 
+## 烈焰手中投出 FireStrike（2026-10-07）
+
+- 正式入口：`Builds/SingleGunSlice.exe`；第 6 局在元素 → 高级元素选择“烈焰”并确认目标。右手持有火球，约 0.68 秒蓄力/前挥后从手部释放，约 0.55 秒飞到目标胸口，展开原稿的爆炎、烟尘、余烬、双冲击环、焦痕和熔岩裂纹。默认尺度 0.5。
+- 源入口：`Unity/Assets/Game/Battle/FireSkillVfx.cs`、`FireStrike.cs`、`Skills/FirePresentation.cs`，唯一注册器 `Skills/SkillPresentationRegistry.cs`。原稿/来源见 `Reference/VFX/`；URP 构建材质在 `Unity/Assets/Resources/YuanQi/Battle/VFX/FireStrike/`。
+- 格挡让火球在目标前消散；镜像反弹送回施法者；对空向前飞行且不爆散。黑暗只反弹寒冰，烈焰对黑暗仍按原规则击杀。规则、数值及既有音效资源沿用；取消/退出销毁视觉实例及其生成资源。
+- 定向检查：按下方 FIFO 规则运行 EditMode `-testFilter PresentationAssetTests`，PlayMode `-testFilter "FireSkillVfxTests;IceSkillVfxTests;LightSkillVfxTests;LightningSkillVfxTests;ThunderboltSkillVfxTests;SliceFlowTests"`，然后标准 `validate.py build`。
+- 实机参数：`-acceptanceCapture -fireReview -acceptanceOutput <全新绝对目录>`。检查手中火球、抬手、出手、途中、命中爆散、反弹、格挡及对空截图，读取 `result.txt` 和 `flight.txt`。Diagnostics 的 `FireVfxAcceptance.cs` 仅通过显式参数启用；技术 PASS 后仍须查看实际截图。
+- 本轮固定 Player：`Generated/Acceptance/fire-strike-20261007/Player/SingleGunSlice.exe`；take-01、10 张实际图及回执在同目录上层的 `take-01/`。验证记录 `Generated/Validation/fire-strike-20261007/evidence.json`，复验助手在 `helpers/`。#316 构建前后全项目摘要改变，精确源码对应未确认；结果对应保存的产物，不代表之后并发源码已验证。
+
 ## 寒冰抬手与头顶 FrostStrike（2026-10-07）
 
 - 正式入口：`Builds/SingleGunSlice.exe`；寒冰按现有规则每 5 局可用，在元素 → 高级元素选择“寒冰”，确认合法目标。施法者约 0.68 秒抬手后，冰锥从目标上方坠落，落点展开三圈冰刺、冲击环、碎冰及冰裂纹，约 3.2 秒消散。
