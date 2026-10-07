@@ -25,6 +25,8 @@ rtk proxy python Tools/Validation/validate.py all
 
 ## AI 运行验收
 
+`-darkReview` 由独立 `Diagnostics/DarkBeamAcceptance.cs` 展示新 DarkBeam 的两段：准备的小黑点、吸入黑雾、长成黑球与保持；使用时延续原实例、射线伸展、命中及地面侵蚀，随后检查陷阱反弹、同级格挡、对空黑球和取消。参数 `-acceptanceCapture -darkReview -acceptanceOutput <全新绝对目录>`；退出 0、`DARK_VFX_PASS` 为技术边界结果，另须查看实际 PNG。诊断短暂放慢时间捕捉 0.14 秒的伸展，正常玩法时序不变。定向测试为 `DarkSkillVfxTests;TrapSkillVfxTests`，仍经 FIFO 队列。
+
 冰冻大冰块复验沿用 `-iceReview`：新增 `ice-block-front.png`、`ice-block-side.png`、`ice-block-back.png`，在第六局、冰刺消散后检查全身半透明切角包裹；冰块跟随规则 Frozen，解冻移除，不增加碰撞。PlayMode `IceSkillVfxTests` 包含实际角色蒙皮包围、双角色资源隔离和取消释放回归。证据位于 `Generated/Acceptance/frozen-ice-block-20261007/`，构建及测试仍先经 FIFO 队列。
 
 `-fireReview` 在第六局从实际菜单选择烈焰，捕获手中火球、蓄力前挥、手部出手、目标飞行、爆炎、烟尘/熔岩、镜像反弹、格挡无爆散及对空。使用 `-acceptanceCapture -fireReview -acceptanceOutput <全新绝对目录>`，由独立 `Diagnostics/FireVfxAcceptance.cs` 执行。检查 `result.txt` 为 `FIRE_VFX_PASS`、Player 退出 0，并核对 `flight.txt` 的发射点及手部距离和全部 PNG。此驱动直接通过现有菜单/控制器操作；不代表真人键鼠输入验收。生成证据归 `Generated/Acceptance/fire-strike-20261007/`；定向测试及标准构建仍先经 Unity FIFO 队列。

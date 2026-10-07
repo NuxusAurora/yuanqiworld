@@ -11,6 +11,7 @@ namespace YuanQi3D.Battle
 
         public static Vector3 PortalPoint(CombatantPresentation actor) => TrapSkillVfx.PortalPosition(actor.transform);
         public void ReflectDarkRay(Vector3 target) { if (Effect != null) Effect.ReflectDarkRay(target); }
+        public void KeepPortalFor(float seconds) { Preview(); if (Effect != null) Effect.KeepAliveFor(seconds); }
 
         public override IEnumerator Play(SkillPlaybackContext context)
         {
@@ -18,7 +19,7 @@ namespace YuanQi3D.Battle
             if (!context.Inherited) context.PlayAudio(result.SkillId, "release");
 
             Cast(TrapSkillVfx.Duration, effect => effect.BeginCast());
-            yield return new WaitForSeconds(TrapSkillVfx.Duration);
+            yield return new WaitUntil(() => Effect == null);
 
         }
     }

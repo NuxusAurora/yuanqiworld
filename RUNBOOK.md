@@ -268,3 +268,11 @@ rtk proxy powershell -NoProfile -Command '$py="C:/Users/jacky/.cache/codex-runti
 - 当前录像Player：C:/Users/jacky/Documents/Codex/2026-10-05/task/yuanqi-overhead-player/SingleGunSlice.exe。
 - 在三回合全息录像参数后加 `-overheadHolograms`，即 `-lightDarkShowcase <全新截图目录> -gunLightDarkShowcase -hologramShowcase -overheadHolograms -screen-width 1280 -screen-height 720 -screen-fullscreen 0 -logFile <绝对日志>`。
 - 左侧Player的原WorldSpace菜单朝向固定观察镜头，选择/对局均保持48度俯视同框；每帧检查相机不变，展开时检查卡牌角点未出界。检查三个menu-PASS、gun/result-PASS，result须含fixed overhead camera=True，并查看实际全程画面。编码和证据见task/yuanqi-overhead-evidence；复录无需构建。
+
+## 黑暗：DarkBeam 准备与使用（2026-10-07）
+
+- 入口：`Unity/Assets/Game/Battle/DarkBeam.cs`、`DarkSkillVfx.cs`、`Skills/DarkPresentation.cs`。原稿在 `Reference/VFX/DarkBeam.cs.source.txt`；三个显式 URP 材质在 `Unity/Assets/Resources/YuanQi/Battle/VFX/DarkBeam/`。
+- 第 2 局选择元素 → 初级元素 → 黑暗：准备时双手聚拢黑雾，黑点在 2.2 秒长成约 0.4 米黑球，未确认会保持。确认使用延续同一实例的准备进度，蓄满后停顿 0.35 秒、伸展射线 0.14 秒并持续 1.6 秒；命中目标头部并在其地面生成侵蚀，结束淡出。
+- 格挡及陷阱反弹不生成目标侵蚀；反弹沿用陷阱射线，门户按实际到达时间延长视觉保持。对空只有黑球与人物动作；返回/取消释放实例资源。规则、库存、原音效由既有流程决定。
+- 定向验证：按本页 FIFO 规则运行 EditMode `PresentationAssetTests`、PlayMode `DarkSkillVfxTests;TrapSkillVfxTests;LightSkillVfxTests;IceSkillVfxTests;SliceFlowTests`。实机复验参数：`-acceptanceCapture -darkReview -acceptanceOutput <全新绝对目录>`；检查 `result.txt` 为 `DARK_VFX_PASS`，并查看 `dark-prepare-*.png`、`dark-use-*.png`、反弹/格挡/对空图。
+- 固定已验收 Player：`Generated/Acceptance/dark-beam-two-phase-20261007/Player/SingleGunSlice.exe`；take-01 的 12 张图在同级目录，退出 0/DARK_VFX_PASS。证据及复验助手在 `Generated/Validation/dark-beam-two-phase-20261007/`，本次 #331 源摘要构建前后/实机匹配，后来光明改动不由该副本证明。

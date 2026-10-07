@@ -1,5 +1,13 @@
 # 用户提供的技能特效来源
 
+## 黑暗 DarkBeam：准备与使用（2026-10-07）
+
+- 用户提供 `C:/Users/jacky/Downloads/DarkBeam.cs`，原稿逐字节保存于 `DarkBeam.cs.source.txt`；SHA-256 `c6202028fa3c9f59e0310d6ec31725f997bc080b87cb73b0715f95900899b64b`。
+- 游戏适配 `Unity/Assets/Game/Battle/DarkBeam.cs` 保留纯黑内核、两层翻涌球壳、三条暗环、向内吸入的黑雾、黑芯/暗紫/薄雾射线、双螺旋暗丝、命中烟雾与地面侵蚀。默认直径 0.4 米，Alpha Blend，无新增光源/Bloom。
+- 按用户要求拆为两段：选中准备时 2.2 秒聚球并持续保持；确认使用继续原进度，完成准备后停顿 0.35 秒、0.14 秒伸展射线、持续 1.6 秒，然后球/线塌缩和侵蚀淡出。`DarkSkillVfx` 只管双手姿态及阶段入口，`Skills/DarkPresentation.cs` 从现有结算传入目标、地面、是否命中；对空不发射，格挡和陷阱反弹不生成目标侵蚀。
+- 陷阱经显式 `KeepPortalFor/KeepAliveFor` 接口保持到实际射线返回，默认陷阱寿命不变。准备/使用的黑球与材质不重建；结束/取消释放生成网格、贴图、材质，实例随机数和粒子 seed 不消耗玩法随机序列。
+- 原稿注释中的点击、自动释放、相机震动和全局 Always Included Shaders 配置是演示说明，本次接入由既有菜单与战斗演出驱动。使用 Resources 下 `DarkBeam/Core、Surface、Particles.mat` 显式保留 URP Shader；移除输入/相机代码与 Shader.Find，修正未调用工具中的原 API 拼写。旧项目当前为空，旧源无法重新核对，依据当前已移植规则，不改变技能资产、数值或音效。
+
 ## 霹雳 LightningStrike（2026-10-07）
 
 - 用户提供：`C:/Users/jacky/Downloads/LightningStrike.cs`。原稿逐字节保存于 `LightningStrike.cs.source.txt`，SHA-256 `de8bb5d26ead903bcb7257efa4267f074d18cf8c49ed977baaf433c9d4815564`。

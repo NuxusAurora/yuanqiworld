@@ -18,6 +18,7 @@ namespace YuanQi3D.Battle
         private Material voidMaterial, waveMaterial;
         private LineRenderer rim, darkWave, outerWave, reflectedRay, reflectedGlow;
         private float elapsed, reflectionElapsed;
+        private float lifetime = Duration;
         private Vector3 reflectionTarget;
         private bool casting, reflecting;
 
@@ -51,6 +52,8 @@ namespace YuanQi3D.Battle
             reflectionElapsed = 0f;
             reflecting = true;
         }
+
+        public void KeepAliveFor(float seconds) => lifetime = Mathf.Max(lifetime, elapsed + seconds);
 
         private void Build(Transform caster)
         {
@@ -132,15 +135,15 @@ namespace YuanQi3D.Battle
             if (reflecting) reflectionElapsed += Time.deltaTime;
             DrawRift(casting ? elapsed : 0f);
             DrawReflection();
-            if (casting && elapsed >= Duration) Destroy(gameObject);
+            if (casting && elapsed >= lifetime) Destroy(gameObject);
         }
 
         // Called after Animator evaluation so the wrists and distal fingers keep their pose.
         public void ApplyPose()
         {
-            if (!casting || elapsed >= Duration) return;
+            if (!casting || elapsed >= lifetime) return;
             float open = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - .22f) / .83f));
-            float relax = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - 2.12f) / .3f));
+            float relax = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - lifetime + .43f) / .3f));
             float weight = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / .16f)) * relax;
             Vector3 center = actor.TransformPoint(new Vector3(0f, 1.30f, .53f));
             Vector3 top = center + actor.up * Mathf.Lerp(.12f, .55f, open) + actor.right * .07f;
@@ -172,7 +175,7 @@ namespace YuanQi3D.Battle
         private void DrawRift(float time)
         {
             float opening = casting ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((time - .18f) / .88f)) : .11f;
-            float fade = casting ? 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((time - 2.15f) / .34f)) : .65f;
+            float fade = casting ? 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((time - lifetime + .4f) / .34f)) : .65f;
             float halfHeight = Mathf.Lerp(.16f, 1.18f, opening) * fade;
             float halfWidth = Mathf.Lerp(.035f, .72f, opening) * fade;
             Vector3 center = PortalCenter;
