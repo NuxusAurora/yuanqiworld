@@ -20,10 +20,14 @@ namespace YuanQi3D.Battle
             bool blocked = result.ResolutionType == ResolutionType.Blocked;
             Vector3 target = result.TargetId == 0
                 ? origin.transform.TransformPoint(new Vector3(0f, 1.2f, 1.5f))
-                : context.Actor(result.TargetId).transform.TransformPoint(new Vector3(0f, 1.18f, 0f));
+                : context.Actor(result.TargetId).HeadAimPoint;
+            Vector3 ground = result.TargetId == 0 ? origin.transform.position : context.Actor(result.TargetId).transform.position;
             if (blocked && result.TargetId != 0)
+            {
                 target += (origin.transform.position - context.Actor(result.TargetId).transform.position).normalized * .7f;
-            Cast(IceSkillVfx.Duration, effect => effect.BeginCast(target, result.TargetId != 0, reflected, blocked));
+                ground += (origin.transform.position - context.Actor(result.TargetId).transform.position).normalized * .7f;
+            }
+            Cast(IceSkillVfx.Duration, effect => effect.BeginCast(target, ground, result.TargetId != 0, reflected, blocked));
             yield return new WaitForSeconds(IceSkillVfx.ReleaseDelay + IceSkillVfx.FlightDuration);
             if (result.TargetId != 0 && !reflected)
             {

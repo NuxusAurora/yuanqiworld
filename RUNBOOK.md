@@ -1,5 +1,13 @@
 # 新 Agent 运行指南
 
+## 寒冰抬手与头顶 FrostStrike（2026-10-07）
+
+- 正式入口：`Builds/SingleGunSlice.exe`；寒冰按现有规则每 5 局可用，在元素 → 高级元素选择“寒冰”，确认合法目标。施法者约 0.68 秒抬手后，冰锥从目标上方坠落，落点展开三圈冰刺、冲击环、碎冰及冰裂纹，约 3.2 秒消散。
+- 表现入口：`Unity/Assets/Game/Battle/IceSkillVfx.cs` 和 `Skills/IcePresentation.cs`；适配后的特效 `Game/Battle/FrostStrike.cs`。原脚本/哈希见 `Reference/VFX/`；四个构建材质模板在 `Unity/Assets/Resources/YuanQi/Battle/VFX/FrostStrike/`。尺度默认 0.5；不再使用旧的三枚手部飞行冰晶。
+- 规则仍决定 Frozen、格挡及反弹：格挡不产生落地爆散；黑暗反弹在施法者头顶重新释放；对空只有抬手，取消/场景离开销毁生成资源。原音效选择保留。
+- 定向检查：按下方 FIFO 规则运行 Unity EditMode `-testFilter PresentationAssetTests`，PlayMode `-testFilter "IceSkillVfxTests;LightSkillVfxTests;LightningSkillVfxTests;ThunderboltSkillVfxTests;SliceFlowTests"`；之后标准 `validate.py build`。
+- 实机：`-acceptanceCapture -iceReview -acceptanceOutput <全新绝对目录>`。检查 `ice-hands-raised.png`、`ice-overhead-lance.png`、`ice-impact-spikes.png`，及霜层、解冻、反弹、格挡、对空截图；技术 PASS 后仍要看图。验收副本与结果保存在 `Generated/Acceptance/frost-strike-20261007/`。
+
 ## 跨项目角色制作 skill（2026-10-07）
 
 - 个人调用：`$hunyuan3d-character-pipeline`，入口 `C:/Users/jacky/.codex/skills/hunyuan3d-character-pipeline/SKILL.md`；版本化源 `.agents/skills/hunyuan3d-character-pipeline/`。内容含完整角色流程、混元本机操作、蒙皮/动作精修、导出/验收及《元气》溯源案例。

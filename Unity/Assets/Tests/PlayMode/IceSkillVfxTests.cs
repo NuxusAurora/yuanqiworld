@@ -33,7 +33,7 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator IceBladesFollowTargetAndFrostPersistsOnlyForTheFrozenRound()
+        public IEnumerator RaisedHandsReleaseOverheadStrikeAndFrostPersistsOnlyForTheFrozenRound()
         {
             yield return EnterRoundFive();
             var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
@@ -43,17 +43,20 @@ namespace YuanQi3D.Tests
             battle.CurrentBattle.Confirm(2, "Energy", 0);
             Assert.That(battle.ConfirmAction("Ice", 2), Is.True);
             Assert.That(battle.CurrentBattle.IsFrozen(2), Is.True);
-            Assert.That(target.HasFrozenFrost, Is.False, "Status visuals begin when the shards arrive.");
-            yield return new WaitForSeconds(.42f);
-            float handDistance = Vector3.Distance(Find(caster, "Hand.L").position, Find(caster, "Hand.R").position);
-            Assert.That(handDistance, Is.LessThan(.45f), "Both hands must gather before the push.");
+            Assert.That(target.HasFrozenFrost, Is.False, "Status visuals begin on the resolved impact.");
+            yield return new WaitForSeconds(.50f);
+            Assert.That(Find(caster, "Hand.R").position.y, Is.GreaterThan(Find(caster, "Head").position.y),
+                "The casting hand must rise above the head before release.");
             var effect = caster.GetComponentInChildren<IceSkillVfx>();
-            yield return new WaitForSeconds(.48f);
+            Assert.That(effect.Strike, Is.Null);
+            yield return new WaitForSeconds(.22f);
             Assert.That(effect.HasLaunched, Is.True);
-            Assert.That(effect.FlightProgress, Is.InRange(.15f, .9f));
-            Assert.That(Vector3.Distance(effect.BladeCenter, effect.Target),
-                Is.LessThan(Vector3.Distance(effect.LaunchOrigin, effect.Target)));
-            yield return new WaitForSeconds(.43f);
+            Assert.That(effect.Strike, Is.Not.Null);
+            Assert.That(effect.Strike.LanceTip.y, Is.GreaterThan(target.HeadAimPoint.y));
+            Assert.That(Vector3.Distance(effect.Strike.GroundPoint, target.transform.position), Is.LessThan(.01f));
+            Assert.That(effect.Strike.HasImpacted, Is.False);
+            yield return new WaitForSeconds(.35f);
+            Assert.That(effect.Strike.HasImpacted, Is.True);
             Assert.That(target.HasFrozenFrost, Is.True);
             var frost = target.GetComponentInChildren<FrozenFrostVfx>();
             Assert.That(frost, Is.Not.Null);
@@ -80,11 +83,12 @@ namespace YuanQi3D.Tests
             Assert.That(battle.CurrentBattle.LastResults.Single(r => r.CasterId == 1).ResolutionType,
                 Is.EqualTo(ResolutionType.Blocked));
             var stopped = caster.GetComponentInChildren<IceSkillVfx>();
-            var center = target.transform.TransformPoint(new Vector3(0f, 1.18f, 0f));
+            var center = target.HeadAimPoint;
             Assert.That(Vector3.Distance(stopped.Target, center), Is.InRange(.6f, .8f),
                 "Blocked ice must disperse before touching the defender.");
             yield return new WaitForSeconds(1.35f);
             Assert.That(caster.HasFrozenFrost || target.HasFrozenFrost, Is.False);
+            Assert.That(stopped.Strike == null, Is.True, "The blocked strike must disappear without ground eruption.");
 
             yield return EnterRoundFive();
             battle = Object.FindFirstObjectByType<BattlePrototypeController>();
@@ -96,16 +100,18 @@ namespace YuanQi3D.Tests
                 Is.EqualTo(ResolutionType.Reflected));
             var reflected = caster.GetComponentInChildren<IceSkillVfx>();
             Assert.That(reflected.IsReflected, Is.True);
-            yield return new WaitForSeconds(1.33f);
-            Assert.That(reflected.ReturnProgress, Is.GreaterThan(.2f));
+            yield return new WaitForSeconds(1.15f);
+            Assert.That(reflected.ReflectedStrike, Is.Not.Null);
+            Assert.That(Vector3.Distance(reflected.ReflectedStrike.GroundPoint, caster.transform.position), Is.LessThan(.01f));
             Assert.That(target.HasFrozenFrost, Is.False);
             yield return new WaitForSeconds(.35f);
             Assert.That(caster.HasFrozenFrost, Is.True);
+            Assert.That(reflected.ReflectedStrike.HasImpacted, Is.True);
             Assert.That(target.HasFrozenFrost, Is.False);
         }
 
         [UnityTest]
-        public IEnumerator EmptyCastScattersAheadAndCancelCleansEverySeat()
+        public IEnumerator EmptyCastOnlyRaisesHandsAndCancelCleansEverySeat()
         {
             yield return EnterRoundFive();
             var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
@@ -115,7 +121,8 @@ namespace YuanQi3D.Tests
             var effect = caster.GetComponentInChildren<IceSkillVfx>();
             yield return new WaitForSeconds(.9f);
             Assert.That(effect.HasLaunched, Is.True);
-            Assert.That(effect.BladeCenter.z, Is.GreaterThan(caster.position.z));
+            Assert.That(effect.HasTarget, Is.False);
+            Assert.That(Object.FindObjectsByType<FrostStrike>(FindObjectsSortMode.None), Is.Empty);
             Assert.That(GameObject.Find("EnemyCombatant").GetComponent<CombatantPresentation>().HasFrozenFrost, Is.False);
             var presentation = battle.GetComponent<BattlePresentationPlayer>();
             presentation.Cancel();
@@ -135,6 +142,41 @@ namespace YuanQi3D.Tests
             yield return null;
             Assert.That(battle.View.ParticipantCount, Is.EqualTo(2));
             Assert.That(GameObject.Find("Layout opponent 6"), Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator ThreeSeatStrikeUsesSelectedSeatAndCancellationReleasesGeneratedResources()
+        {
+            WorldBattleSession.StartNewGame();
+            yield return SceneManager.LoadSceneAsync("BattlePrototype");
+            yield return null;
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            battle.CycleParticipants();
+            for (int round = 0; round < 4; round++)
+            {
+                for (int id = 1; id <= 3; id++) battle.CurrentBattle.Confirm(id, "Energy", 0);
+                battle.CurrentBattle.Advance();
+            }
+            var target = battle.View.Actors[2].GetComponent<CombatantPresentation>();
+            battle.CurrentBattle.Confirm(2, "Energy", 0);
+            battle.CurrentBattle.Confirm(3, "Energy", 0);
+            Assert.That(battle.ConfirmAction("Ice", 3), Is.True);
+            yield return new WaitForSeconds(.74f);
+            var strike = Object.FindFirstObjectByType<FrostStrike>();
+            Assert.That(strike, Is.Not.Null);
+            Assert.That(Vector3.Distance(strike.GroundPoint, target.transform.position), Is.LessThan(.01f));
+            var mesh = strike.GetComponentsInChildren<MeshFilter>().First().sharedMesh;
+            var surface = strike.GetComponentsInChildren<MeshRenderer>(true)
+                .First(r => r.sharedMaterial.shader.name == "Universal Render Pipeline/Unlit");
+            var material = surface.sharedMaterial;
+            var texture = material.mainTexture;
+            battle.GetComponent<BattlePresentationPlayer>().Cancel();
+            yield return null;
+            yield return null;
+            Assert.That(strike == null && mesh == null && material == null && texture == null, Is.True,
+                "Cancel must release the strike, meshes, runtime materials and generated textures.");
+            Assert.That(GameObject.Find("FrostStrike_FX"), Is.Null);
+            Assert.That(target.HasFrozenFrost, Is.False, "Cancelled casts cannot apply a later status visual.");
         }
 
         private static IEnumerator EnterRoundFive()

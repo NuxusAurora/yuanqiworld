@@ -453,18 +453,28 @@ namespace YuanQi3D.Diagnostics
                 iceBattle.CurrentBattle.Confirm(2, "Energy", 0);
                 if (!iceBattle.ConfirmAction("Ice", 2))
                     throw new InvalidOperationException("Ice did not confirm against Energy.");
-                yield return new WaitForSecondsRealtime(.37f);
-                yield return Capture("ice-hands-gather");
+                yield return new WaitForSecondsRealtime(.5f);
+                yield return Capture("ice-hands-raised");
                 camera.fieldOfView = 55f;
                 Vector3 middle = Vector3.Lerp(caster.position, target.transform.position, .5f) + Vector3.up * 1.2f;
                 Vector3 lateral = Vector3.Cross((target.transform.position - caster.position).normalized, Vector3.up).normalized;
-                camera.transform.position = middle + lateral * 7f + Vector3.up * 2.1f;
-                camera.transform.LookAt(middle);
-                yield return new WaitForSecondsRealtime(.48f);
-                yield return Capture("ice-blades-flight");
+                camera.fieldOfView = 62f;
+                camera.transform.position = target.transform.position + lateral * 6.5f + Vector3.up * 3.5f;
+                camera.transform.LookAt(target.transform.position + Vector3.up * 2.3f);
+                var ice = caster.GetComponentInChildren<IceSkillVfx>();
+                while (ice != null && !ice.HasLaunched) yield return null;
+                if (ice == null || ice.Strike == null || ice.Strike.LanceTip.y <= target.HeadAimPoint.y)
+                    throw new InvalidOperationException("Ice did not spawn above the selected target's head.");
+                yield return Capture("ice-overhead-lance");
                 yield return new WaitForSecondsRealtime(.4f);
+                if (ice.Strike == null || !ice.Strike.HasImpacted)
+                    throw new InvalidOperationException("FrostStrike did not erupt at the selected target.");
                 if (!target.HasFrozenFrost || !iceBattle.CurrentBattle.IsFrozen(2))
-                    throw new InvalidOperationException("Ice shards arrived without rule-backed target frost.");
+                    throw new InvalidOperationException("FrostStrike impacted without rule-backed target frost.");
+                yield return Capture("ice-impact-spikes");
+                yield return new WaitForSecondsRealtime(.6f);
+                camera.transform.position = target.transform.position + lateral * 5f + Vector3.up * 2.8f;
+                camera.transform.LookAt(target.transform.position + Vector3.up * 1.1f);
                 yield return Capture("ice-target-frost");
                 float iceDeadline = Time.realtimeSinceStartup + 7f;
                 while (iceBattle.CurrentBattle.Round < 6 && Time.realtimeSinceStartup < iceDeadline) yield return null;
@@ -489,12 +499,14 @@ namespace YuanQi3D.Diagnostics
                 camera = Camera.main;
                 middle = Vector3.Lerp(caster.position, target.transform.position, .5f) + Vector3.up * 1.2f;
                 lateral = Vector3.Cross((target.transform.position - caster.position).normalized, Vector3.up).normalized;
-                camera.fieldOfView = 55f; camera.transform.position = middle + lateral * 7f + Vector3.up * 2.1f; camera.transform.LookAt(middle);
+                camera.fieldOfView = 62f;
+                camera.transform.position = caster.position + lateral * 6.5f + Vector3.up * 3.5f;
+                camera.transform.LookAt(caster.position + Vector3.up * 2.3f);
                 iceBattle.CurrentBattle.Confirm(2, "Dark", 1);
                 if (!iceBattle.ConfirmAction("Ice", 2)) throw new InvalidOperationException("Reflected Ice did not confirm.");
-                yield return new WaitForSecondsRealtime(1.36f);
-                yield return Capture("ice-reflected-blades");
-                yield return new WaitForSecondsRealtime(.25f);
+                yield return new WaitForSecondsRealtime(1.1f);
+                yield return Capture("ice-reflected-overhead");
+                yield return new WaitForSecondsRealtime(.4f);
                 if (!caster.GetComponent<CombatantPresentation>().HasFrozenFrost || target.HasFrozenFrost)
                     throw new InvalidOperationException("Reflected Ice frost appeared on the wrong person.");
                 yield return Capture("ice-reflected-to-caster");
@@ -535,9 +547,11 @@ namespace YuanQi3D.Diagnostics
                 iceBattle.CurrentBattle.Confirm(2, "Energy", 0);
                 if (!iceBattle.ConfirmAction("Ice", 0)) throw new InvalidOperationException("Empty-target Ice did not confirm.");
                 yield return new WaitForSecondsRealtime(.88f);
-                yield return Capture("ice-empty-scatter");
+                if (FindFirstObjectByType<FrostStrike>() != null)
+                    throw new InvalidOperationException("Targetless Ice spawned a strike on a combatant.");
+                yield return Capture("ice-empty-raised-hands");
                 File.WriteAllText(Path.Combine(directory, "result.txt"),
-                    "ICE_VFX_PASS: preview, gather, blade flight, status frost, thaw, reflection, block, and empty cast rendered.");
+                    "ICE_VFX_PASS: preview, raised hands, overhead FrostStrike, ice eruption, status frost, thaw, reflection, block, and targetless gesture rendered.");
                 Debug.Log("YHRS_ICE_VFX_PASS");
                 Application.Quit(0);
                 yield break;

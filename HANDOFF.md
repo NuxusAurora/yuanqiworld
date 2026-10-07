@@ -1,5 +1,19 @@
 # 当前交接（2026-10-07）
 
+## 最新：寒冰抬手与目标头顶 FrostStrike（2026-10-07）
+
+已将用户下载的 `FrostStrike.cs` 绑定到现有寒冰。选卡仍显示指尖霜纹；确认后角色抬手，约 0.68 秒在选定目标上方出现冰锥，约 0.22 秒后落地，展开原脚本的三圈冰刺、双冲击环、冰裂纹、碎冰与冰晶粒子，约 3.2 秒消散。按人物比例将尺度设为 0.5。格挡不产生落地爆散；黑暗反弹在施法者头顶释放；对空只有抬手。霜层和解冻继续读取现有规则的 Frozen，原音效及规则代码未改。
+
+入口：`Unity/Assets/Game/Battle/FrostStrike.cs`、`IceSkillVfx.cs`、`Skills/IcePresentation.cs`。原脚本逐字节保存于 `Reference/VFX/FrostStrike.cs.source.txt`，SHA-256 `a993699a7767c24345bcd0cd6d0b6aa68f26fee6976578c2cecabcdf5c65b266`；来源与适配说明见同目录 README。四个 URP 材质模板随 Resources 打包，避免仅 Shader.Find 的运行时特效在 Player 中丢失着色器。原脚本的鼠标点击、自动施放与直接相机震动没有接入；视觉随机数、网格、材质、贴图均归每个特效实例所有，结束/取消/销毁清理。
+
+验证：FIFO #306 定位原脚本 `MainModule.start3DRotation` API 拼写错误，本机 XML 确认正确名称 `startRotation3D` 后修正；失败进程退出且无 Editor 后，仅清理其残留 UnityLockfile。#307 资产 10/10、运行 51/52，唯一失败为 NUnit 对 Unity 已销毁对象的空值判断；修正断言后 **#308 资产 10/10、运行 52/52 全通过**。测试证据 `Generated/Validation/frost-strike-20261007/20261007T100819Z/`，源码摘要 `cfcbf2988362eb64834696ed61bb20089979098c7e7f926cebe78d05964c7308`。
+
+#309 标准 Windows 构建及 take-01 实机退出 0/PASS；看图发现验收镜头把目标挤到边缘，只调整 Diagnostics 的验收取景后 **#310 最终标准构建通过**。最终源摘要构建前后及实机后匹配 `b92d3b84e830a8c24a84c9d27e6b47f5937c898232abf728166fdfdb4ef11371`；功能代码和定向测试未再改变。正式 `Builds/SingleGunSlice.exe` 已更新；完整独立最终 Player 在 `Generated/Acceptance/frost-strike-20261007/PlayerFinal/`。take-02 **退出 0、ICE_VFX_PASS**，已查看全部 10 张实机截图，包含抬手、完整头顶冰锥、冰刺/碎冰、霜层/解冻、反弹、格挡及对空，日志无脚本/材质异常。未重跑全项目测试，未作原音效的专项试听。
+
+解耦复查通过：沿用注册器与每席位技能处理器；IcePresentation 读取结算快照并连接动作/目标/状态视觉；FrostStrike 不读 UI、输入、相机或规则，不修改玩法状态，不引入反向依赖或共享随机数状态。三席位定向及取消后网格/材质/贴图销毁回归通过。旧项目目录当前为空，旧版源无法重新核对；本次沿用当前 3D 工程已移植的规则。
+
+下一步：用户可从正式 Player 在第 5 局选择寒冰体验节奏与尺度；本次无必需未完成项。复验参数、源/资源与证据入口已更新 RUNBOOK 和 Tools/Validation/README；记录 `WorkLogs/2026-10-07-05-frost-strike-ice.md`。源/资源/meta/文档按约定本地提交，生成证据和 Player 不提交；清理仅限本任务缓存/登记，不推送。
+
 ## 最新：完整实机宣传片与真实音效（2026-10-07）
 
 已交付桌面 `作品宣传片/yuanqi-gameplay-sound-20261007.mp4` 和 JPG 封面，**54.747 秒，1280×720/30fps，H.264/AAC**，旧片保留。按用户最终反馈：开场 **4 秒环绕一圈**；脚部到头部后直接回正常视角；单机显示原 UI，真实输入走跑跳/瞄准/三次扣弹/收枪；用户确认用现有海崖全景，高空快速拉近后固定俯视。全息卡牌不再朝摄影机旋转，保持原主角根节点和前方布局；主角 Energy/SingleGun/Light 对敌方 Energy/Light/Dark，第三回合实际击杀并完整保留死亡钟声。当前 v07 新下半脸角色直接复用，未改模型或正式场景/玩法/存档。
@@ -279,7 +293,7 @@ F 现播放双刀伸手取刀、抽出和反向入鞘（约 0.8 秒）。按住�
 
 保留的兼容包括静态入口门面、现有骨架名称回退、枪械手指定位，以及 UI 内部菜单分类；没有宣称所有代码零耦合。后续新增元素走处理器注册，UI 新信息走只读快照，场景切换走显式导航。真人手感与音色仍由真人评价。原有 Animator/Build Settings 改动保持，地形和港口桥等工作不纳入本次提交。工作记录：WorkLogs/2026-09-25-02-decoupling.md。
 
-## 最新：寒冰双手推出冰晶与规则绑定霜层
+## 历史：寒冰双手推出冰晶与规则绑定霜层（2026-10-07 已替换表现）
 
 选中“寒冰”时，指尖出现淡青霜纹及少量细光点；结算时双手向胸前收拢再前推，三片薄冰晶带短尾迹沿目标路径飞行。对空时冰晶只飞至施法者前方并散去；格挡时在目标身前约 0.7 米淡出；反弹时冰晶折返。只有旧版规则实际留下 `Frozen` 状态时，目标或被反弹的施法者才在前臂与脚边保留轻薄霜纹；状态结束、取消、离开场景或席位移除时清理。战斗规则、音效资产与原有音效选择保持不变。源码见 `Unity/Assets/Game/Battle/IceSkillVfx.cs`、`FrozenFrostVfx.cs`、`CombatantPresentation.cs`、`BattlePresentationPlayer.cs` 和 `BattlePrototypeController.cs`。
 

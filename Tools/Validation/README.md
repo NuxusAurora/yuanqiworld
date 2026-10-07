@@ -61,7 +61,7 @@ rtk proxy python Tools/Validation/validate.py all
 
 额外传入 `-thunderboltReview` 会在第五局选中霹雳，捕获双手分叉电弧、施法者细护弧、定向锯齿电脉冲、目标环形放电与消散；重新进入场景后检查对空只蓄电，写入 `THUNDERBOLT_VFX_PASS`。输出 `thunderbolt-*.png` 与 `result.txt`。
 
-额外传入 `-iceReview` 会在第五局依次捕获寒冰选卡指尖、双手收拢、冰晶飞行、目标霜层及状态结束清除；重新进入场景检查黑暗反弹、闪电格挡和对空散去，写入 `ICE_VFX_PASS`。输出 `ice-*.png` 与 `result.txt`。
+额外传入 `-iceReview` 会在第五局依次捕获寒冰选卡指尖、抬手、目标头顶冰锥、冰刺/碎冰爆散、目标霜层及状态结束清除；重新进入场景检查黑暗反弹到施法者、闪电格挡和对空抬手，写入 `ICE_VFX_PASS`。输出 `ice-*.png` 与 `result.txt`。当前特效源为用户提供的 `FrostStrike.cs`，溯源见 `Reference/VFX/README.md`；与 `-acceptanceCapture -acceptanceOutput <新绝对目录>` 一起使用。
 
 额外传入 `-trapReview` 会直接进入第二局，捕获陷阱选中时的空间微裂、上下双掌撕开黑暗裂口、黑暗射线反弹，以及重新开局后的单枪子弹反弹，写入 `TRAP_VFX_PASS`。输出 `trap-*.png` 与 `result.txt`；须与 `-acceptanceCapture -acceptanceOutput <目录>` 一同使用。
 

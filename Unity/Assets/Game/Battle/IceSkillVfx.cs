@@ -1,29 +1,26 @@
 using YuanQi3D.Common;
 using System;
-using System.Linq;
 using UnityEngine;
 using UnityEngine.Rendering;
 
 namespace YuanQi3D.Battle
 {
-    /// <summary>Small fingertip frost, a two handed push, and three short lived ice blades.</summary>
+    /// <summary>Fingertip frost, raised hands, and a FrostStrike descending over the resolved target.</summary>
     public sealed class IceSkillVfx : MonoBehaviour, ISkillVfx
     {
         public const float ReleaseDelay = .68f;
-        public const float FlightDuration = .48f;
+        public const float FlightDuration = FrostStrike.ImpactDelay;
         public const float ReturnDuration = .38f;
-        public const float Duration = 1.65f;
+        public const float Duration = ReleaseDelay + ReturnDuration + FrostStrike.Lifetime;
 
         private static readonly Color Frost = new Color(.55f, .96f, 1f, .82f);
         private Transform actor, leftArm, leftForearm, leftHand, rightArm, rightForearm, rightHand;
         private Transform[] virtualHands;
         private LineRenderer[] fingerFrost;
         private Transform[] handMotes;
-        private Transform[] blades;
-        private TrailRenderer[] bladeTrails;
+        private FrostStrike strike, returnStrike;
         private Material iceMaterial;
-        private Mesh bladeMesh;
-        private Vector3 target, launchOrigin, returnTarget;
+        private Vector3 target, groundPoint, launchOrigin;
         private float elapsed, previewTime;
         private bool casting, hasTarget, reflected, blocked, launched;
 
@@ -34,7 +31,9 @@ namespace YuanQi3D.Battle
         public float ReturnProgress => !reflected ? 0f : Mathf.Clamp01((elapsed - ReleaseDelay - FlightDuration) / ReturnDuration);
         public Vector3 LaunchOrigin => launchOrigin;
         public Vector3 Target => target;
-        public Vector3 BladeCenter => blades != null ? blades[1].position : Vector3.zero;
+        public FrostStrike Strike => strike;
+        public FrostStrike ReflectedStrike => returnStrike;
+        public bool HasTarget => hasTarget;
 
         public static IceSkillVfx Spawn(Transform caster, Material sourceMaterial)
         {
@@ -47,9 +46,10 @@ namespace YuanQi3D.Battle
             return effect;
         }
 
-        public void BeginCast(Vector3 aimPoint, bool aimedAtPerson, bool isReflected, bool isBlocked)
+        public void BeginCast(Vector3 aimPoint, Vector3 impactPoint, bool aimedAtPerson, bool isReflected, bool isBlocked)
         {
             target = aimPoint;
+            groundPoint = impactPoint;
             hasTarget = aimedAtPerson;
             reflected = aimedAtPerson && isReflected;
             blocked = aimedAtPerson && isBlocked;
@@ -118,35 +118,6 @@ namespace YuanQi3D.Battle
                 renderer.receiveShadows = false;
                 motes.Play();
             }
-            bladeMesh = BuildBladeMesh();
-            blades = new Transform[3];
-            bladeTrails = new TrailRenderer[3];
-            for (int i = 0; i < blades.Length; i++)
-            {
-                var child = new GameObject("Ice crystal blade " + i);
-                child.transform.SetParent(transform, false);
-                child.AddComponent<MeshFilter>().sharedMesh = bladeMesh;
-                var renderer = child.AddComponent<MeshRenderer>();
-                renderer.sharedMaterial = iceMaterial;
-                renderer.shadowCastingMode = ShadowCastingMode.Off;
-                renderer.receiveShadows = false;
-                var trailObject = new GameObject("Ice crystal trail " + i);
-                trailObject.transform.SetParent(child.transform, false);
-                var trail = trailObject.AddComponent<TrailRenderer>();
-                trail.sharedMaterial = iceMaterial;
-                trail.time = .18f;
-                trail.minVertexDistance = .035f;
-                trail.startWidth = .029f;
-                trail.endWidth = 0f;
-                trail.startColor = Frost;
-                trail.endColor = new Color(.35f, .84f, 1f, 0f);
-                trail.shadowCastingMode = ShadowCastingMode.Off;
-                trail.receiveShadows = false;
-                trail.emitting = false;
-                bladeTrails[i] = trail;
-                blades[i] = child.transform;
-                child.SetActive(false);
-            }
         }
 
         private Transform VirtualHand(Transform arm, float side)
@@ -155,20 +126,6 @@ namespace YuanQi3D.Battle
             anchor.SetParent(arm, false);
             anchor.position = actor.TransformPoint(new Vector3(side, 1.06f, .2f));
             return anchor;
-        }
-
-        private static Mesh BuildBladeMesh()
-        {
-            var mesh = new Mesh { name = "Thin ice crystal" };
-            mesh.vertices = new[]
-            {
-                new Vector3(0f, 0f, -.32f), new Vector3(-.065f, .016f, -.07f),
-                new Vector3(0f, .035f, .40f), new Vector3(.065f, .016f, -.07f),
-                new Vector3(0f, -.022f, -.04f)
-            };
-            mesh.triangles = new[] { 0, 1, 2, 0, 2, 3, 0, 4, 1, 1, 4, 2, 2, 4, 3, 3, 2, 4 };
-            mesh.RecalculateNormals();
-            return mesh;
         }
 
         private void Update()
@@ -186,23 +143,22 @@ namespace YuanQi3D.Battle
             DrawFingertips();
             handMotes[0].position = leftHand.position;
             handMotes[1].position = rightHand.position;
-            DrawBlades();
+            ReleaseStrike();
         }
 
         private void PoseHands()
         {
-            float gather = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / .38f));
-            float push = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - .38f) / .32f));
-            float release = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - 1.18f) / .3f));
-            float weight = gather * release;
-            Vector3 center = actor.TransformPoint(new Vector3(0f, 1.22f, .40f));
-            Vector3 aim = hasTarget ? (target - center).normalized : actor.forward;
-            Vector3 pushed = center + aim * .44f;
+            float lift = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / .48f));
+            float release = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - 1.0f) / .4f));
+            float weight = lift * release;
+            var head = CharacterRig.For(actor).Get(RigPoint.Head);
+            float headHeight = head != null ? actor.InverseTransformPoint(head.position).y : 1.65f;
+            Vector3 aim = hasTarget ? (target - actor.position).normalized : actor.forward;
             PoseArm(leftArm, leftForearm, leftHand,
-                Vector3.Lerp(center - actor.right * .08f, pushed - actor.right * .12f, push),
+                actor.TransformPoint(new Vector3(-.30f, headHeight - .08f, .30f)),
                 -actor.right + actor.forward * .3f, weight, aim);
             PoseArm(rightArm, rightForearm, rightHand,
-                Vector3.Lerp(center + actor.right * .08f, pushed + actor.right * .12f, push),
+                actor.TransformPoint(new Vector3(.32f, headHeight + .18f, .28f)),
                 actor.right + actor.forward * .3f, weight, aim);
         }
 
@@ -245,44 +201,26 @@ namespace YuanQi3D.Battle
             }
         }
 
-        private void DrawBlades()
+        private void ReleaseStrike()
         {
-            if (!casting || elapsed < ReleaseDelay)
-            {
-                foreach (var blade in blades) blade.gameObject.SetActive(false);
-                return;
-            }
+            if (!casting || elapsed < ReleaseDelay) return;
             if (!launched)
             {
-                launchOrigin = (leftHand.position + rightHand.position) * .5f + actor.forward * .14f;
-                returnTarget = actor.TransformPoint(new Vector3(0f, 1.2f, .24f));
                 launched = true;
+                launchOrigin = (leftHand.position + rightHand.position) * .5f;
+                // A targetless cast keeps the raised-hand gesture without striking another seat.
+                if (hasTarget) strike = FrostStrike.Spawn(transform, groundPoint, target.y, !blocked && !reflected);
             }
-            float flight = FlightProgress;
-            bool returning = reflected && flight >= 1f && ReturnProgress < 1f;
-            bool inFlight = flight < 1f || returning;
-            Vector3 end = hasTarget ? target : launchOrigin + actor.forward * 1.35f;
-            Vector3 center = returning ? Vector3.Lerp(target, returnTarget, ReturnProgress) : Vector3.Lerp(launchOrigin, end, flight);
-            Vector3 direction = returning ? (returnTarget - target).normalized : (end - launchOrigin).normalized;
-            float fade = !hasTarget ? 1f - flight : blocked
-                ? 1f - Mathf.SmoothStep(.65f, 1f, flight) : 1f;
-            for (int i = 0; i < blades.Length; i++)
+            if (reflected && returnStrike == null && elapsed >= ReleaseDelay + ReturnDuration)
             {
-                var blade = blades[i];
-                blade.gameObject.SetActive(inFlight && fade > .02f);
-                if (!blade.gameObject.activeSelf) continue;
-                float spacing = (i - 1) * .18f;
-                blade.position = center + actor.right * spacing + actor.up * (i == 1 ? .07f : -.04f);
-                blade.rotation = Quaternion.LookRotation(direction, actor.up) * Quaternion.Euler(0f, 0f, i * 32f);
-                blade.localScale = Vector3.one * (i == 1 ? .92f : .7f) * fade;
-                bladeTrails[i].emitting = true;
+                var head = CharacterRig.For(actor).Get(RigPoint.Head);
+                returnStrike = FrostStrike.Spawn(transform, actor.position, head != null ? head.position.y : actor.position.y + 1.65f);
             }
         }
 
         private void OnDestroy()
         {
             if (iceMaterial != null) Destroy(iceMaterial);
-            if (bladeMesh != null) Destroy(bladeMesh);
             if (virtualHands != null)
                 foreach (var hand in virtualHands)
                     if (hand != null) Destroy(hand.gameObject);
