@@ -1,5 +1,12 @@
 # 新 Agent 运行指南
 
+## 冰冻状态大冰块（2026-10-07）
+
+- 正式入口 `Builds/SingleGunSlice.exe`：第 5 局寒冰命中后，规则 Frozen 的角色被半透明切角大冰块完整包裹，冰面有浅蓝霜边和稀疏裂纹；下一冰冻回合结束后清除。反弹冻结施法者、格挡无冰块，均沿用现有规则。
+- 源码 `Unity/Assets/Game/Battle/FrozenFrostVfx.cs`、`FrozenIceBlock.shader`，构建引用 `Unity/Assets/Resources/YuanQi/Battle/VFX/FrozenIceBlock/IceBlock.mat`。状态入口仍是 `CombatantPresentation.SetFrozenFrost`；只有进入冻结时读取当前蒙皮尺寸，不修改模型或碰撞。
+- 经下方 FIFO 队列运行 PlayMode `IceSkillVfxTests;SliceFlowTests`；检查包裹尺寸、双实例资源隔离、冻结持续/解冻、反弹、格挡、取消及席位移除。之后标准 `validate.py build` 并复制完整 Player。
+- 实机参数 `-acceptanceCapture -iceReview -acceptanceOutput <全新绝对目录>`。`ice-block-front/side/back.png` 在冰刺消散后检查持续冰块三面；同时检查 `ice-target-frost.png`、`ice-frost-cleared.png`、反弹和格挡。PASS 之后仍须查看 PNG。专属证据 `Generated/Validation/frozen-ice-block-20261007/`、`Generated/Acceptance/frozen-ice-block-20261007/`。
+
 ## 烈焰手中投出 FireStrike（2026-10-07）
 
 - 正式入口：`Builds/SingleGunSlice.exe`；第 6 局在元素 → 高级元素选择“烈焰”并确认目标。右手持有火球，约 0.68 秒蓄力/前挥后从手部释放，约 0.55 秒飞到目标胸口，展开原稿的爆炎、烟尘、余烬、双冲击环、焦痕和熔岩裂纹。默认尺度 0.5。

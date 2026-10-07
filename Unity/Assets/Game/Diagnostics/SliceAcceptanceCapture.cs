@@ -482,10 +482,25 @@ namespace YuanQi3D.Diagnostics
                 camera.transform.position = target.transform.position + lateral * 5f + Vector3.up * 2.8f;
                 camera.transform.LookAt(target.transform.position + Vector3.up * 1.1f);
                 yield return Capture("ice-target-frost");
-                float iceDeadline = Time.realtimeSinceStartup + 7f;
+                float iceDeadline = Time.realtimeSinceStartup + 12f;
                 while (iceBattle.CurrentBattle.Round < 6 && Time.realtimeSinceStartup < iceDeadline) yield return null;
                 if (iceBattle.CurrentBattle.Round != 6 || !target.HasFrozenFrost)
                     throw new InvalidOperationException("Ice frost did not persist through the frozen round.");
+                var block = target.GetComponentInChildren<FrozenFrostVfx>();
+                var shell = block != null ? block.GetComponentInChildren<MeshRenderer>() : null;
+                if (shell == null || shell.bounds.max.y <= target.HeadAimPoint.y ||
+                    block.GetComponentsInChildren<Collider>().Length != 0)
+                    throw new InvalidOperationException("Frozen target was not enclosed by a full-body visual ice block.");
+                camera.fieldOfView = 43f;
+                camera.transform.position = target.transform.TransformPoint(new Vector3(3f, 2f, 4.3f));
+                camera.transform.LookAt(target.transform.position + Vector3.up * 1.05f);
+                yield return Capture("ice-block-front");
+                camera.transform.position = target.transform.TransformPoint(new Vector3(-3.7f, 1.9f, -.8f));
+                camera.transform.LookAt(target.transform.position + Vector3.up * 1.05f);
+                yield return Capture("ice-block-side");
+                camera.transform.position = target.transform.TransformPoint(new Vector3(2.8f, 2.3f, -4.2f));
+                camera.transform.LookAt(target.transform.position + Vector3.up * 1.05f);
+                yield return Capture("ice-block-back");
                 iceBattle.ConfirmAction("Energy", 0);
                 while (iceBattle.CurrentBattle.Round < 7 && Time.realtimeSinceStartup < iceDeadline) yield return null;
                 if (iceBattle.CurrentBattle.Round != 7 || target.HasFrozenFrost)

@@ -61,7 +61,10 @@ namespace YuanQi3D.Tests
             var frost = target.GetComponentInChildren<FrozenFrostVfx>();
             Assert.That(frost, Is.Not.Null);
             Assert.That(frost.GetComponentsInChildren<LineRenderer>().Length, Is.EqualTo(12));
-            Assert.That(frost.GetComponentsInChildren<Renderer>().Any(r => r is MeshRenderer), Is.False);
+            Assert.That(frost.GetComponentsInChildren<MeshRenderer>().Length, Is.EqualTo(1));
+            Assert.That(frost.GetComponentsInChildren<Collider>(), Is.Empty,
+                "The ice enclosure must not change combat collision.");
+            Assert.That(frost.LocalEnclosure.Contains(target.transform.InverseTransformPoint(target.HeadAimPoint)), Is.True);
             yield return WaitForRound(battle, 6);
             Assert.That(target.HasFrozenFrost, Is.True);
             Assert.That(battle.ConfirmAction("Energy", 0), Is.True);
@@ -69,6 +72,46 @@ namespace YuanQi3D.Tests
             Assert.That(battle.CurrentBattle.IsFrozen(2), Is.False);
             Assert.That(target.HasFrozenFrost, Is.False);
             Assert.That(target.GetComponentInChildren<FrozenFrostVfx>(), Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator IceBlocksEncloseBothActorsAndReleaseIndependentResourcesOnCancel()
+        {
+            yield return EnterRoundFive();
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            var caster = GameObject.Find("PlayerCombatant").GetComponent<CombatantPresentation>();
+            var target = GameObject.Find("EnemyCombatant").GetComponent<CombatantPresentation>();
+            caster.SetFrozenFrost(true); target.SetFrozenFrost(true);
+            var first = caster.GetComponentInChildren<FrozenFrostVfx>();
+            var second = target.GetComponentInChildren<FrozenFrostVfx>();
+            var mesh = first.GetComponentInChildren<MeshFilter>().sharedMesh;
+            var material = first.GetComponentInChildren<MeshRenderer>().sharedMaterial;
+            var cracks = first.GetComponentInChildren<LineRenderer>().sharedMaterial;
+            Assert.That(mesh, Is.Not.SameAs(second.GetComponentInChildren<MeshFilter>().sharedMesh));
+            Assert.That(material, Is.Not.SameAs(second.GetComponentInChildren<MeshRenderer>().sharedMaterial));
+            Assert.That(material.shader.name, Is.EqualTo("YuanQi/FrozenIceBlock"));
+            foreach (var actor in new[] { caster, target })
+            {
+                var shell = actor.GetComponentInChildren<FrozenFrostVfx>().GetComponentInChildren<MeshRenderer>();
+                Assert.That(shell.bounds.min.y, Is.LessThan(actor.transform.position.y));
+                Assert.That(shell.bounds.max.y, Is.GreaterThan(actor.HeadAimPoint.y + .2f));
+                foreach (var skin in actor.GetComponentsInChildren<SkinnedMeshRenderer>())
+                {
+                    var baked = new Mesh();
+                    skin.BakeMesh(baked);
+                    Assert.That(baked.vertices.All(v => shell.bounds.Contains(skin.transform.TransformPoint(v))), Is.True,
+                        "The shell must surround the character surface, including hands and boots.");
+                    Object.Destroy(baked);
+                }
+            }
+            caster.SetFrozenFrost(false);
+            yield return null;
+            yield return null;
+            Assert.That(first == null && mesh == null && material == null && cracks == null, Is.True);
+            Assert.That(target.HasFrozenFrost, Is.True, "Thawing one actor must leave the other enclosure intact.");
+            battle.GetComponent<BattlePresentationPlayer>().Cancel();
+            yield return null;
+            Assert.That(second == null, Is.True);
         }
 
         [UnityTest]

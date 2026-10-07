@@ -1,5 +1,17 @@
 # 当前交接（2026-10-07）
 
+## 最新：冰冻角色由大冰块包裹（2026-10-07）
+
+用户要求角色被一个大冰块包裹。已将 `FrozenFrostVfx.cs` 的手臂/靴子霜纹改为完整切角半透明冰块，浅蓝冰面、白霜纹理、边缘高光与稀疏裂纹；包裹尺寸只在冻结进入时从当前蒙皮和骨骼计算，留出头发、手脚及呼吸余量。材质/Shader 在 `Resources/YuanQi/Battle/VFX/FrozenIceBlock/IceBlock.mat` 与 `Game/Battle/FrozenIceBlock.shader`。仍使用原 `CombatantPresentation.SetFrozenFrost` 和规则快照；寒冰施法/冰刺、持续时间、反弹、格挡、音频、模型及碰撞未改变。解冻、取消或席位移除销毁实例和专有网格/材质。
+
+验证：FIFO **#319 EditMode 10/10、PlayMode 55/55 全通过**，包含实际蒙皮包围、双角色资源隔离、解冻/取消资源释放及原寒冰/场景回归。证据 `Generated/Validation/frozen-ice-block-20261007/20261007T105150Z/`；测试期间并发霹雳源/Unity 临时测试场景使整体摘要变化，继续完成该批测试，不把它当作后来源码的全量证明。本次行为代码未再改，之后只增加冰面霜纹/透明度。
+
+**#321 首版、#323 最终标准 Windows 构建成功**。最终源码摘要构建前后及实机后一致 `064fe5505f9ba2452e269ace24ab24a3ca51a232007f66501b9b34b997d9351b`，回执 Matched。正式 `Builds/SingleGunSlice.exe` 已更新，完整独立 Player 为 `Generated/Acceptance/frozen-ice-block-20261007/PlayerFinal/`。最终 take-02 **退出 0、ICE_VFX_PASS**；已实际查看冰块正/侧/背、反弹到施法者、格挡无冰块与解冻图，包裹清楚且能看见角色，Player 日志无脚本/Shader/资源异常。take-01 用于检查初版透明度，保留两个版本证据；未重跑全项目测试或专项试听。
+
+解耦复查通过，范围为 `BattlePresentationPlayer/IcePresentation → CombatantPresentation → FrozenFrostVfx` 及资源生命周期：视觉只读角色几何，不读输入/相机、不写玩法，无反向依赖或共享可变材质；资源隔离、取消、解冻回归已通过。程序化简单切角体，无 AI 模型初稿。相关运行/复验入口已补入 RUNBOOK 与验证 README；记录 `WorkLogs/2026-10-07-07-frozen-ice-block.md`。清理自己的缓存和登记，保留烈焰/霹雳工作，按约定仅本地提交、不推送。
+
+下一步：从正式 Player 第 5 局使用寒冰查看包裹效果；复验用 `-acceptanceCapture -iceReview -acceptanceOutput <新绝对目录>`，重点看新增 `ice-block-front/side/back.png`。本次无必需未完成项。
+
 ## 最新：烈焰从手中投出 FireStrike（2026-10-07）
 
 已将用户下载的 `FireStrike.cs` 接到现有烈焰。选卡显示右手持有火球，确认后蓄力抬手并前挥，约 0.68 秒从实际手部释放，约 0.55 秒沿浅弧线飞到目标胸口；展开原稿的爆炎、烟尘、余烬、碎石、双冲击环、焦痕和熔岩裂纹。尺度 0.5、Alpha Blend、无新增光源/Bloom。格挡在目标前消散，镜像将火球反弹回施法者，对空向前飞行后消散。黑暗只反弹寒冰，烈焰对黑暗仍按原规则击杀；技能每 6 局可用及数值/结算/既有音效保持原定义。
