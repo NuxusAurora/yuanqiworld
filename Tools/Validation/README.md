@@ -63,7 +63,7 @@ rtk proxy python Tools/Validation/validate.py all
 
 额外传入 `-lightningReview` 会直接进入战斗场景，积攒两点元气后捕获闪电双手汇聚、选中雷枪、投掷蓄势及直线飞行；重新进入场景后确认对空不生成飞行雷枪，写入 `LIGHTNING_VFX_PASS`。输出 `lightning-*.png` 与 `result.txt`；须与 `-acceptanceCapture -acceptanceOutput <目录>` 一同使用。
 
-额外传入 `-thunderboltReview` 会在第五局选中霹雳，捕获双手分叉电弧、施法者细护弧、定向锯齿电脉冲、目标环形放电与消散；重新进入场景后检查对空只蓄电，写入 `THUNDERBOLT_VFX_PASS`。输出 `thunderbolt-*.png` 与 `result.txt`。
+额外传入 `-thunderboltReview` 会在第五局选中霹雳，捕获抬起的双手雷光、胸前合十、目标预警圈、头顶落雷、地面电弧/碎屑、焦痕和消散；重新进入场景检查实际格挡、对空仅动作及取消清理，写入 `THUNDERBOLT_VFX_PASS`。输出 `thunderbolt-*.png` 与 `result.txt`；诊断中放慢时间捕捉短闪光，正式游戏不受影响。当前特效源为用户提供的 `LightningStrike.cs`，溯源见 `Reference/VFX/README.md`；与 `-acceptanceCapture -acceptanceOutput <新绝对目录>` 一起使用。
 
 额外传入 `-iceReview` 会在第五局依次捕获寒冰选卡指尖、抬手、目标头顶冰锥、冰刺/碎冰爆散、目标霜层及状态结束清除；重新进入场景检查黑暗反弹到施法者、闪电格挡和对空抬手，写入 `ICE_VFX_PASS`。输出 `ice-*.png` 与 `result.txt`。当前特效源为用户提供的 `FrostStrike.cs`，溯源见 `Reference/VFX/README.md`；与 `-acceptanceCapture -acceptanceOutput <新绝对目录>` 一起使用。
 

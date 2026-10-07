@@ -7,6 +7,13 @@
 - 经下方 FIFO 队列运行 PlayMode `IceSkillVfxTests;SliceFlowTests`；检查包裹尺寸、双实例资源隔离、冻结持续/解冻、反弹、格挡、取消及席位移除。之后标准 `validate.py build` 并复制完整 Player。
 - 实机参数 `-acceptanceCapture -iceReview -acceptanceOutput <全新绝对目录>`。`ice-block-front/side/back.png` 在冰刺消散后检查持续冰块三面；同时检查 `ice-target-frost.png`、`ice-frost-cleared.png`、反弹和格挡。PASS 之后仍须查看 PNG。专属证据 `Generated/Validation/frozen-ice-block-20261007/`、`Generated/Acceptance/frozen-ice-block-20261007/`。
 
+## 霹雳抬手、合十与目标雷击（2026-10-07）
+
+- 正式入口：`Builds/SingleGunSlice.exe`；现有规则每 5 局可选“元素 → 高级元素 → 霹雳”，确认合法目标。抬起双手并聚集蓝白雷光，约 0.94 秒合十后目标蓄电，0.35 秒后落雷；分叉闪电、电弧、碎屑与焦痕约 3.6 秒消散。
+- 源码：`Unity/Assets/Game/Battle/ThunderboltSkillVfx.cs`、`Skills/ThunderboltPresentation.cs`、`LightningStrike.cs`；原稿/哈希见 `Reference/VFX/`；三个构建材质在 `Unity/Assets/Resources/YuanQi/Battle/VFX/LightningStrike/`。不修改角色资产或规则。格挡无地面爆散，对空仅动作；取消/离场释放生成资源。
+- 定向检查：按本页 FIFO 队列运行 EditMode `PresentationAssetTests`、PlayMode `ThunderboltSkillVfxTests;IceSkillVfxTests;LightningSkillVfxTests;LightSkillVfxTests;SliceFlowTests`，之后标准 `validate.py build`。
+- 实机复验：`-acceptanceCapture -thunderboltReview -acceptanceOutput <全新绝对目录>`；检查 `thunderbolt-hands-raised.png`、`thunderbolt-palms-joined.png`、`thunderbolt-overhead-lightning.png`，以及地面电弧/碎屑、焦痕、消散、格挡和对空。此诊断模式放慢时间以捕捉短闪光，正式游戏正常速度；PASS 后仍须查看截图。专属证据目录 `Generated/Acceptance/lightning-strike-thunderbolt-20261007/`。
+
 ## 烈焰手中投出 FireStrike（2026-10-07）
 
 - 正式入口：`Builds/SingleGunSlice.exe`；第 6 局在元素 → 高级元素选择“烈焰”并确认目标。右手持有火球，约 0.68 秒蓄力/前挥后从手部释放，约 0.55 秒飞到目标胸口，展开原稿的爆炎、烟尘、余烬、双冲击环、焦痕和熔岩裂纹。默认尺度 0.5。

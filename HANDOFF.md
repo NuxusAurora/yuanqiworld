@@ -1,5 +1,19 @@
 # 当前交接（2026-10-07）
 
+## 最新：霹雳抬手、合十与 LightningStrike 雷击（2026-10-07）
+
+已将用户下载的 `LightningStrike.cs` 绑定现有霹雳：抬起双手并聚集蓝白雷光，胸前掌心相对、手指展开合十，约 0.94 秒释放；目标处蓄电约 0.35 秒后遭遇天降分叉雷击，随后地面电弧、火花/碎屑、双冲击环和焦痕约 3.6 秒消散。尺度 0.5、落雷高度 5 米。格挡雷停在防御部位且无地面爆散，对空仅手势；命中音效和受击与落雷同步，现有规则/数值/音效资源/角色资产未改。
+
+入口：`Unity/Assets/Game/Battle/ThunderboltSkillVfx.cs`、`Skills/ThunderboltPresentation.cs`、`LightningStrike.cs`。原稿逐字节保存于 `Reference/VFX/LightningStrike.cs.source.txt`，SHA-256 `de8bb5d26ead903bcb7257efa4267f074d18cf8c49ed977baaf433c9d4815564`；来源和适配说明见同目录 README。三个 Resources 材质模板保留 URP 着色器；原鼠标/自动触发/相机震动没有接入。每实例拥有随机数和生成资源，取消/销毁清理；落雷位置保持世界坐标，施法者移动或倒地不会带偏。
+
+验证：#313 资产 **10/10**、运行 **52/53**；#315 诊断实测左肩 +X、右肩 -X，按肩部方向修正 IK。#317 5/6，Blender 只读核对臂长合计约 0.404m，合十位置收近胸前后 #318 6/6；追加落雷世界位置回归后 **#320 7/7**。#322 首版构建及 take-01 退出 0/PASS，看图发现原 Charge 手指仍弯曲；改为按实际蒙皮 bind pose 展开手指后，**#324 最终霹雳 7/7**，前后源码一致 `2da4d387d30ba92e78e2b4af89cfd8f96769b864ccc405211a859af28400faf8`，证据 `Generated/Validation/lightning-strike-thunderbolt-20261007/20261007T105930Z/`。并发冰块任务 #319 资产 10/10、运行 55/55 作为相邻功能回归基线，期间整体摘要变化；不称为之后手指修订的全量证明。
+
+**#325 最终标准 Windows 构建成功**，构建前后及实机后源码均匹配上述 `2da4d...`，回执 Matched。正式 `Builds/SingleGunSlice.exe` 已更新；完整独立最终 Player 为 `Generated/Acceptance/lightning-strike-thunderbolt-20261007/PlayerFinal/`。take-02 **退出 0、THUNDERBOLT_VFX_PASS**；已查看全部 10 张实机截图，含抬手、展开手指合十、完整落雷、地面爆散/焦痕/消散、实际格挡和对空；日志无脚本/Shader/资源异常。首版 Player 与 take-01 保留用于对比。未重跑全项目测试或专项试听。
+
+解耦复查通过：`BattlePresentationPlayer → 每席位 ThunderboltPresentation → ThunderboltSkillVfx → LightningStrike` 单向调用，规则拥有结算，视觉仅接收位置/命中开关并读取现有骨架与 bind pose；不读 UI/输入/相机、不写玩法、不共享可变随机数/材质。资源回收、三席位实际目标、空目标、格挡和世界固定回归通过。旧目录为空，沿用当前工程的已移植规则。
+
+下一步：从正式 Player 第 5 局在元素 → 高级元素选择霹雳体验正常速度；本次无必需未完成项。复验入口见 RUNBOOK、验证 README；记录 `WorkLogs/2026-10-07-08-lightning-strike-thunderbolt.md`。相关源/资源/meta/文档仅本地提交；证据和完整 Player 留在忽略目录，不推送，保留其他任务改动。
+
 ## 最新：冰冻角色由大冰块包裹（2026-10-07）
 
 用户要求角色被一个大冰块包裹。已将 `FrozenFrostVfx.cs` 的手臂/靴子霜纹改为完整切角半透明冰块，浅蓝冰面、白霜纹理、边缘高光与稀疏裂纹；包裹尺寸只在冻结进入时从当前蒙皮和骨骼计算，留出头发、手脚及呼吸余量。材质/Shader 在 `Resources/YuanQi/Battle/VFX/FrozenIceBlock/IceBlock.mat` 与 `Game/Battle/FrozenIceBlock.shader`。仍使用原 `CombatantPresentation.SetFrozenFrost` 和规则快照；寒冰施法/冰刺、持续时间、反弹、格挡、音频、模型及碰撞未改变。解冻、取消或席位移除销毁实例和专有网格/材质。

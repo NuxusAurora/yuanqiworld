@@ -19,15 +19,16 @@ namespace YuanQi3D.Battle
             Vector3 target = result.TargetId == 0
                 ? origin.transform.TransformPoint(new Vector3(0f, 1.35f, 12f))
                 : context.Actor(result.TargetId).HeadAimPoint;
-            // Preserve the existing resolution audio event time for this skill.
+            Vector3 ground = result.TargetId == 0 ? origin.transform.position : context.Actor(result.TargetId).transform.position;
+            Cast(ThunderboltSkillVfx.Duration, effect => effect.BeginCast(target, ground, result.TargetId != 0, result.Outcome));
+            yield return new WaitForSeconds(ThunderboltSkillVfx.ReleaseDelay + ThunderboltSkillVfx.ImpactDelay);
             if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
+            {
                 context.PlayAudio(result.SkillId, "impact");
-            Cast(ThunderboltSkillVfx.Duration, effect => effect.BeginCast(target, result.TargetId != 0, result.Outcome));
-            yield return new WaitForSeconds(ThunderboltSkillVfx.ReleaseDelay + ThunderboltSkillVfx.TravelDuration);
-            if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
                 context.Actor(result.TargetId).PlayHit(isDefeated);
+            }
             yield return new WaitForSeconds(ThunderboltSkillVfx.Duration -
-                ThunderboltSkillVfx.ReleaseDelay - ThunderboltSkillVfx.TravelDuration);
+                ThunderboltSkillVfx.ReleaseDelay - ThunderboltSkillVfx.ImpactDelay);
 
         }
     }

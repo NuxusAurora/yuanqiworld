@@ -1,5 +1,13 @@
 # 用户提供的技能特效来源
 
+## 霹雳 LightningStrike（2026-10-07）
+
+- 用户提供：`C:/Users/jacky/Downloads/LightningStrike.cs`。原稿逐字节保存于 `LightningStrike.cs.source.txt`，SHA-256 `de8bb5d26ead903bcb7257efa4267f074d18cf8c49ed977baaf433c9d4815564`。
+- 游戏适配：`Unity/Assets/Game/Battle/LightningStrike.cs`；保留收缩预警圈、四次分叉落雷、地面电弧、火花/烟尘/碎屑、双冲击环和焦痕。尺度 0.5，落雷高度 5 米。`ThunderboltSkillVfx` 在既有骨架上抬手，手掌附蓝白电弧，胸前合十后调用落雷；掌心和指向由现有手指骨适配。
+- 每席位 `Skills/ThunderboltPresentation.cs` 读取结算目标及命中结果；约 0.94 秒合十释放，0.35 秒后落雷并同步原命中音效与受击。格挡雷停在防御部位、不产生地面爆散；对空只抬手/合十。每 5 局可用、数值和防御仍由当前规则决定。
+- 移除原稿鼠标输入、自动循环、相机震动与 `Shader.Find`；三个显式 URP 构建材质位于 `Unity/Assets/Resources/YuanQi/Battle/VFX/LightningStrike/`。生成网格、材质和贴图由实例销毁；视觉几何使用独立随机数。原稿 `start3DRotation` 修正为当前 Unity 的 `startRotation3D`。
+- 原稿注释仅作为演示说明，接入按用户要求及项目规则。旧目录当前为空，旧版源码无法重新核对；本次只替换当前工程表现。
+
 ## 烈焰 FireStrike（2026-10-07）
 
 - 用户提供：`C:/Users/jacky/Downloads/FireStrike.cs`。原稿逐字节保存于 `FireStrike.cs.source.txt`，SHA-256 `12ec9785bc2fc4a8048f82e8cf4c1e57756a49432e82d59b9c1d4614576aae7e`。
