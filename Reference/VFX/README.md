@@ -49,3 +49,15 @@
 - 适配移除原鼠标点击、自动循环和直接相机震动；不写玩法状态，视觉随机数使用独立实例。生成材质、网格、贴图在结束/取消时销毁。四个 URP 材质模板位于 `Unity/Assets/Resources/YuanQi/Battle/VFX/FrostStrike/`，随 Player 保留所需着色器。
 - 原脚本的 `MainModule.start3DRotation` 修正为本机 Unity 6000.6 API 的 `startRotation3D`。
 - 旧项目目录当前为空，无法重新检查旧版源；本次只替换当前 3D 工程表现，现有规则代码和技能定义未改。
+
+## 龙盾与龙盾挡龙爪（2026-10-07）
+
+用户下载的 DragonShield.cs、DragonShieldBlock.cs、DragonShieldKit.cs、DragonSfx.cs 和 DragonShieldHolo.shader 原字节分别保存在同名 `.source.txt`；SHA-256 在 `DragonShield-sources.json`。来源文件内的演示用法是素材说明，不是用户的新指令。旧项目路径当前为空，玩法沿用当前已移植的规则，不声称复核了不存在的旧源码。
+
+适配运行入口为 `Unity/Assets/Game/Battle/DragonShield.cs`、`DragonShieldBlock.cs`、`DragonShieldKit.cs`、`DragonSfx.cs` 及 `DragonShieldHolo.shader`；唯一注册器连接 `Skills/DragonShieldPresentation.cs`。盾沿用挡爪原稿的球面形状，尺度 0.75；按用户修正，以含涟漪余量的网格最大后缘再留0.3 m，将整个面板放在使用者前方；基础龙爪的手掌和挡爪共享 0–0.5 秒蓄势、0.5–0.62 秒猛挥。提供的原稿有固定时点的碰撞后备路径，适配删除后备并校验可见球面角度，实际爪尖接触才触发盾面涟漪、亮点、火花及回弹散尘。普通/对空/镜像与同级龙爪格挡保持原分支；玩法数值和其他龙势未改。
+
+一个龙盾实例拥有一个盾面；只读回合快照提供目标所用技能，爪处理器在规则判定 Blocked 且目标选择 DragonShield 时连接明确的盾对象。多爪共享目标盾面，分别拥有爪模型和粒子，盾面接收世界接触点。移除自动循环、输入、相机访问/震屏；粒子改为交叉柔光面，无新增灯光或 Bloom。Shader 原加色、双面、不写深度效果保留，以 Holo.mat 在 Resources 中明确引用；其余三个模板保留 URP Lit 和 Particles/Unlit。
+
+程序化音效保留提供脚本中的振荡器、滤波噪声及包络公式，运行时合成 deploy、hum、crackle、pulse、impact、roar、whoosh、dust、shatter；不依赖音频文件。移除全局可变声音缓存，播放器拥有并释放合成 AudioClip，结束/取消停止音源。基础龙爪原音频资源及领域结算不改。来源脚本的独立许可凭据为 [UNKNOWN]，仅按用户授权接入本项目，不宣称获得第三方分发许可。
+
+最终按用户“头部上前方格挡”修正：表现层读取实际 HeadAimPoint，把面板中心置于头部上方0.35m；VFX按mesh.bounds.center.y反算世界根节点高度，前方余量保持，挡爪继承同一锚点。#355高度/接触与原爪回归14/14；#356构建及take-03-head-front实机12图通过。

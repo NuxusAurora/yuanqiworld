@@ -1,0 +1,532 @@
+// DragonShieldBlock.cs —— 龙盾挡住龙爪（Unity 6 / URP 17）
+// 按网页最新版移植：龙盾先展开，凸面正对龙爪；龙爪在盾的正前方凝现，绕手腕最左端支点抬起蓄势后猛挥，
+// 爪尖正面劈在盾面上即刻停住 → 盾面涟漪 + 受击点闪白 + 盾面震颤 + 火花沿盾面反弹 + 震屏 → 龙爪被弹回、散成尘 → 龙盾鳞片随机熄灭消散。
+// 碰撞是逐帧分步检测爪尖是否进入盾面球壳，不是写死的时间点；改盾的大小/位置后依然会在实际接触处停住。
+//
+// 需要同目录的：DragonShieldHolo.shader、DragonShieldKit.cs、DragonSfx.cs（可以与 DragonClawStrike.cs 共存）
+// 用法：建一个空物体放在地面上，挂上本脚本，运行即可。物体的 Y 轴朝向决定攻击方向（龙爪从本地 -X 侧攻向 +X 侧的盾）。
+//   空格：在默认点释放    鼠标左键单击地面：在点击处释放
+//   T：慢放开关    M：音效开关    代码调用：Play() / Play(Vector3 worldPoint)
+// 勾选 positionCamera 时开始运行会把相机放到龙爪一侧斜看盾的凸面（与网页默认镜头一致）。
+// 音效在运行时合成，不需要音频文件；无 Bloom 依赖。
+// 打包时请确保 "Hark/DragonShieldHolo"、"Universal Render Pipeline/Lit"、"Universal Render Pipeline/Particles/Unlit" 被包含。
+
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+using K = DragonShieldKit;
+
+public class DragonShieldBlock : MonoBehaviour
+{
+    [Header("触发")]
+    public bool playOnStart = true;
+    public bool autoLoop = true;
+    public float loopDelay = .8f;
+    public bool clickGroundToPlay = true;
+    public LayerMask groundMask = ~0;
+
+    [Header("整体")]
+    [Min(.05f)] public float effectScale = 1f;
+    [Range(.05f, 2f)] public float timeScale = 1f;
+    public bool slowMotion = false;
+    public Camera targetCamera;
+    public bool positionCamera = true;
+
+    [Header("镜头震动")]
+    public bool cameraShake = true;
+    public float shakeStrength = .08f;
+
+    [Header("龙盾（本地单位，effectScale 前）")]
+    public Vector3 shieldCenter = new Vector3(.7f, 0, 0);
+    public float shieldRadius = 1.75f;
+    [Tooltip("盾面中心外法线，指向龙爪")] public Vector3 shieldFacing = new Vector3(-.6f, .8f, 0);
+    [Tooltip("横向半角 / 向下角 / 向上角（弧度）")] public Vector3 shieldExtent = new Vector3(.95f, .92f, .8f);
+    [Tooltip("龙爪整体偏移（让龙爪站在盾的正前方）")] public Vector3 clawOffset = new Vector3(-1.5f, 0, 0);
+
+    [Header("颜色")]
+    public Color shieldColor = new Color32(0x2f, 0xe0, 0xc8, 255);
+    public Color shieldHotColor = new Color32(0xd8, 0xff, 0xf6, 255);
+    public Color scaleColor = new Color32(0x2f, 0x4a, 0x3f, 255);
+    public Color talonColor = new Color32(0xe8, 0xdc, 0xc0, 255);
+    public Color clawDustColor = new Color32(0x6f, 0x8a, 0x7c, 255);
+    public Color trailColor = new Color(.95f, .92f, .85f, 1f);
+
+    [Header("音效")]
+    public bool sound = true;
+    [Range(0, 1)] public float volume = .8f;
+    [Range(0, 1)] public float spatialBlend = 0f;
+
+    [Header("Shader（留空自动查找）")]
+    public Shader holoShader;
+    public Shader litShader;
+    public Shader unlitShader;
+
+    // ---------------- 时间线（秒） ----------------
+    // 0.00–0.45 龙盾展开成弯曲盾面，凸面正对龙爪（展开音），随后持续嗡鸣
+    // 0.35 起   龙爪在盾的正前方凝现（低吼），整只爪绕手腕最左端支点抬起蓄势
+    // ≈0.87–0.95 龙爪向下前方猛挥（挥爪风声），爪尖正面劈在盾面上即刻停住：
+    //           盾面涟漪、受击点闪白、盾面震颤、火花沿盾面反弹飞溅、震屏（撞击 + 电子"铛" + 火花噼啪）
+    // 撞击后    龙爪被弹回约 16°，爪指被震开，0.55–0.95 秒后散成尘
+    // 3.20–3.80 龙盾鳞片随机熄灭消散（碎散音）；4.0 结束
+    const float T_END = 4f, T_DEP = .45f, T_OFF = 3.2f, T_CLAW = .35f, T_UP = .5f, T_HIT = .62f;
+    static readonly Vector3 PALM = new Vector3(-.53f, 1.2f, 0f);
+    static readonly Vector3 PIV = new Vector3(-1.07f, 1.46f, 0f);   // 手腕最左端支点（爪子本地坐标）
+    static readonly float[] LANES = { -.48f, -.16f, .16f, .48f };
+    const int TRAIL_N = 26;
+
+    // ---------------- 资源 ----------------
+    Material scaleOpaque, scaleFade, talonOpaque, talonFade, trailMat, baseGlowMat;
+    Mesh palmMesh, wristMesh, spikeMesh, knuckleMesh, flatQuad;
+    Mesh[] talonMesh = new Mesh[2];
+    FxBillboards parts; FxAudio audioFx;
+    System.Random rng = new System.Random();
+
+    // ---------------- 运行时 ----------------
+    class Trail { public GameObject go; public Mesh mesh; public Vector3[] v; public Color[] c; public List<Vector3[]> pts = new List<Vector3[]>(); }
+    class Fx
+    {
+        public Transform root, piv, claw; public Transform[] fingers = new Transform[4], tips = new Transform[4];
+        public List<Renderer> clawRenderers = new List<Renderer>(); public List<bool> isScale = new List<bool>(); public bool fading;
+        public Trail[] trails = new Trail[4];
+        public K.Panel p; public Material mat; public Mesh mesh; public Renderer baseGlow;
+        public float t, moteAcc, hitT = -1, azHit, rzHit, ctPrev; public Vector3 hitAt;
+        public bool hum, off, roar, whoosh, dust, hitDone;
+    }
+    Fx fx; float shake, idle; Vector3 shakeOffset; Camera shakenCam; Vector2 downPos; bool downValid;
+
+    // =====================================================================
+    void Awake()
+    {
+        if (!holoShader) holoShader = Shader.Find("Hark/DragonShieldHolo");
+        if (!litShader) litShader = Shader.Find("Universal Render Pipeline/Lit");
+        if (!unlitShader) unlitShader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+        if (!holoShader) Debug.LogError("[DragonShieldBlock] 找不到 Shader \"Hark/DragonShieldHolo\"，请把 DragonShieldHolo.shader 放进项目或在 Inspector 指定。");
+        BuildMeshes(); BuildMaterials();
+        parts = new FxBillboards(unlitShader);
+        audioFx = new FxAudio(gameObject, spatialBlend);
+    }
+    void OnEnable() { RenderPipelineManager.beginCameraRendering += OnBeginCam; RenderPipelineManager.endCameraRendering += OnEndCam; }
+    void OnDisable() { RenderPipelineManager.beginCameraRendering -= OnBeginCam; RenderPipelineManager.endCameraRendering -= OnEndCam; }
+    void Start()
+    {
+        if (positionCamera && Cam)
+        {
+            // 从龙爪一侧斜看，能看到盾的凸面（龙爪在画面左边）
+            var c = Cam.transform; float s = effectScale;
+            c.position = transform.TransformPoint(new Vector3(-2.4f, 3.4f, -6.6f) * s);
+            c.LookAt(transform.TransformPoint(new Vector3(-.3f, 1.1f, 0) * s));
+        }
+        if (playOnStart) Play();
+    }
+    void OnDestroy()
+    {
+        if (fx != null) Cleanup(fx);
+        parts?.Dispose();
+        foreach (var o in new Object[] { scaleOpaque, scaleFade, talonOpaque, talonFade, trailMat, baseGlowMat, palmMesh, wristMesh, spikeMesh, knuckleMesh, flatQuad, talonMesh[0], talonMesh[1] }) if (o) Destroy(o);
+    }
+
+    Camera Cam => targetCamera ? targetCamera : Camera.main;
+
+    public void Play() => Play(transform.position);
+    public void Play(Vector3 worldPoint)
+    {
+        if (fx != null) Cleanup(fx);
+        idle = 0;
+        var f = new Fx();
+        f.root = new GameObject("DragonShieldBlock_FX").transform;
+        f.root.SetPositionAndRotation(worldPoint, Quaternion.Euler(0, transform.eulerAngles.y, 0));
+        f.root.localScale = Vector3.one * effectScale;
+
+        // 龙爪
+        f.piv = new GameObject("Pivot").transform; f.piv.SetParent(f.root, false); f.piv.localPosition = PALM + PIV + clawOffset;
+        f.claw = BuildClaw(f); f.claw.SetParent(f.piv, false); f.claw.localPosition = -PIV;
+        f.claw.gameObject.SetActive(false);
+        for (int i = 0; i < 4; i++) f.trails[i] = MakeTrail();
+        SetClawFade(f, true);
+
+        // 龙盾
+        f.p = new K.Panel(shieldCenter, shieldRadius, shieldFacing, shieldExtent.x, shieldExtent.y, shieldExtent.z);
+        f.mesh = K.BuildPanelMesh(f.p);
+        var go = new GameObject("ShieldPanel", typeof(MeshFilter), typeof(MeshRenderer));
+        go.transform.SetParent(f.root, false);
+        go.GetComponent<MeshFilter>().sharedMesh = f.mesh;
+        var mr = go.GetComponent<MeshRenderer>(); mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+        f.mat = K.NewShieldMaterial(holoShader, f.p, shieldColor, shieldHotColor); mr.sharedMaterial = f.mat;
+        f.baseGlow = K.MakeBaseGlow(f.p, f.root, baseGlowMat, flatQuad);
+
+        fx = f;
+        audioFx.Play("deploy", slowMotion);
+        UpdateFx(0);
+    }
+
+    // =====================================================================
+    void Update()
+    {
+        HandleInput();
+        audioFx.enabled = sound; audioFx.volume = volume; audioFx.Update();
+        parts.scale = effectScale;
+        float dt = Mathf.Min(Time.deltaTime, 1f / 30f) * timeScale * (slowMotion ? .25f : 1f);
+        if (fx == null && autoLoop && (idle += dt) > loopDelay) Play();
+        UpdateFx(dt); parts.Update(dt, Cam);
+        shake = Mathf.Max(0, shake - dt * 3);
+    }
+
+    // 龙爪挥动曲线（与 DragonClawStrike 相同）
+    static float SwingAz(float ct)
+    {
+        if (ct < .3f) return .35f * K.EaseOut(K.Seg(ct, 0, .3f));
+        if (ct < T_UP) return .35f + .55f * K.EaseOut(K.Seg(ct, .3f, T_UP));
+        float k = K.Seg(ct, T_UP, T_HIT); return .9f * (1 - k * k);
+    }
+    static float SwingRz(float ct)
+    {
+        if (ct < T_UP) return .75f + .3f * K.EaseOut(K.Seg(ct, .1f, T_UP));
+        float k = K.Seg(ct, T_UP, T_HIT); return 1.05f - .3f * k * k;
+    }
+    void ClawPose(Fx f, float az, float rz, float t)
+    {
+        f.piv.localRotation = Quaternion.Euler(0, 0, az * Mathf.Rad2Deg);
+        for (int i = 0; i < 4; i++)
+            f.fingers[i].localRotation = Quaternion.Euler(LANES[i] * -.35f * Mathf.Rad2Deg, 0, (rz + (i % 2 == 1 ? .04f : -.04f) * Mathf.Sin(t * 9)) * Mathf.Rad2Deg);
+    }
+    // >0 表示有爪尖已进入盾面球壳；at 为最深那根爪尖（特效根节点本地坐标）
+    float TipPenetration(Fx f, out Vector3 at)
+    {
+        float best = -1e9f; at = Vector3.zero;
+        for (int i = 0; i < 4; i++)
+        {
+            var p = f.root.InverseTransformPoint(f.tips[i].position);
+            float d = f.p.R + .02f - Vector3.Distance(p, f.p.C);
+            if (d > best) { best = d; at = p; }
+        }
+        return best;
+    }
+
+    void UpdateFx(float dt)
+    {
+        if (fx == null) return;
+        var f = fx; f.t += dt; float t = f.t; var m = f.mat;
+
+        // ---- 龙盾 ----
+        m.SetFloat(K.ID_TimeS, t);
+        m.SetFloat(K.ID_Reveal, K.EaseOut(K.Seg(t, 0, T_DEP)));
+        m.SetFloat(K.ID_Fade, K.Seg(t, T_OFF, T_OFF + .6f) * 1.05f);
+        float alpha = (.6f + .4f * K.Seg(t, 0, .2f)) * (1 - K.Seg(t, T_OFF + .5f, T_OFF + .7f));
+        if (t > .3f && !f.hum) { f.hum = true; audioFx.HumStart(slowMotion); }
+        if (t > .3f && t < T_OFF)
+        {
+            f.moteAcc += dt * 12;
+            while (f.moteAcc > 1) { f.moteAcc--; Mote(f, f.p.RandPoint(rng), new Vector3(Rnd(-.05f, .05f), Rnd(.15f, .45f), Rnd(-.05f, .05f)), Rnd(.8f, 1.4f), .05f, .02f, 0x7ff5e0, .8f, 0, .5f); }
+        }
+        if (t < T_DEP) for (int i = 0; i < 3; i++) Mote(f, f.p.RandPoint(rng), new Vector3(0, Rnd(.1f, .4f), 0), Rnd(.3f, .6f), .07f, .02f, 0xd8fff6, .7f * (1 - t / T_DEP), 0, 1);
+        if (t > T_OFF && !f.off) { f.off = true; audioFx.HumStop(); audioFx.Play("shatter", slowMotion); }
+        if (t > T_OFF && t < T_OFF + .6f)
+            for (int i = 0; i < 6; i++)
+            {
+                var pt = f.p.RandPoint(rng); var n = (pt - f.p.C).normalized;
+                Mote(f, pt, new Vector3(n.x * Rnd(.1f, .5f), Rnd(-.2f, .4f), n.z * Rnd(.1f, .5f)), Rnd(.5f, 1), .08f, .02f, 0x9ffbe8, .9f, .4f, 1.2f);
+            }
+
+        // ---- 龙爪 ----
+        float ct = t - T_CLAW;
+        if (ct > 0 && ct < 3)
+        {
+            float hT = f.hitT < 0 ? -1 : t - f.hitT;
+            float fade = hT < 0 ? 0 : K.Seg(hT, .55f, .95f);
+            float sc = (.3f + .7f * K.EaseOut(K.Seg(ct, 0, .3f))) * (1 - .25f * fade);
+            float op = K.Seg(ct, 0, .25f) * (1 - fade);
+            f.piv.localScale = Vector3.one * sc;
+            f.claw.gameObject.SetActive(op > .01f);
+            bool needFade = op < .999f;
+            if (needFade != f.fading) SetClawFade(f, needFade);
+            if (f.fading) foreach (var r in f.clawRenderers) { var c = r.material.GetColor(K.ID_BaseColor); c.a = op; r.material.SetColor(K.ID_BaseColor, c); }
+
+            if (f.hitT < 0)
+            {
+                // 挥动中：分步检测爪尖是否撞到盾面，撞到就停在接触姿态
+                const int N = 8; bool hit = false;
+                for (int s = 1; s <= N && !hit; s++)
+                {
+                    float cs = f.ctPrev + (ct - f.ctPrev) * s / N;
+                    ClawPose(f, SwingAz(cs), SwingRz(cs), t);
+                    if (cs > T_UP && TipPenetration(f, out var at) > 0) { hit = true; f.hitT = t; f.azHit = SwingAz(cs); f.rzHit = SwingRz(cs); f.hitAt = at; }
+                }
+                if (!hit && ct >= T_HIT) { f.hitT = t; f.azHit = SwingAz(T_HIT); f.rzHit = SwingRz(T_HIT); TipPenetration(f, out f.hitAt); }
+                if (!f.roar) { f.roar = true; audioFx.Play("roar", slowMotion); }
+                if (ct > T_UP - .02f && !f.whoosh) { f.whoosh = true; audioFx.Play("whoosh", slowMotion); }
+            }
+            else
+            {
+                float k = t - f.hitT;   // 被盾弹回
+                ClawPose(f, f.azHit + .28f * K.EaseOut(K.Seg(k, 0, .16f)) - .06f * K.EaseOut(K.Seg(k, .16f, .5f)) + Mathf.Sin(k * 50) * .02f * (1 - K.Seg(k, 0, .3f)),
+                            f.rzHit + .25f * K.EaseOut(K.Seg(k, 0, .2f)), t);
+            }
+            // 拖尾
+            bool alive = ct > T_UP - .03f && (f.hitT < 0 || t - f.hitT < .05f);
+            for (int i = 0; i < 4; i++)
+            {
+                Vector3 tw = f.tips[i].position, bw = f.fingers[i].position;
+                UpdateTrail(f.trails[i], tw, Vector3.Lerp(tw, bw, .45f), alive);
+            }
+            // 龙爪散成尘
+            if (hT > .55f && !f.dust) { f.dust = true; audioFx.Play("dust", slowMotion); }
+            if (hT > .55f && hT < .95f)
+                for (int i = 0; i < 4; i++)
+                {
+                    Vector3 w = f.claw.TransformPoint(new Vector3(Rnd(-.8f, 1), Rnd(-1, .8f), Rnd(-.6f, .6f)));
+                    parts.Spawn(w, f.root.TransformVector(new Vector3(Rnd(-.3f, .3f), Rnd(.2f, .6f), Rnd(-.3f, .3f))), Rnd(.6f, 1), .15f, .45f, clawDustColor, .5f, -.1f, 1, false);
+                }
+        }
+        else if (ct >= 3) { f.claw.gameObject.SetActive(false); for (int i = 0; i < 4; i++) UpdateTrail(f.trails[i], Vector3.zero, Vector3.zero, false); }
+
+        // ---- 撞击 ----
+        float glowBoost = 1;
+        if (f.hitT >= 0)
+        {
+            float k = t - f.hitT;
+            m.SetFloat(K.ID_HitT, k); m.SetVector(K.ID_HitPos, f.hitAt);
+            alpha *= 1 + 1.2f * Mathf.Exp(-k * 7);
+            glowBoost = 1 + Mathf.Exp(-k * 6);
+            var n = (f.hitAt - f.p.C).normalized;
+            if (!f.hitDone)
+            {
+                f.hitDone = true; shake = .9f; audioFx.Play("impact", slowMotion);
+                for (int i = 0; i < 46; i++)
+                {
+                    var tg = new Vector3(Rnd(-1, 1), Rnd(-1, 1), Rnd(-1, 1)); tg = (tg - n * Vector3.Dot(tg, n)).normalized;
+                    var v = n * Rnd(.8f, 3.2f) + tg * Rnd(1, 4);
+                    Mote(f, f.hitAt + n * .04f, v, Rnd(.35f, .8f), Rnd(.05f, .1f), .02f, Rnd(0, 1) < .5f ? 0xfff1c4 : 0xd8fff6, 1, 6, 1.2f);
+                }
+                for (int i = 0; i < 14; i++)
+                    Mote(f, f.hitAt, n * Rnd(.2f, .8f) + new Vector3(Rnd(-.4f, .4f), Rnd(0, .4f), Rnd(-.4f, .4f)), Rnd(.4f, .7f), Rnd(.2f, .35f), Rnd(.6f, 1), 0x6ff0d8, .5f, 0, 3);
+            }
+            if (k < .2f && Rnd(0, 1) < .6f)
+                Mote(f, f.hitAt + new Vector3(Rnd(-.1f, .1f), Rnd(-.1f, .1f), Rnd(-.3f, .3f)), n * Rnd(1, 2) + new Vector3(Rnd(-1, 1), Rnd(0, 1.5f), Rnd(-1, 1)), Rnd(.2f, .4f), .05f, .02f, 0xfff1c4, 1, 6, 1);
+        }
+        m.SetFloat(K.ID_Alpha, alpha);
+        var gc = shieldColor; gc.a = K.Seg(t, 0, .15f) * .55f * (1 - K.Seg(t, T_OFF, T_OFF + .5f)) * (.85f + .15f * Mathf.Sin(t * 13)) * glowBoost;
+        f.baseGlow.material.SetColor(K.ID_BaseColor, gc);
+
+        f.ctPrev = Mathf.Max(0, ct);
+        if (t > T_END) { Cleanup(f); fx = null; }
+    }
+
+    void Mote(Fx f, Vector3 localPos, Vector3 localVel, float life, float s0, float s1, int hex, float alpha, float grav, float drag)
+        => parts.Spawn(f.root.TransformPoint(localPos), f.root.TransformVector(localVel), life, s0, s1, K.Hex(hex), alpha, grav, drag, true);
+
+    void Cleanup(Fx f)
+    {
+        audioFx.HumStop();
+        foreach (var r in f.root.GetComponentsInChildren<Renderer>(true)) { var sm = r.sharedMaterial; if (sm && sm != f.mat && sm != scaleOpaque && sm != scaleFade && sm != talonOpaque && sm != talonFade && sm != baseGlowMat) Destroy(sm); }
+        Destroy(f.mat); Destroy(f.mesh); Destroy(f.root.gameObject);
+        foreach (var tr in f.trails) { Destroy(tr.mesh); Destroy(tr.go); }
+    }
+
+    // ---------------- 龙爪模型：鳞掌 + 四根反弯骨爪（与 DragonClawStrike 相同） ----------------
+    Transform BuildClaw(Fx f)
+    {
+        var claw = new GameObject("Claw").transform;
+        var palm = MakePart("Palm", palmMesh, true, claw, Vector3.zero, 0, f); palm.localScale = new Vector3(1.1f, .7f, 1.25f);
+        MakePart("Wrist", wristMesh, true, claw, new Vector3(-.55f, .85f, 0), .7f, f);
+        for (int i = 0; i < 9; i++)
+            MakePart("Spike", spikeMesh, true, claw, new Vector3(-.9f + i * .18f, .45f + Mathf.Max(0, .9f - i * .2f) * .6f, Rnd(-.1f, .1f)), .5f, f);
+        for (int i = 0; i < 4; i++)
+        {
+            float z = LANES[i];
+            var fg = new GameObject("Finger" + i).transform; fg.SetParent(claw, false); fg.localPosition = new Vector3(.35f, -.2f, z * 1.15f);
+            MakePart("Knuckle", knuckleMesh, true, fg, Vector3.zero, 0, f);
+            int li = (i == 0 || i == 3) ? 0 : 1; float len = li == 0 ? .95f : 1.15f;
+            MakePart("Talon", talonMesh[li], false, fg, new Vector3(0, -.08f, 0), 0, f);
+            float a = -1.3f, r = len / a;
+            var tip = new GameObject("Tip").transform; tip.SetParent(fg, false); tip.localPosition = new Vector3(r - r * Mathf.Cos(a), -.08f - r * Mathf.Sin(a), 0);
+            f.fingers[i] = fg; f.tips[i] = tip;
+        }
+        return claw;
+    }
+    Transform MakePart(string name, Mesh mesh, bool scale, Transform parent, Vector3 pos, float rotZ, Fx f)
+    {
+        var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+        go.transform.SetParent(parent, false); go.transform.localPosition = pos; go.transform.localRotation = Quaternion.Euler(0, 0, rotZ * Mathf.Rad2Deg);
+        go.GetComponent<MeshFilter>().sharedMesh = mesh;
+        var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = scale ? scaleOpaque : talonOpaque;
+        f.clawRenderers.Add(mr); f.isScale.Add(scale); return go.transform;
+    }
+    void SetClawFade(Fx f, bool fade)
+    {
+        f.fading = fade;
+        for (int i = 0; i < f.clawRenderers.Count; i++)
+        {
+            var r = f.clawRenderers[i]; bool s = f.isScale[i];
+            var old = r.sharedMaterial; if (old && old != scaleOpaque && old != talonOpaque && old != scaleFade && old != talonFade) Destroy(old);
+            r.sharedMaterial = new Material(fade ? (s ? scaleFade : talonFade) : (s ? scaleOpaque : talonOpaque));
+        }
+    }
+
+    // ---------------- 爪痕拖尾 ----------------
+    Trail MakeTrail()
+    {
+        var tr = new Trail();
+        tr.go = new GameObject("ClawTrail", typeof(MeshFilter), typeof(MeshRenderer));
+        tr.mesh = new Mesh { name = "Trail" }; tr.mesh.MarkDynamic();
+        tr.v = new Vector3[TRAIL_N * 2]; tr.c = new Color[TRAIL_N * 2];
+        var idx = new int[(TRAIL_N - 1) * 6];
+        for (int i = 0; i < TRAIL_N - 1; i++) { int k = i * 2, o = i * 6; idx[o] = k; idx[o + 1] = k + 1; idx[o + 2] = k + 2; idx[o + 3] = k + 1; idx[o + 4] = k + 3; idx[o + 5] = k + 2; }
+        tr.mesh.vertices = tr.v; tr.mesh.colors = tr.c; tr.mesh.triangles = idx;
+        tr.mesh.bounds = new Bounds(Vector3.zero, Vector3.one * 10000);
+        tr.go.GetComponent<MeshFilter>().sharedMesh = tr.mesh;
+        var mr = tr.go.GetComponent<MeshRenderer>(); mr.sharedMaterial = trailMat; mr.shadowCastingMode = ShadowCastingMode.Off;
+        return tr;
+    }
+    void UpdateTrail(Trail tr, Vector3 tipW, Vector3 baseW, bool alive)
+    {
+        if (alive) tr.pts.Insert(0, new[] { tipW, baseW }); else if (tr.pts.Count > 0) tr.pts.RemoveAt(tr.pts.Count - 1);
+        if (tr.pts.Count > TRAIL_N) tr.pts.RemoveRange(TRAIL_N, tr.pts.Count - TRAIL_N);
+        Color tc = trailColor, bc = new Color(.55f, .6f, .55f, 0);
+        for (int i = 0; i < TRAIL_N; i++)
+        {
+            int n = tr.pts.Count;
+            Vector3 A = Vector3.zero, B = Vector3.zero; float a = 0;
+            if (n > 0) { var e = tr.pts[Mathf.Min(i, n - 1)]; A = e[0]; B = e[1]; a = (1 - (float)i / TRAIL_N) * (i < n ? 1 : 0); }
+            tr.v[i * 2] = A; tr.v[i * 2 + 1] = B;
+            tc.a = a * .85f; tr.c[i * 2] = tc; tr.c[i * 2 + 1] = bc;
+        }
+        tr.mesh.vertices = tr.v; tr.mesh.colors = tr.c;
+    }
+
+    // ---------------- 输入 ----------------
+    void HandleInput()
+    {
+        bool space = false, tKey = false, mKey = false, mDown = false, mUp = false; Vector2 mPos = Vector2.zero;
+#if ENABLE_INPUT_SYSTEM
+        var kb = Keyboard.current; var ms = Mouse.current;
+        if (kb != null) { space = kb.spaceKey.wasPressedThisFrame; tKey = kb.tKey.wasPressedThisFrame; mKey = kb.mKey.wasPressedThisFrame; }
+        if (ms != null) { mDown = ms.leftButton.wasPressedThisFrame; mUp = ms.leftButton.wasReleasedThisFrame; mPos = ms.position.ReadValue(); }
+#else
+        space = Input.GetKeyDown(KeyCode.Space); tKey = Input.GetKeyDown(KeyCode.T); mKey = Input.GetKeyDown(KeyCode.M);
+        mDown = Input.GetMouseButtonDown(0); mUp = Input.GetMouseButtonUp(0); mPos = Input.mousePosition;
+#endif
+        if (space) Play();
+        if (tKey) slowMotion = !slowMotion;
+        if (mKey) sound = !sound;
+        if (!clickGroundToPlay) return;
+        if (mDown) { downPos = mPos; downValid = true; }
+        if (mUp && downValid)
+        {
+            downValid = false;
+            if ((mPos - downPos).magnitude > 6) return;   // 拖拽视角时不触发
+            var cam = Cam; if (!cam) return;
+            var ray = cam.ScreenPointToRay(mPos);
+            if (Physics.Raycast(ray, out var hit, 500f, groundMask)) Play(hit.point);
+            else if (new Plane(Vector3.up, transform.position).Raycast(ray, out float d)) Play(ray.GetPoint(d));
+        }
+    }
+
+    // ---------------- 震屏（只在渲染时偏移，不影响相机控制脚本） ----------------
+    void OnBeginCam(ScriptableRenderContext ctx, Camera cam)
+    {
+        shakenCam = null;
+        if (!cameraShake || shake <= 0 || cam != Cam) return;
+        float s = shake * shake * shakeStrength * effectScale;
+        shakeOffset = new Vector3((Rnd(0, 1) - .5f) * s, (Rnd(0, 1) - .5f) * s, 0);
+        cam.transform.position += shakeOffset; shakenCam = cam;
+    }
+    void OnEndCam(ScriptableRenderContext ctx, Camera cam) { if (cam == shakenCam) { cam.transform.position -= shakeOffset; shakenCam = null; } }
+
+    // =====================================================================
+    // 资源生成
+    // =====================================================================
+    void BuildMaterials()
+    {
+        scaleOpaque = Lit(scaleColor, .45f, .25f, false); scaleFade = Lit(scaleColor, .45f, .25f, true);
+        talonOpaque = Lit(talonColor, .65f, .05f, false); talonFade = Lit(talonColor, .65f, .05f, true);
+        trailMat = K.ParticleMat(unlitShader, null, false);
+        baseGlowMat = K.ParticleMat(unlitShader, K.SoftTex(), true);
+    }
+    Material Lit(Color c, float smooth, float metal, bool transparent)
+    {
+        var m = new Material(litShader);
+        m.SetColor(K.ID_BaseColor, c); m.SetFloat("_Smoothness", smooth); m.SetFloat("_Metallic", metal);
+        if (transparent) K.MakeTransparent(m, false);
+        return m;
+    }
+    void BuildMeshes()
+    {
+        palmMesh = Icosphere(.55f, 1);
+        knuckleMesh = Icosphere(.17f, 0);
+        wristMesh = Lathe(new[] { new Vector2(.8f, .32f), new Vector2(-.8f, .42f) }, 8, true, true);
+        spikeMesh = Lathe(new[] { new Vector2(.16f, 0), new Vector2(-.16f, .08f) }, 4, false, true);
+        talonMesh[0] = Talon(.95f, .1f, -1.3f);
+        talonMesh[1] = Talon(1.15f, .1f, -1.3f);
+        flatQuad = K.Quad(new Vector3(-.5f, 0, -.5f), Vector3.right, Vector3.forward);
+    }
+    // 骨爪：根部 y=0，尖端 y=-len，沿长度弯成弧（bend<0 反向弯）
+    static Mesh Talon(float len, float rad, float bend)
+    {
+        const int H = 10; var rings = new Vector2[H + 1];
+        for (int i = 0; i <= H; i++) rings[i] = new Vector2(-len * i / H, rad * (1 - (float)i / H));
+        return Lathe(rings, 7, true, false, v =>
+        {
+            float k = -v.y / len, a = k * bend, r = len / bend;
+            return new Vector3(r - r * Mathf.Cos(a) + v.x * Mathf.Cos(a), -r * Mathf.Sin(a) + v.x * Mathf.Sin(a), v.z);
+        });
+    }
+    // 旋转体：rings 从上到下 (y, 半径)，平面着色
+    static Mesh Lathe(Vector2[] rings, int seg, bool capTop, bool capBottom, System.Func<Vector3, Vector3> warp = null)
+    {
+        var tris = new List<Vector3>();
+        Vector3 P(int i, int j) { float th = j * Mathf.PI * 2 / seg; var p = new Vector3(rings[i].y * Mathf.Cos(th), rings[i].x, rings[i].y * Mathf.Sin(th)); return warp != null ? warp(p) : p; }
+        Vector3 C(int i) { var p = new Vector3(0, rings[i].x, 0); return warp != null ? warp(p) : p; }
+        for (int i = 0; i < rings.Length - 1; i++)
+            for (int j = 0; j < seg; j++)
+            {
+                Vector3 A = P(i, j), B = P(i, j + 1), Cc = P(i + 1, j), D = P(i + 1, j + 1);
+                AddTri(tris, A, B, D); AddTri(tris, A, D, Cc);
+            }
+        int last = rings.Length - 1;
+        if (capTop && rings[0].y > 0) for (int j = 0; j < seg; j++) AddTri(tris, C(0), P(0, j + 1), P(0, j));
+        if (capBottom && rings[last].y > 0) for (int j = 0; j < seg; j++) AddTri(tris, C(last), P(last, j), P(last, j + 1));
+        return FlatMesh(tris);
+    }
+    static void AddTri(List<Vector3> l, Vector3 a, Vector3 b, Vector3 c)
+    {
+        if (Vector3.Cross(b - a, c - a).sqrMagnitude < 1e-12f) return;
+        l.Add(a); l.Add(b); l.Add(c);
+    }
+    static Mesh FlatMesh(List<Vector3> tris)
+    {
+        var m = new Mesh(); var idx = new int[tris.Count];
+        for (int i = 0; i < idx.Length; i++) idx[i] = i;
+        m.SetVertices(tris); m.SetTriangles(idx, 0); m.RecalculateNormals(); m.RecalculateBounds(); return m;
+    }
+    static Mesh Icosphere(float radius, int detail)
+    {
+        float t = (1 + Mathf.Sqrt(5)) / 2;
+        var v = new List<Vector3> { new(-1, t, 0), new(1, t, 0), new(-1, -t, 0), new(1, -t, 0), new(0, -1, t), new(0, 1, t), new(0, -1, -t), new(0, 1, -t), new(t, 0, -1), new(t, 0, 1), new(-t, 0, -1), new(-t, 0, 1) };
+        int[] f = { 0,11,5, 0,5,1, 0,1,7, 0,7,10, 0,10,11, 1,5,9, 5,11,4, 11,10,2, 10,7,6, 7,1,8, 3,9,4, 3,4,2, 3,2,6, 3,6,8, 3,8,9, 4,9,5, 2,4,11, 6,2,10, 8,6,7, 9,8,1 };
+        var faces = new List<Vector3[]>();
+        for (int i = 0; i < f.Length; i += 3) faces.Add(new[] { v[f[i]].normalized, v[f[i + 1]].normalized, v[f[i + 2]].normalized });
+        for (int d = 0; d < detail; d++)
+        {
+            var nf = new List<Vector3[]>();
+            foreach (var q in faces)
+            {
+                Vector3 a = ((q[0] + q[1]) * .5f).normalized, b = ((q[1] + q[2]) * .5f).normalized, c = ((q[2] + q[0]) * .5f).normalized;
+                nf.Add(new[] { q[0], a, c }); nf.Add(new[] { q[1], b, a }); nf.Add(new[] { q[2], c, b }); nf.Add(new[] { a, b, c });
+            }
+            faces = nf;
+        }
+        var tris = new List<Vector3>();
+        foreach (var q in faces)
+        {
+            Vector3 a = q[0] * radius, b = q[1] * radius, c = q[2] * radius;
+            if (Vector3.Dot(Vector3.Cross(b - a, c - a), a + b + c) < 0) { var tmp = b; b = c; c = tmp; }   // 法线朝外
+            tris.Add(a); tris.Add(b); tris.Add(c);
+        }
+        return FlatMesh(tris);
+    }
+
+    float Rnd(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+}

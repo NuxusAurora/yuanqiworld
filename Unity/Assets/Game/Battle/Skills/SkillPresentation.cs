@@ -17,13 +17,15 @@ namespace YuanQi3D.Battle
         public Func<int, bool> Frozen { get; }
         public Action<SkillId, string, string> Audio { get; }
         public IReadOnlyList<CombatantPresentation> PurificationTargets { get; }
+        public SkillId? TargetSkill { get; }
         public SkillPlaybackContext(SliceResolution result, bool targetDefeated, bool counterVictimDefeated,
             bool trapCounter, bool inherited, Func<int, CombatantPresentation> actor,
             Func<int, bool> frozen, Action<SkillId, string, string> audio,
-            IReadOnlyList<CombatantPresentation> purificationTargets = null)
+            IReadOnlyList<CombatantPresentation> purificationTargets = null, SkillId? targetSkill = null)
         {
             Result = result; TargetDefeated = targetDefeated; CounterVictimDefeated = counterVictimDefeated;
             PurificationTargets = purificationTargets ?? Array.Empty<CombatantPresentation>();
+            TargetSkill = targetSkill;
             TrapCounter = trapCounter; Inherited = inherited; Actor = actor; Frozen = frozen; Audio = audio;
         }
         public void PlayAudio(SkillId skill, string name, string fallback = null) => Audio(skill, name, fallback);

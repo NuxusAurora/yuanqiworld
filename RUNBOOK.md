@@ -1,5 +1,13 @@
 # 新 Agent 运行指南
 
+## 龙盾头部前上方与挡龙爪（2026-10-07）
+
+- 正式入口 `Builds/SingleGunSlice.exe`；第一局基础 → 龙盾即可使用。盾面整体在使用者前方，网格最后缘含涟漪余量再留 0.3 m，面板中心取实际 `HeadAimPoint.y + 0.35m`；`BeginCast` 接收面板中心世界坐标。基础龙爪按原规则需4元气，攻击选择龙盾的目标时在抬高后的盾面实际接触、停爪/涟漪/火花、回弹散尘，不撕地。领域规则、其他龙势保持。
+- 来源/哈希在 `Reference/VFX/DragonShield-sources.json` 及五个原字节 `.source.txt`；运行入口 `Unity/Assets/Game/Battle/DragonShield*.cs`、`DragonSfx.cs`、`DragonShieldHolo.shader`、`Skills/DragonShieldPresentation.cs`。构建材质 `Resources/YuanQi/Battle/VFX/DragonShield/`。合成 AudioClip 不依赖音频文件，来源见 `Game/Audio/PROVENANCE.md`。
+- 定向验证经下方 FIFO：EditMode `DragonShieldAssetTests;DragonClawVfxAssetTests;PresentationAssetTests;ExtendedClassicRuleTests;FullClassicRosterTests`；PlayMode `DragonShieldTests;DragonClawSkillVfxTests;SliceFlowTests`。持久助手 `Generated/Validation/dragon-shield-20261007/helpers/check_shield.py` 可传 `PlayMode "DragonShieldTests;DragonClawSkillVfxTests"`，仍须以 queue.py 包裹。标准 `validate.py build` 更新正式程序。
+- 固定实机 `Generated/Acceptance/dragon-shield-20261007/PlayerHeadFront/SingleGunSlice.exe`，参数 `-acceptanceCapture -dragonShieldReview -acceptanceOutput <全新绝对目录>`。检查退出0/DRAGON_SHIELD_PASS、12图、position.txt/contact.txt/audio-events.csv；截图检查头部前上方悬空及前方间隙、接触、回弹/尘及消散。正面蓄势裁切部分爪腕，侧面可见完整爪腕，普通游戏镜头未改。最终take-03-head-front，FIFO #355 14/14、#356构建成功。
+- 扬声器回环复验：`rtk proxy uv run --python 3.11 --with PyAudioWPatch python Generated/Validation/dragon-shield-20261007/helpers/record_shield.py --player Generated/Acceptance/dragon-shield-20261007/PlayerHeadFront/SingleGunSlice.exe --output Generated/Acceptance/dragon-shield-20261007/<全新take> --mode gameplay --timeout 100`。只采集输出，不使用麦克风；正常速度最后一轮实际播放合成声。take-03-head-front/runtime-loopback.wav 与分析/源回执保留，听感由用户判断。
+
 ## 龙爪手掌与目标旁同步挥击（2026-10-07）
 
 - 正式入口 `Builds/SingleGunSlice.exe`；积攒 4 元气后，在物理 → 龙势 → 龙爪确认合法目标。右手张开，目标身旁鳞掌/四骨爪同步蓄势、前下挥；0.62 秒命中，回拖爪痕/碎石/烟尘，约 3 秒清除。其他龙势保持当前定义。

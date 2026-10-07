@@ -57,3 +57,9 @@
 - `Resources/Audio/SingleGun/single-gun-impact.wav`
 
 三段声音由本仓库 `Tools/AudioPipeline/build_single_gun_audio.py` 确定性生成，作者为本项目，没有使用第三方采样、旧项目音频或外部生成服务。它们保留为早期原型产物，不再被战斗运行时加载；本次不删除，以避免改动用户现有工作树。生成物随本项目采用相同许可证；若项目许可证尚未确定，则默认仅限本项目使用，不向外声称为公共领域或 CC0。固定生成参数与自动化测试保留了可复现性。
+
+## 龙盾程序化音效（2026-10-07）
+
+`Game/Battle/DragonSfx.cs` 由用户提供的同名脚本适配；原字节及 SHA-256 在 `Reference/VFX/DragonSfx.cs.source.txt` 和 `DragonShield-sources.json`。声音由 44.1 kHz 单声道振荡器、固定种子滤波噪声、包络及软限幅产生，不加载第三方采样、模型权重或外部音频文件。配方公式保留，生成的声音由 `DragonShieldKit.FxAudio` 每实例拥有、复用并在取消/销毁时停止释放；没有改音频管线、规则或既有龙爪/死亡声音资产。
+
+播放入口为龙盾展开/成型、循环嗡鸣、电流噼啪、扫描脉冲、盾面实际受击、鳞片消散及挡爪凝现/挥动/散尘。脚本来源的独立许可凭据 [UNKNOWN]，本次仅按用户授权在本项目使用。PCM 与真实 Player 输出的验证结果见对应 WorkLog 和 `Generated/Acceptance/dragon-shield-20261007/`；技术结果不等于用户听感认可。

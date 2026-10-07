@@ -1,6 +1,7 @@
 using System.Collections;
 using UnityEngine;
 using YuanQi.Battle.Resolution;
+using YuanQi.Battle.Skills;
 
 namespace YuanQi3D.Battle
 {
@@ -17,8 +18,16 @@ namespace YuanQi3D.Battle
             Vector3 ground = result.TargetId == 0 ? origin.transform.position + origin.transform.forward * 3f :
                 context.Actor(result.TargetId).transform.position;
             context.PlayAudio(result.SkillId, "release");
-            Cast(DragonClawSkillVfx.Duration + (reflected ? DragonClawSkillVfx.ReflectionDelay : 0f),
-                effect => effect.BeginCast(ground, result.TargetId != 0, result.Outcome == SliceOutcome.Hit, reflected));
+            DragonShield shield = null;
+            if (result.ResolutionType == ResolutionType.Blocked && context.TargetSkill == SkillId.DragonShield)
+            {
+                var defender = context.Actor(result.TargetId);
+                var presentation = defender.Skills.Get(SkillId.DragonShield) as DragonShieldPresentation;
+                shield = presentation?.EnsureCasting(ground - origin.transform.position);
+            }
+            Cast((shield != null ? DragonShieldBlock.Lifetime + .12f : DragonClawSkillVfx.Duration) +
+                (reflected ? DragonClawSkillVfx.ReflectionDelay : 0f),
+                effect => effect.BeginCast(ground, result.TargetId != 0, result.Outcome == SliceOutcome.Hit, reflected, shield));
             if (result.TargetId != 0)
             {
                 yield return new WaitUntil(() => Effect == null || Effect.HasStruck);

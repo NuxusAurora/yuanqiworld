@@ -23,7 +23,9 @@ namespace YuanQi3D.Battle
         public float PalmSwingAngle { get; private set; }
         public DragonClawStrike Strike { get; private set; }
         public DragonClawStrike ReflectedStrike { get; private set; }
-        public bool HasStruck => Strike != null && Strike.HasStruck;
+        private DragonShield blockShield;
+        public DragonShieldBlock ShieldBlock { get; private set; }
+        public bool HasStruck => ShieldBlock != null ? ShieldBlock.HasStruck : Strike != null && Strike.HasStruck;
         public bool HasReturned => ReflectedStrike != null && ReflectedStrike.HasStruck;
 
         public static DragonClawSkillVfx Spawn(Transform caster)
@@ -36,7 +38,7 @@ namespace YuanQi3D.Battle
             return effect;
         }
 
-        public void BeginCast(Vector3 targetGround, bool hasTarget, bool showImpact, bool isReflected)
+        public void BeginCast(Vector3 targetGround, bool hasTarget, bool showImpact, bool isReflected, DragonShield shield = null)
         {
             ground = targetGround; casterGround = actor.position;
             direction = ground - actor.position; direction.y = 0;
@@ -44,6 +46,7 @@ namespace YuanQi3D.Battle
             direction.Normalize();
             targeted = hasTarget; impact = hasTarget && showImpact; reflected = hasTarget && isReflected;
             casting = true; elapsed = 0;
+            blockShield = shield;
         }
 
         private void Build(Transform caster)
@@ -91,12 +94,20 @@ namespace YuanQi3D.Battle
         {
             if (!casting) return;
             elapsed += Time.deltaTime;
-            if (elapsed >= Duration + (reflected ? ReflectionDelay : 0f)) Destroy(gameObject);
+            if (elapsed >= (blockShield != null ? DragonShieldBlock.Lifetime + .12f : Duration) +
+                (reflected ? ReflectionDelay : 0f)) Destroy(gameObject);
         }
 
         public void ApplyPose()
         {
             if (!casting) return;
+            if (blockShield != null)
+            {
+                if (ShieldBlock == null) ShieldBlock = DragonShieldBlock.Spawn(transform, blockShield);
+                ShieldBlock.Evaluate(elapsed);
+                PosePalm();
+                return;
+            }
             PosePalm();
             if (!targeted) return;
             Vector3 lateral = Vector3.Cross(direction, Vector3.up);
@@ -113,7 +124,7 @@ namespace YuanQi3D.Battle
 
         private void PosePalm()
         {
-            PalmSwingAngle = DragonClawStrike.EvaluateSwing(elapsed);
+            PalmSwingAngle = ShieldBlock != null ? ShieldBlock.SwingAngle : DragonClawStrike.EvaluateSwing(elapsed);
             float weight = Mathf.SmoothStep(0, 1, Mathf.Clamp01(elapsed / .14f)) *
                 (1f - Mathf.SmoothStep(0, 1, Mathf.Clamp01((elapsed - .92f) / .32f)));
             // Keep wrist targets within the current rig's approximately 0.40 m arm reach.

@@ -29,6 +29,7 @@ namespace YuanQi3D.Battle
         private readonly List<GameObject> projectiles = new List<GameObject>();
         private readonly List<CombatantPresentation> deathAudioActors = new List<CombatantPresentation>();
         private bool[] frozenActors;
+        private readonly Dictionary<int, SkillId> resolvedSkills = new Dictionary<int, SkillId>();
         private readonly Dictionary<int, IReadOnlyList<CombatantPresentation>> lightPurifications =
             new Dictionary<int, IReadOnlyList<CombatantPresentation>>();
         public bool IsPreparingGun { get; private set; }
@@ -140,6 +141,7 @@ namespace YuanQi3D.Battle
             var defeated = new bool[results.Length];
             var defeatedActors = new bool[battle.ParticipantCount + 1];
             frozenActors = CaptureFrozen(battle);
+            CaptureResolvedSkills(battle);
             CaptureLightPurifications(battle);
             bool playerCastsElement = false;
             for (int id = 1; id <= battle.ParticipantCount; id++)
@@ -169,6 +171,7 @@ namespace YuanQi3D.Battle
             var results = new SliceResolution[battle.LastResults.Count];
             var defeatedActors = new bool[battle.ParticipantCount + 1];
             frozenActors = CaptureFrozen(battle);
+            CaptureResolvedSkills(battle);
             CaptureLightPurifications(battle);
             for (int id = 1; id <= battle.ParticipantCount; id++)
                 defeatedActors[id] = battle.Health(id) == 0;
@@ -274,7 +277,14 @@ namespace YuanQi3D.Battle
             bool trapCounter, bool counterDefeated, bool inherited) => new SkillPlaybackContext(
                 result, targetDefeated, counterDefeated, trapCounter, inherited, Actor,
                 id => frozenActors != null && id > 0 && id < frozenActors.Length && frozenActors[id], PlayOptionalSkillAudio,
-                lightPurifications.TryGetValue(result.CasterId, out var victims) && result.SkillId == SkillId.Light ? victims : null);
+                lightPurifications.TryGetValue(result.CasterId, out var victims) && result.SkillId == SkillId.Light ? victims : null,
+                resolvedSkills.TryGetValue(result.TargetId, out var targetSkill) ? targetSkill : (SkillId?)null);
+
+        private void CaptureResolvedSkills(SliceBattle battle)
+        {
+            resolvedSkills.Clear();
+            foreach (var result in battle.LastResults) resolvedSkills[result.CasterId] = result.SkillId;
+        }
 
         // The domain already records why Dark died. Assign each recorded victim to
         // one visual owner, even when multiple Light actions happen simultaneously.
@@ -475,6 +485,7 @@ namespace YuanQi3D.Battle
             }
             frozenActors = null;
             lightPurifications.Clear();
+            resolvedSkills.Clear();
         }
 
         private void OnDisable() => Cancel();

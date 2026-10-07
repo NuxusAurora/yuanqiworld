@@ -1,0 +1,196 @@
+// DragonShield.cs —— 全息龙盾（Unity 6 / URP 17）
+// 按网页版移植：弯曲球面护盾 + 龙鳞纹，从底部中心向外展开 → 待机（鳞纹微闪、扫描光、光点上飘、嗡鸣、脉冲波）→ 鳞片随机熄灭消散。
+//
+// 需要同目录的：DragonShieldHolo.shader、DragonShieldKit.cs、DragonSfx.cs
+// 用法：建一个空物体放在地面上（位置 = 默认释放点），挂上本脚本，运行即可。盾面自动朝向相机一侧。
+//   空格：在默认点释放    鼠标左键单击地面：在点击处释放（有 Collider 用射线，否则用脚本所在高度的水平面）
+//   T：慢放开关    M：音效开关    代码调用：Cast() / Cast(Vector3 worldPoint)
+// 音效在运行时合成，不需要音频文件。无 Bloom 依赖。
+// 打包时请确保 "Hark/DragonShieldHolo" 与 "Universal Render Pipeline/Particles/Unlit" 被包含（Inspector 里直接指定最省事）。
+
+using UnityEngine;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+using K = DragonShieldKit;
+
+public class DragonShield : MonoBehaviour
+{
+    [Header("触发")]
+    public bool playOnStart = true;
+    public bool autoLoop = true;
+    public float loopDelay = .8f;
+    public bool clickGroundToCast = true;
+    public LayerMask groundMask = ~0;
+
+    [Header("整体")]
+    [Min(.05f)] public float effectScale = 1f;
+    [Range(.05f, 2f)] public float timeScale = 1f;
+    public bool slowMotion = false;
+    public Camera targetCamera;
+
+    [Header("盾面形状（本地单位，effectScale 前）")]
+    public float radius = 1.9f;
+    [Tooltip("盾面中心法线的仰角（弧度）")] public float tilt = .26f;
+    [Tooltip("球心相对释放点向后退的距离")] public float backOffset = .7f;
+    [Tooltip("横向半角 / 向下角 / 向上角（弧度）")] public Vector3 extent = new Vector3(.95f, .3f, .95f);
+
+    [Header("颜色")]
+    public Color mainColor = new Color32(0x2f, 0xe0, 0xc8, 255);
+    public Color hotColor = new Color32(0xd8, 0xff, 0xf6, 255);
+
+    [Header("音效")]
+    public bool sound = true;
+    [Range(0, 1)] public float volume = .8f;
+    [Range(0, 1)] public float spatialBlend = 0f;
+
+    [Header("Shader（留空自动查找）")]
+    public Shader holoShader;
+    public Shader unlitShader;
+
+    // ---------------- 时间线（秒） ----------------
+    // 0.00–0.45 盾面从底部中心向外展开，前沿亮线扫过；落地光带亮起（展开音 + 成型"叮"）
+    // 0.45–2.90 待机：龙鳞纹微闪、扫描光带上移、光点上飘，持续嗡鸣；1.30 一道脉冲波扫过盾面
+    // 2.90–3.50 鳞片随机熄灭消散，碎光飘散（碎散音）；3.80 结束
+    const float T_END = 3.8f, T_DEP = .45f, T_OFF = 2.9f;
+
+    class Fx
+    {
+        public Transform root; public K.Panel p; public Material mat; public Renderer baseGlow; public Mesh mesh;
+        public float t, moteAcc; public bool hum, pulse, off;
+    }
+    Fx fx; FxBillboards parts; FxAudio audioFx; Material baseGlowMat; Mesh flatQuad;
+    System.Random rng = new System.Random(); float idle; Vector2 downPos; bool downValid;
+
+    void Awake()
+    {
+        if (!holoShader) holoShader = Shader.Find("Hark/DragonShieldHolo");
+        if (!unlitShader) unlitShader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+        if (!holoShader) Debug.LogError("[DragonShield] 找不到 Shader \"Hark/DragonShieldHolo\"，请把 DragonShieldHolo.shader 放进项目或在 Inspector 指定。");
+        parts = new FxBillboards(unlitShader);
+        audioFx = new FxAudio(gameObject, spatialBlend);
+        baseGlowMat = K.ParticleMat(unlitShader, K.SoftTex(), true);
+        flatQuad = K.Quad(new Vector3(-.5f, 0, -.5f), Vector3.right, Vector3.forward);
+    }
+    void Start() { if (playOnStart) Cast(); }
+    void OnDestroy() { if (fx != null) Cleanup(fx); parts?.Dispose(); if (baseGlowMat) Destroy(baseGlowMat); if (flatQuad) Destroy(flatQuad); }
+
+    Camera Cam => targetCamera ? targetCamera : Camera.main;
+
+    public void Cast() => Cast(transform.position);
+    public void Cast(Vector3 worldPoint)
+    {
+        if (fx != null) Cleanup(fx);
+        idle = 0;
+        var f = new Fx();
+        f.root = new GameObject("DragonShield_FX").transform;
+        f.root.SetPositionAndRotation(worldPoint, Quaternion.identity);
+        f.root.localScale = Vector3.one * effectScale;
+
+        // 盾面朝向相机所在的水平方向，并略微上仰
+        var cam = Cam;
+        Vector3 toCam = cam ? cam.transform.position - worldPoint : -transform.forward; toCam.y = 0;
+        if (toCam.sqrMagnitude < 1e-4f) toCam = Vector3.back; toCam.Normalize();
+        var F = toCam * Mathf.Cos(tilt); F.y = Mathf.Sin(tilt);
+        f.p = new K.Panel(-toCam * backOffset, radius, F, extent.x, extent.y, extent.z);
+
+        f.mesh = K.BuildPanelMesh(f.p);
+        var go = new GameObject("ShieldPanel", typeof(MeshFilter), typeof(MeshRenderer));
+        go.transform.SetParent(f.root, false);
+        go.GetComponent<MeshFilter>().sharedMesh = f.mesh;
+        var mr = go.GetComponent<MeshRenderer>(); mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off; mr.receiveShadows = false;
+        f.mat = K.NewShieldMaterial(holoShader, f.p, mainColor, hotColor); mr.sharedMaterial = f.mat;
+        f.baseGlow = K.MakeBaseGlow(f.p, f.root, baseGlowMat, flatQuad);
+
+        fx = f;
+        audioFx.Play("deploy", slowMotion);
+        UpdateFx(0);
+    }
+
+    void Update()
+    {
+        HandleInput();
+        audioFx.enabled = sound; audioFx.volume = volume; audioFx.Update();
+        parts.scale = effectScale;
+        float dt = Mathf.Min(Time.deltaTime, 1f / 30f) * timeScale * (slowMotion ? .25f : 1f);
+        if (fx == null && autoLoop && (idle += dt) > loopDelay) Cast();
+        UpdateFx(dt); parts.Update(dt, Cam);
+    }
+
+    void UpdateFx(float dt)
+    {
+        if (fx == null) return;
+        var f = fx; f.t += dt; float t = f.t; var m = f.mat;
+        m.SetFloat(K.ID_TimeS, t);
+        m.SetFloat(K.ID_Reveal, K.EaseOut(K.Seg(t, 0, T_DEP)));
+        m.SetFloat(K.ID_Fade, K.Seg(t, T_OFF, T_OFF + .6f) * 1.05f);
+        float alpha = (.6f + .4f * K.Seg(t, 0, .2f)) * (1 - K.Seg(t, T_OFF + .5f, T_OFF + .7f));
+        m.SetFloat(K.ID_Pulse, t > 1.3f && t < 2f ? K.Seg(t, 1.3f, 2f) : 0);
+        SetGlow(f.baseGlow, K.Seg(t, 0, .15f) * .55f * (1 - K.Seg(t, T_OFF, T_OFF + .5f)) * (.85f + .15f * Mathf.Sin(t * 13)));
+
+        if (t > .3f && !f.hum) { f.hum = true; audioFx.HumStart(slowMotion); }
+        if (t > 1.3f && !f.pulse) { f.pulse = true; audioFx.Play("pulse", slowMotion); }
+        if (t > .5f && t < T_OFF && Rnd(0, 1) < dt * 2.5f) { audioFx.Play("crackle", false); alpha *= .75f; }   // 电流噼啪 + 闪一下
+        m.SetFloat(K.ID_Alpha, alpha);
+
+        // 待机光点
+        if (t > .3f && t < T_OFF)
+        {
+            f.moteAcc += dt * 14;
+            while (f.moteAcc > 1) { f.moteAcc--; Mote(f, f.p.RandPoint(rng), new Vector3(Rnd(-.05f, .05f), Rnd(.15f, .45f), Rnd(-.05f, .05f)), Rnd(.8f, 1.4f), .05f, .02f, 0x7ff5e0, .8f, 0, .5f); }
+        }
+        // 展开前沿碎光
+        if (t < T_DEP) for (int i = 0; i < 3; i++) Mote(f, f.p.RandPoint(rng), new Vector3(0, Rnd(.1f, .4f), 0), Rnd(.3f, .6f), .07f, .02f, 0xd8fff6, .7f * (1 - t / T_DEP), 0, 1);
+        // 消散
+        if (t > T_OFF && !f.off) { f.off = true; audioFx.HumStop(); audioFx.Play("shatter", slowMotion); }
+        if (t > T_OFF && t < T_OFF + .6f)
+            for (int i = 0; i < 6; i++)
+            {
+                var pt = f.p.RandPoint(rng); var n = (pt - f.p.C).normalized;
+                Mote(f, pt, new Vector3(n.x * Rnd(.1f, .5f), Rnd(-.2f, .4f), n.z * Rnd(.1f, .5f)), Rnd(.5f, 1), .08f, .02f, 0x9ffbe8, .9f, .4f, 1.2f);
+            }
+        if (t > T_END) { Cleanup(f); fx = null; }
+    }
+
+    void Mote(Fx f, Vector3 localPos, Vector3 localVel, float life, float s0, float s1, int hex, float alpha, float grav, float drag)
+        => parts.Spawn(f.root.TransformPoint(localPos), f.root.TransformVector(localVel), life, s0, s1, K.Hex(hex), alpha, grav, drag, true);
+
+    void SetGlow(Renderer r, float a) { var c = mainColor; c.a = a; r.material.SetColor(K.ID_BaseColor, c); }
+
+    void Cleanup(Fx f)
+    {
+        audioFx.HumStop();
+        if (f.baseGlow) Destroy(f.baseGlow.material);
+        Destroy(f.mat); Destroy(f.mesh); Destroy(f.root.gameObject);
+    }
+
+    // ---------------- 输入 ----------------
+    void HandleInput()
+    {
+        bool space = false, tKey = false, mKey = false, mDown = false, mUp = false; Vector2 mPos = Vector2.zero;
+#if ENABLE_INPUT_SYSTEM
+        var kb = Keyboard.current; var ms = Mouse.current;
+        if (kb != null) { space = kb.spaceKey.wasPressedThisFrame; tKey = kb.tKey.wasPressedThisFrame; mKey = kb.mKey.wasPressedThisFrame; }
+        if (ms != null) { mDown = ms.leftButton.wasPressedThisFrame; mUp = ms.leftButton.wasReleasedThisFrame; mPos = ms.position.ReadValue(); }
+#else
+        space = Input.GetKeyDown(KeyCode.Space); tKey = Input.GetKeyDown(KeyCode.T); mKey = Input.GetKeyDown(KeyCode.M);
+        mDown = Input.GetMouseButtonDown(0); mUp = Input.GetMouseButtonUp(0); mPos = Input.mousePosition;
+#endif
+        if (space) Cast();
+        if (tKey) slowMotion = !slowMotion;
+        if (mKey) sound = !sound;
+        if (!clickGroundToCast) return;
+        if (mDown) { downPos = mPos; downValid = true; }
+        if (mUp && downValid)
+        {
+            downValid = false;
+            if ((mPos - downPos).magnitude > 6) return;   // 拖拽视角时不触发
+            var cam = Cam; if (!cam) return;
+            var ray = cam.ScreenPointToRay(mPos);
+            if (Physics.Raycast(ray, out var hit, 500f, groundMask)) Cast(hit.point);
+            else if (new Plane(Vector3.up, transform.position).Raycast(ray, out float d)) Cast(ray.GetPoint(d));
+        }
+    }
+
+    float Rnd(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+}

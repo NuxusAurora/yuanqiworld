@@ -1,5 +1,19 @@
 # 当前交接（2026-10-07）
 
+## 最新：龙盾头部前上方格挡（2026-10-07）
+
+用户五文件已接入基础 → 龙盾及基础龙爪被龙盾格挡。龙鳞球面展开/扫描/脉冲/光点/熄灭消散；爪尖实际接触才停爪、涟漪/火花、回弹散尘，与攻击者掌势同钟。按用户两次修正，整个盾面保持角色前方约0.4125m最小间隙，盾面中心取实际 `HeadAimPoint.y + 0.35m`；实机头部1.56m、盾心1.91m、接触点2.43m。多爪共享同一抬高的面板/锚点，规则数值、其他龙势和角色资产保持。
+
+入口 `Battle/DragonShield.cs`、`DragonShieldBlock.cs`、`DragonShieldKit.cs`、`DragonSfx.cs`、`DragonShieldHolo.shader` 和 `Skills/DragonShieldPresentation.cs`。唯一注册器及只读 TargetSkill 快照连接；四个 Resources 模板保留 Shader。原稿/哈希在 Reference/VFX，移除演示输入/循环/相机，资源和合成音频由实例拥有、结束/取消释放。
+
+#348 资产/规则63/63、原爪6/6与SliceFlow35/35；菜单夹具分类两次修正后 #350 7/7。#352复现穿体、#353前方定位14/14。用户追加上移后，**#355 最终龙盾8/8 + 龙爪6/6，共14/14**（含高于头部的真实接触）；**#356 标准构建成功**，测试/构建前后及实机后摘要一致 `ca85152e972a44aa0951fe7386429387bf037d16d630226dabc21477f4ee9c8b`、回执 Matched。未称全仓库测试通过。
+
+正式 Builds 已更新；最新完整独立 Player `Generated/Acceptance/dragon-shield-20261007/PlayerHeadFront/`。take-03-head-front退出0/DRAGON_SHIELD_PASS，全部12图实际检查悬空的头部前上方、前方间隙、展开、接触/火花、回弹/散尘与消散；侧面可见完整爪腕，正面蓄势仍裁切部分爪腕，属Diagnostics取景。日志无脚本/Shader/资源错误，仅D3D12 info queue查询提示。最后挡爪正常速度，之前采样放慢。合成PCM检查及48kHz双声道真实输出回环录制通过，音频指标见audio-analysis.json；不代替用户听感或真人输入验收。take-01/02及PlayerFinal是早期诊断/前方定位阶段。
+
+解耦复查通过本次快照→每席位→唯一盾/独立爪调用链，取消/多人/资源/随机数隔离有实际回归。证据及助手在 `Generated/Validation/dragon-shield-20261007/`；按本次源码/原稿/meta/文档创建本地提交，不推送，任务缓存和活动登记清理。记录 `WorkLogs/2026-10-07-12-dragon-shield-block.md`。
+
+下一步：运行正式 Player，基础 → 龙盾体验；固定副本传 `-acceptanceCapture -dragonShieldReview -acceptanceOutput <新绝对目录>`。本次必需工作完成，用户可评审音色。
+
 ## 最新：龙爪手掌与目标旁同步挥击（2026-10-07）
 
 已将用户下载的 `DragonClawStrike.cs` 接入基础龙爪。使用者张开右掌蓄势、前下挥，原稿鳞掌/四根反弯骨爪在选定目标身旁凝现；手掌和龙爪共享时钟与挥动曲线，0.5–0.62 秒猛挥，实际扣地时衔接既有命中音效/受击，随后四道爪痕、拖尾、尘环/碎石与散尘，约 3 秒清除。尺度 0.75，4 元气及原攻防/目标规则保持。格挡挥爪但不撕裂地面；镜像先在目标旁挥爪，0.82 秒后返回施法者并沿用原倒地；对空只有手掌动作。

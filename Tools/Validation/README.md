@@ -25,6 +25,9 @@ rtk proxy python Tools/Validation/validate.py all
 
 ## AI 运行验收
 
+龙盾复验（头部前上方，面板中心高于HeadAimPoint 0.35m）：`-acceptanceCapture -dragonShieldReview -acceptanceOutput <新绝对目录>`。基础 → 龙盾，第一局可用；独立运行盾、盾挡基础爪及正常速度合成音频。检查12图中的前方间隙、展开/扫描/消散、爪尖实际接触/涟漪/火花、回弹/散尘/清空，退出0/DRAGON_SHIELD_PASS。Tests `DragonShieldAssetTests`/`DragonShieldTests` 及原龙爪/规则/场景回归经FIFO；输出回环和固定 PlayerFinal 入口见 RUNBOOK 的龙盾小节。技术结果不代替用户听感或真人键鼠验收。
+
+
 龙爪复验：`-acceptanceCapture -dragonClawReview -acceptanceOutput <全新绝对目录>`。从物理 → 龙势实际选择基础龙爪，确认后截图开放手掌、目标旁凝现、同步蓄势/猛挥、四爪拖尾/地面撕裂/烟尘、侧背面、倒地和消散；重新开局检查格挡、镜像返回和对空仅手势。`result.txt` 应为 `DRAGON_CLAW_PASS`、退出 0；须查看全部 PNG，技术结果不代替画面审查。PlayMode `DragonClawSkillVfxTests` 覆盖同钟、骨骼手指、目标第三席位、结果分支、世界锚点、随机数隔离和取消回收；EditMode `DragonClawVfxAssetTests` 检查三个构建材质。测试及构建经 FIFO，证据在 `Generated/Validation/dragon-claw-sync-20261007/` 与 `Generated/Acceptance/dragon-claw-sync-20261007/`。
 
 光明复验：`-acceptanceCapture -lightReview -acceptanceOutput <全新绝对目录>`。`Diagnostics/LightNovaAcceptance.cs` 通过原菜单/结算入口确认光明对黑暗，捕获手势、脚下法阵和光柱、360° 双层光墙、黑暗球挣扎裂光/净化碎片烟雾/光点升空及倒地、远处光墙和消散；另验证无黑暗时无净化及取消。`result.txt` 应为 `LIGHT_VFX_PASS`，退出 0，仍须检查所有图片和 Player 日志。部分采样使用 0.3 倍时间便于看清过程，不称为正常速度真人输入验收。PlayMode `LightSkillVfxTests` 覆盖波前同步、结算筛选、多人唯一实例、世界固定、独立随机数、实际碎裂信号、未到达实例的退出保护和资源回收；EditMode `HolyVfxAssetTests` 核对六个构建材质模板。
