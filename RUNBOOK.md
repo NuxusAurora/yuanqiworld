@@ -204,6 +204,15 @@ rtk proxy powershell -NoProfile -Command '$py="C:/Users/jacky/.cache/codex-runti
 - 音效生成见 `Tools/AudioPipeline/README.md`。其 `Rules/Audio/` 和配方 Tag 是仍在使用的工具输入；其他开发任务不必运行 RuleResolver 或输出 Effective Rules。
 - 完成任务后按 `AGENTS.md` 更新交接、另建 WorkLog，并只提交本任务相关文件。其他未提交工作不属于本任务。
 
+## 完整实机宣传片与同步音轨（2026-10-07）
+
+- 当前成片：`C:/Users/jacky/Desktop/作品宣传片/yuanqi-gameplay-sound-20261007.mp4`，54.747 秒，1280×720/30fps，H.264/AAC，旁有 JPG 封面。旧宣传片保留。画面/声音均取自当前游戏；高空采用用户确认的现有海崖全景。
+- 入口：`Unity/Assets/Game/Diagnostics/GameplayPromoShowcase.cs`、`PromoFrameRecorder.cs`，只在 `-gameplayPromo <全新绝对帧目录>` 时运行。当前独立 Player：`Generated/Acceptance/gameplay-promo-audio/PlayerFinal/SingleGunSlice.exe`；普通 `Builds/SingleGunSlice.exe` 不传参数即正常游戏。
+- 镜头：重生、**4 秒一圈**、脚到头、直接回正常视角；单机显示原正常 UI，通过真实输入跑跳/瞄准/扣三弹/收枪；海崖高空快速拉近后固定俯视，原全息卡片根节点位于主角且保持原朝向，分类/集合/详情沿用游戏原前方布局。Energy/Energy → SingleGun/Light → Light/Dark，第三回合击杀，死亡音效尾音完整。
+- 工具与复录完整命令：`Tools/Capture/README.md`。`record_gameplay_promo.py` 使用 PyAudioWPatch 默认扬声器 WASAPI 回环，不打开麦克风；`assemble_gameplay_promo.py` 按实际时间编码并同步裁切加载间隔。新录制测量自己的输出延迟；本次补偿约 0.1635 秒，输出降 4dB 为 AAC 留余量。
+- 最终原帧/PCM/每帧相机/事件/分析/编码回执：`Generated/Acceptance/gameplay-promo-audio/take-04/`；镜头配置、构建回执和复查助手/截图：`Generated/Validation/gameplay-promo-audio/`。只复录无需重建；改 Unity 源后按本页 FIFO 队列构建并持锁复制完整 Player。本次 #305 前后及最终源摘要一致。
+- 定向工具检查：`rtk proxy python -X utf8 -m unittest discover -s Tools/Capture -p 'test_*.py' -v`，目前 **7/7**。Player 内断言覆盖实际跑跳/扣弹、固定相机、原菜单姿态/卡片在画内、三回合与死亡尾音；另查看实际成片并核验录音波形。输出 30fps 不代表截图源没有帧率波动。
+
 ## 光暗真实录制夹具（2026-10-03）
 
 - 源码：Unity/Assets/Game/Diagnostics/LightDarkShowcase.cs；仅传 -lightDarkShowcase 时启用。Editor/ShowcaseBuild.cs 的 Build 入口只用于必要构建，仍通过 Unity 队列。
