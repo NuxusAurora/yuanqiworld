@@ -60,7 +60,7 @@ namespace YuanQi3D.Tests
             Vector3 raisedHand = actor.InverseTransformPoint(Find(actor, "Hand.R").position);
             Vector3 shoulder = actor.InverseTransformPoint(Find(actor, "Arm.R").position);
             Vector3 elbow = actor.InverseTransformPoint(Find(actor, "Forearm.R").position);
-            float headTop = actor.InverseTransformPoint(Find(actor, "Z03_Head_Facial_Loops")
+            float headTop = actor.InverseTransformPoint(Find(actor, "Zero07_head")
                 .GetComponent<Renderer>().bounds.max).y;
             Assert.That(raisedHand.y, Is.GreaterThan(headTop),
                 $"The spear hand must rise above the head before release. Hand={raisedHand}, shoulder={shoulder}, elbow={elbow}, headTop={headTop}");

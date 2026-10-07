@@ -80,7 +80,7 @@ namespace YuanQi3D.Battle
             MountWeapon();
             renderers = GetComponentsInChildren<Renderer>(true);
             foreach (Renderer candidate in renderers)
-                if (candidate.name == "Head" || candidate.name == "Z03_Head_Facial_Loops")
+                if (candidate.name == "Head" || candidate.name == "Z03_Head_Facial_Loops" || candidate.name == "Zero07_head")
                 { headRenderer = candidate; break; }
             baseColors = new Color[renderers.Length][];
             ownedMaterials = new Material[renderers.Length][];

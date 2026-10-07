@@ -383,7 +383,7 @@ namespace YuanQi3D.Editor
             EditorUtility.SetDirty(actor);
         }
 
-        private static GameObject EnsureZeroV04Visual()
+        private static GameObject EnsureZeroV04Visual(bool rebuildModel = false)
         {
             const string modelPath = "Assets/Art/Characters/ZeroV04Game.fbx";
             const string prefabPath = "Assets/Art/Characters/ZeroV04Visual.prefab";
@@ -396,8 +396,10 @@ namespace YuanQi3D.Editor
             GameObject root = existing == null ? new GameObject("ZeroV04Visual") : PrefabUtility.LoadPrefabContents(prefabPath);
             try
             {
-                if (existing == null)
+                if (existing == null || rebuildModel)
                 {
+                    while (root.transform.childCount > 0)
+                        Object.DestroyImmediate(root.transform.GetChild(0).gameObject);
                     var modelInstance = (GameObject)PrefabUtility.InstantiatePrefab(model);
                     modelInstance.transform.SetParent(root.transform, false);
                 }
@@ -407,6 +409,9 @@ namespace YuanQi3D.Editor
                 var importedRenderers = model.GetComponentsInChildren<Renderer>(true).ToDictionary(r => r.name);
                 foreach (Renderer renderer in root.GetComponentsInChildren<Renderer>(true))
                 {
+                    // Runtime arm IK can move a small hand/forearm outside its
+                    // imported clip bounds, especially in close inspection views.
+                    if (renderer is SkinnedMeshRenderer skinned) skinned.updateWhenOffscreen = true;
                     Material[] materials = renderer.sharedMaterials;
                     for (int i = 0; i < materials.Length; i++)
                     {
@@ -414,10 +419,11 @@ namespace YuanQi3D.Editor
                         // Reused mesh names can retain v04/v05 prefab overrides after FBX replacement.
                         if (importedRenderers.TryGetValue(renderer.name, out Renderer imported) &&
                             i < imported.sharedMaterials.Length && imported.sharedMaterials[i] != null &&
-                            imported.sharedMaterials[i].name.StartsWith("Z06_"))
+                            (imported.sharedMaterials[i].name.StartsWith("Z06_") ||
+                             imported.sharedMaterials[i].name.StartsWith("Zero07_")))
                             source = imported.sharedMaterials[i];
                         if (source == null) throw new System.InvalidOperationException($"{renderer.name} has no imported material.");
-                        if (source.name.StartsWith("Z06_") || existing == null || source.shader == null ||
+                        if (source.name.StartsWith("Z06_") || source.name.StartsWith("Zero07_") || existing == null || source.shader == null ||
                             !source.shader.name.StartsWith("Universal Render Pipeline/"))
                             materials[i] = ZeroMaterial(source);
                     }
@@ -470,13 +476,26 @@ namespace YuanQi3D.Editor
             string path = $"Assets/Materials/ZeroV04/{source.name}.mat";
             Material material = AssetDatabase.LoadAssetAtPath<Material>(path);
             bool highDetail = source.name.StartsWith("Z06_");
-            if (material != null && !highDetail) return material;
+            bool modular = source.name.StartsWith("Zero07_");
+            if (material != null && !highDetail && !modular) return material;
             Shader shader = Shader.Find("Universal Render Pipeline/Lit");
             if (shader == null) throw new System.InvalidOperationException("URP Lit shader is missing.");
             bool create = material == null;
             if (create) material = new Material(shader) { name = source.name, color = source.color };
             material.SetColor("_BaseColor", source.color);
             material.SetFloat("_Smoothness", source.name.Contains("Leather") ? 0.38f : 0.2f);
+            if (modular)
+            {
+                string part = source.name.Split('_')[1];
+                string texturePath = $"Assets/Art/Characters/Textures/ZeroModular_v07/{part}_BaseColor.png";
+                var color = AssetDatabase.LoadAssetAtPath<Texture2D>(texturePath);
+                if (new[] { "head", "torso", "pants", "forearm", "boot" }.Contains(part) && color == null)
+                    throw new System.InvalidOperationException($"Missing modular texture {texturePath}.");
+                material.SetTexture("_BaseMap", color);
+                if (color != null) material.SetColor("_BaseColor", Color.white);
+                material.SetFloat("_Metallic", 0f);
+                material.SetFloat("_Smoothness", .25f);
+            }
             if (highDetail)
             {
                 string textureRoot = $"Assets/Art/Characters/Textures/ZeroHigh/{source.name}";
@@ -597,6 +616,15 @@ namespace YuanQi3D.Editor
             EnsureWalkLoop("Assets/Art/Characters/ZeroV04Game.fbx");
             EnsureController("Assets/Art/Characters/ZeroV04Game.fbx", "Assets/Art/Characters/ZeroV04Game.controller", true);
             AssetDatabase.SaveAssets();
+        }
+
+        [MenuItem("YuanQi3D/Refresh Modular Zero Visual")]
+        public static void RefreshZeroVisual()
+        {
+            RequireSavedScenes();
+            EnsureZeroV04Visual(true);
+            AssetDatabase.SaveAssets();
+            Debug.Log("ZERO_V07_VISUAL_READY");
         }
 
         private static RuntimeAnimatorController EnsureController(string modelPath, string controllerPath, bool includeWalk = false)

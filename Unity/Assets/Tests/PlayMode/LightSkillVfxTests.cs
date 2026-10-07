@@ -69,8 +69,8 @@ namespace YuanQi3D.Tests
             Assert.That(Vector3.Distance(first, hand.position), Is.GreaterThan(.08f),
                 "The casting hand should travel around the drawn circle.");
             yield return new WaitForSeconds(.39f);
-            Vector3 leftCenter = BakedCenter(Find(player, "Z02_Glove_L").GetComponent<SkinnedMeshRenderer>());
-            Vector3 rightCenter = BakedCenter(Find(player, "Z02_Glove_R").GetComponent<SkinnedMeshRenderer>());
+            Vector3 leftCenter = BakedCenter(Find(player, "Zero07_ContinuousHand_L").GetComponent<SkinnedMeshRenderer>());
+            Vector3 rightCenter = BakedCenter(Find(player, "Zero07_ContinuousHand_R").GetComponent<SkinnedMeshRenderer>());
             Assert.That(Vector3.Distance(leftCenter, rightCenter), Is.LessThan(.18f),
                 "The rendered gloves should meet at the end of the circle.");
             Assert.That(Mathf.Abs(leftCenter.y - rightCenter.y), Is.GreaterThan(.045f),

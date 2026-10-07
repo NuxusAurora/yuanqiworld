@@ -11,7 +11,7 @@ from pathlib import Path
 
 import bpy
 import bmesh
-from mathutils import Vector
+from mathutils import Vector, Matrix
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from zero_articulation import skeleton, smooth
@@ -104,13 +104,70 @@ def import_part(name):
         v.co=(v.co-Vector((mid.x,mid.y,low.z)))*scale
         v.co.z+=bottom
     obj.data.update()
+    if name=='pants':
+        # Generated calf centers were +/-0.116 m, while the shared shin and
+        # boot centers are +/-0.150 m. Fit the trousers to the actual leg
+        # skeleton; moving the boots inward would misalign the ankles.
+        for v in obj.data.vertices:
+            amount=smooth((.82-v.co.z)/.29)*smooth(abs(v.co.x)/.06)
+            v.co.x+=math.copysign(.035*amount,v.co.x)
+    if name=='torso':
+        # Broaden the sleeve around the upper-arm line without inflating the
+        # jacket body or moving its chest straps. Fade at shoulder and hem.
+        for v in obj.data.vertices:
+            z=v.co.z;ax=abs(v.co.x);sign=1 if v.co.x>=0 else -1
+            sleeve=smooth((ax-(.165+.25*max(0,1.30-z)))/.060)
+            sleeve*=smooth((z-1.025)/.055)*smooth((1.385-z)/.055)
+            center=.215+.076*max(0,min(1,(1.31-z)/.205))
+            v.co.x=sign*(center+(ax-center)*(1+.18*sleeve))
+            v.co.y=-.008+(v.co.y+.008)*(1+.18*sleeve)
+        # The generated armpits are fused to the side panels down to the
+        # hem. Separate the sleeve surfaces along their anatomical seams;
+        # weights cannot unfold that fused bridge during a raised-arm pose.
+        lining=bpy.data.materials.new('Zero07_SleeveLining');lining.use_nodes=True
+        lining.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value=(.022,.026,.030,1)
+        lining.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value=.85
+        obj.data.materials.append(lining);lining_index=len(obj.data.materials)-1
+        bm=bmesh.new();bm.from_mesh(obj.data)
+        for sign in (-1,1):
+            point=Vector((sign*.180,0,1.31));normal=Vector((sign,0,.163)).normalized()
+            cut=bmesh.ops.bisect_plane(bm,geom=list(bm.verts)+list(bm.edges)+list(bm.faces),dist=1e-7,plane_co=point,plane_no=normal)
+            edges=[e for e in cut['geom_cut'] if isinstance(e,bmesh.types.BMEdge)]
+            bmesh.ops.split_edges(bm,edges=edges)
+            borders=[e for e in bm.edges if e.is_boundary and all(abs((v.co-point).dot(normal))<1e-5 for v in e.verts)]
+            caps=bmesh.ops.holes_fill(bm,edges=borders,sides=0)
+            for face in caps['faces']:face.material_index=lining_index
+        region=bm.verts.layers.int.new('SleeveRegion')
+        unseen=set(bm.verts)
+        while unseen:
+            seed=unseen.pop();stack=[seed];component=[seed]
+            while stack:
+                for edge in stack.pop().link_edges:
+                    for vertex in edge.verts:
+                        if vertex in unseen:unseen.remove(vertex);stack.append(vertex);component.append(vertex)
+            center=sum((v.co for v in component),Vector())/len(component)
+            side=1 if center.x>.18 else (-1 if center.x<-.18 else 0)
+            for vertex in component:vertex[region]=side
+        bmesh.ops.recalc_face_normals(bm,faces=list(bm.faces));bm.to_mesh(obj.data);bm.free()
     if name=='forearm':
         # Bend the part's centerline to the established elbow/wrist/palm path.
         for v in obj.data.vertices:
             z=v.co.z
             if z>=.929: x=.346-(.346-.300)*min(1,(z-.929)/.146)
             else:x=.351
-            v.co.x+=x;v.co.y-=.022
+            # Fill out the forearm; leave the wrist circumference compatible
+            # with the enlarged hand, then grow to the elbow.
+            volume=1.15+.09*smooth((z-.929)/.11)
+            v.co.x=v.co.x*volume+x;v.co.y=v.co.y*volume-.022
+            # The generated bracer's broad upper cap protruded through the
+            # sleeve. Tuck that hidden end into its opening, keeping the
+            # visible wrist/armor silhouette and source UVs intact.
+            tuck=smooth((z-1.025)/.045)
+            v.co.x=x+(v.co.x-x)*(1-.25*tuck)-.020*tuck
+            v.co.y=-.022+(v.co.y+.022)*(1-.25*tuck)+.023*tuck
+            # Extend the hidden cap to the actual elbow rather than ending
+            # at the angled edge of the sleeve.
+            v.co.z+=.030*tuck
         # Replace fused image-generated fingers with the existing articulated
         # hand topology; the source GLB and source views remain untouched.
         bm=bmesh.new();bm.from_mesh(obj.data)
@@ -127,6 +184,7 @@ def import_part(name):
         for v in obj.data.vertices:v.co.x+=.153;v.co.y-=.055
     texdir=ASSET/'Textures';texdir.mkdir(exist_ok=True)
     for i,material in enumerate(obj.data.materials):
+        if material.name=='Zero07_SleeveLining':continue
         material.name=f'Zero07_{name}_{i:02}'
         for node in material.node_tree.nodes:
             if node.type=='BSDF_PRINCIPLED':
@@ -154,15 +212,15 @@ def bind(obj,part,side='R'):
         p=v.co; z=p.z; ax=abs(p.x); s='R' if p.x>=0 else 'L'
         if part in ('head','hair'): w=blend('Neck','Head',(z-1.435)/.055)
         elif part=='torso':
-            if ax>.17 and z<1.345:
-                w=blend('Chest','Arm.'+s,(ax-.16)/.09)
-                # Sleeve end overlaps elbow skin with the same shoulder/elbow bend.
-                elbow=smooth((1.16-z)/.095)
-                w={k:weight*(1-elbow) for k,weight in w.items()}
-                w['Forearm.'+s]=elbow
-            elif z>1.385:w=blend('Chest','Neck',(z-1.385)/.06)
+            if z>1.385:w=blend('Chest','Neck',(z-1.385)/.06)
             elif z<1.095:w=blend('Pelvis','Spine',(z-.965)/.13)
             else:w=blend('Spine','Chest',(z-1.09)/.19)
+            region=obj.data.attributes['SleeveRegion'].data[v.index].value
+            sleeve=smooth((1.385-z)/.080) if region else 0
+            elbow=smooth((1.16-z)/.095)
+            w={k:weight*(1-sleeve) for k,weight in w.items()}
+            w['Arm.'+s]=sleeve*(1-elbow)
+            w['Forearm.'+s]=sleeve*elbow
         elif part=='pants':
             if z>.855:w=blend('Leg.'+s,'Pelvis',(z-.855)/.095)
             elif z>.455:w=blend('Shin.'+s,'Leg.'+s,(z-.455)/.105)
@@ -170,7 +228,7 @@ def bind(obj,part,side='R'):
         elif part=='boot':
             w=blend('Foot.'+side,'Shin.'+side,(z-.13)/.11)
         elif part=='forearm':
-            if z>.94:w=blend('Forearm.'+side,'Arm.'+side,(z-1.08)/.075)
+            if z>.94:w=blend('Forearm.'+side,'Arm.'+side,(z-1.065)/.095)
             elif z>.862:w=blend('Hand.'+side,'Forearm.'+side,(z-.91)/.04)
             else:
                 # Classify fingers by their rest bone distances. Only the hand
@@ -254,6 +312,31 @@ if opts.final:
         bpy.ops.object.modifier_apply(modifier=bevel.name)
         obj.data.materials.append(leather);bind(obj,'holster')
 
+# Bake a relaxed rest stance into both cloth and bones. The previous wide
+# A-pose made the thick sleeves appear to sit on outward-bent thin arms.
+# Retain joint lengths and use existing weights to transition at the armpit.
+for side,sign in [('L',-1),('R',1)]:
+    arm=rig.pose.bones['Arm.'+side]
+    pivot=arm.head.copy()
+    turn=Matrix.Rotation(math.radians(sign*8),4,'Y')
+    arm.matrix=Matrix.Translation(pivot)@turn@Matrix.Translation(-pivot)@arm.matrix
+    bpy.context.view_layer.update()
+for obj in all_meshes:
+    bpy.context.view_layer.objects.active=obj
+    for mod in list(obj.modifiers):
+        if mod.type=='ARMATURE':bpy.ops.object.modifier_apply(modifier=mod.name)
+select([rig]);bpy.ops.object.mode_set(mode='POSE');bpy.ops.pose.armature_apply(selected=False);bpy.ops.object.mode_set(mode='OBJECT')
+for obj in all_meshes:
+    mod=obj.modifiers.new('Zero shared skeleton','ARMATURE');mod.object=rig
+    mod.use_deform_preserve_volume=False
+for name in available:
+    parts=[o for o in all_meshes if o.get('part')==name or (name=='forearm' and o.get('part')=='hand')]
+    select([rig]+parts)
+    bpy.ops.export_scene.gltf(filepath=str(ASSET/'Parts'/name/'rigged.glb'),export_format='GLB',use_selection=True,export_animations=False)
+report['restRefinement']='Upper sleeves +18%, forearms +15-24%; arms relaxed inward 8 degrees; hidden elbow caps extended and sleeve weights isolated'
+report['bootAlignment']='Calf trousers shifted outward up to 35 mm to shared shin/boot centers, smoothly fading into thighs'
+report['torsoTopology']='Fused sleeve/body bridges separated into three capped surface islands; independent sleeve and torso weights'
+
 with bpy.data.libraries.load(str(ROOT/'Blender/Characters/ZeroV04Game.blend'),link=False) as (src,dst):
     dst.actions=[n for n in src.actions if n in ('Idle','Walk','Run','ArmedIdle','JumpStart','JumpLoop','JumpLand')]
 for action in dst.actions:
@@ -286,7 +369,8 @@ rig.animation_data.action=None
 socket=bpy.data.objects.new('WeaponSocket',None);scene.collection.objects.link(socket)
 socket.parent=rig;socket.parent_type='BONE';socket.parent_bone='Hand.R'
 bpy.context.view_layer.update()
-socket.matrix_world.translation=hand_transforms['R']@Vector((.351,-.025,.889))
+hand=rig.data.bones['Hand.R']
+socket.matrix_world.translation=hand.head_local.lerp(hand.tail_local,.70)+Vector((0,-.009,0))
 for obj in all_meshes:
     assert obj.find_armature()==rig,obj.name
     assert obj.data.uv_layers or obj['part'] in ('accessory','holster','hair','hand'),obj.name
@@ -321,7 +405,28 @@ def render(name,loc,target=(0,0,.865),scale=2):
 if opts.render:
     for name,loc in {'front':(0,-5,.865),'back':(0,5,.865),'left':(-5,0,.865),'right':(5,0,.865),'hero':(3,-5,2.3)}.items():render(name,loc)
     if 'head' in available:render('face',(0,-5,1.58),(0,0,1.58),.40)
-    if 'forearm' in available:render('hand-open',(.56,-1,.90),(.374,-.025,.86),.25)
+    if 'boot' in available:
+        render('boots-front',(0,-3,.24),(0,0,.24),.60)
+        render('boots-back',(0,3,.24),(0,0,.24),.60)
+    if 'forearm' in available:
+        center=rig.data.bones['Hand.R'].head_local.lerp(rig.data.bones['Hand.R'].tail_local,.75)
+        render('hand-open',center+Vector((.20,-1,.04)),center,.25)
+        render('arm-rest-front',(.29,-2,1.12),(.29,0,1.12),.60)
+        render('arm-rest-back',(.29,2,1.12),(.29,0,1.12),.60)
+        # A raised-arm inspection exposes chest panels accidentally assigned
+        # to sleeve bones; rest-only review cannot catch this failure.
+        for side,sign in [('L',-1),('R',1)]:
+            upper=rig.pose.bones['Arm.'+side];lower=rig.pose.bones['Forearm.'+side]
+            for bone,direction in ((upper,Vector((-sign*.08,-.19,.065))),
+                                   (lower,Vector((-sign*.08,-.15,.072)))):
+                q=(bone.tail-bone.head).rotation_difference(direction)
+                head=bone.head.copy()
+                bone.matrix=Matrix.Translation(head)@q.to_matrix().to_4x4()@Matrix.Translation(-head)@bone.matrix
+                bpy.context.view_layer.update()
+        render('arms-raised-front',(1,-3,1.5),(0,0,1.18),.85)
+        render('arms-raised-side',(3,0,1.4),(0,0,1.18),.85)
+        for bone in rig.pose.bones:bone.matrix_basis.identity()
+        bpy.context.view_layer.update()
     for action_name in ('Idle','Walk','Run'):
         action=bpy.data.actions.get(action_name)
         if action:

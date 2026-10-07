@@ -15,6 +15,7 @@ namespace YuanQi3D.Battle
 
         private static readonly Color White = new Color(1f, .98f, .88f, 1f);
         private Transform actor, leftArm, leftForearm, leftHand, rightArm, rightForearm, rightHand;
+        private Vector3 leftPalmOffset, rightPalmOffset;
         private Material waveMaterial;
         private LineRenderer[] waves;
         private Light[] handLights;
@@ -51,6 +52,8 @@ namespace YuanQi3D.Battle
             actor = caster;
             leftArm = CharacterRig.For(actor).Get(RigPoint.LeftArm); leftForearm = CharacterRig.For(actor).Get(RigPoint.LeftForearm); leftHand = CharacterRig.For(actor).Get(RigPoint.LeftHand);
             rightArm = CharacterRig.For(actor).Get(RigPoint.RightArm); rightForearm = CharacterRig.For(actor).Get(RigPoint.RightForearm); rightHand = CharacterRig.For(actor).Get(RigPoint.RightHand);
+            leftPalmOffset = PalmOffset(leftHand, "L");
+            rightPalmOffset = PalmOffset(rightHand, "R");
             if (leftArm == null || rightArm == null)
                 throw new InvalidOperationException("Light needs both arm bones.");
             virtualHands = new Transform[2];
@@ -175,11 +178,23 @@ namespace YuanQi3D.Battle
                 Quaternion.LookRotation(actor.right, actor.up), converge * weight);
             Quaternion leftRotation = Quaternion.Slerp(leftHand.rotation,
                 Quaternion.LookRotation(-actor.right, -actor.up), converge * weight);
+            // The convergence targets describe palm contact, not wrist pivots.
+            rightTarget -= rightRotation * Vector3.Scale(rightPalmOffset, rightHand.lossyScale) * converge;
+            leftTarget -= leftRotation * Vector3.Scale(leftPalmOffset, leftHand.lossyScale) * converge;
             PoseArm(rightArm, rightForearm, rightHand, rightTarget,
                 actor.right + actor.forward * .25f, rightRotation, weight);
             PoseArm(leftArm, leftForearm, leftHand, leftTarget,
                 -actor.right + actor.forward * .25f, leftRotation, weight);
             FollowHands();
+        }
+
+        private static Vector3 PalmOffset(Transform hand, string side)
+        {
+            if (hand == null) return Vector3.zero;
+            foreach (Transform bone in hand.GetComponentsInChildren<Transform>(true))
+                if (bone.name == "Middle.01." + side)
+                    return hand.InverseTransformPoint(Vector3.Lerp(hand.position, bone.position, .55f));
+            return Vector3.zero;
         }
 
         private static void PoseArm(Transform upper, Transform lower, Transform hand,

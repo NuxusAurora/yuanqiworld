@@ -59,6 +59,16 @@ def bind(obj,rig,kind,side):
     obj['source']='Anatomical palm rebuild aligned to existing Zero finger bones'
 
 
+def fuller_hand(point, side):
+    """Widen the entire hand (including finger spacing), tapering at the wrist."""
+    p=point.copy();sign=1 if side=='R' else -1
+    amount=smooth((.929-p.z)/.029)
+    p.x=sign*(.347+(sign*p.x-.347)*(1+.22*amount))
+    p.y=-.025+(p.y+.025)*(1+.40*amount)
+    p.z=.929+(p.z-.929)*(1+.08*amount)
+    return p
+
+
 def align_skeleton(rig):
     """Align the whole hand rest frame with the forearm, retaining joint rolls."""
     transforms={}
@@ -67,6 +77,11 @@ def align_skeleton(rig):
     for side in ('L','R'):
         arm=rig.data.edit_bones['Forearm.'+side]
         hand=rig.data.edit_bones['Hand.'+side]
+        # Shape joints and mesh with the same mapping; do not leave thin-hand
+        # finger pivots behind inside the enlarged palm.
+        for bone in [hand]+list(hand.children_recursive):
+            bone.head=fuller_hand(bone.head,side)
+            bone.tail=fuller_hand(bone.tail,side)
         pivot=hand.head.copy()
         q=(hand.tail-hand.head).rotation_difference(arm.tail-arm.head)
         transform=Matrix.Translation(pivot)@q.to_matrix().to_4x4()@Matrix.Translation(-pivot)
@@ -196,8 +211,9 @@ def build(rig,transforms):
                 if value<=0:continue
                 if name not in groups:groups[name]=obj.vertex_groups.new(name=name)
                 groups[name].add([v.index],value,'REPLACE')
-            v.co=transforms[side]@v.co
+            v.co=transforms[side]@fuller_hand(v.co,side)
         mod=obj.modifiers.new('Continuous hand skin','ARMATURE');mod.object=rig
         obj.parent=rig;obj['part']='hand';obj['bound_at_generation']=True
+        obj['proportion_refinement']='Width +22%, depth +40%, length +8%; wrist tapered; joints matched'
         result.append(obj)
     return result

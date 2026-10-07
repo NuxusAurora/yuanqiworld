@@ -222,7 +222,7 @@ namespace YuanQi3D.Tests
 
         private static Vector3 actorMuzzle(Transform actor) => Find(actor, "MuzzleAnchor").position;
         private static Vector3 HeadCenter(Transform actor) => actor.GetComponentsInChildren<Renderer>(true)
-            .Single(renderer => renderer.name == "Z03_Head_Facial_Loops").bounds.center;
+            .Single(renderer => renderer.name == "Zero07_head").bounds.center;
 
         [UnityTest]
         public IEnumerator LockedAimKeepsHandsAboveTheBottomHud()

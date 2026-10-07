@@ -33,6 +33,37 @@ for obj in meshes:
         assert abs(sum(g.weight for g in vertex.groups)-1)<.0001,(obj.name,vertex.index)
 report['boundMeshCount']=len(meshes)
 report['boneCount']=len(rig.data.bones)
+torso=bpy.data.objects['Zero07_torso']
+regions=torso.data.attributes['SleeveRegion']
+assert {v.value for v in regions.data}=={-1,0,1}
+for v in torso.data.vertices:
+    if regions.data[v.index].value==0:
+        assert not any(torso.vertex_groups[g.group].name.startswith(('Arm.','Forearm.')) and g.weight>1e-6 for g in v.groups),v.index
+assert any(m.name=='Zero07_SleeveLining' for m in torso.data.materials)
+report['torsoSeparation']='PASS: independent left/body/right regions; body panels have no arm/forearm weights; capped dark lining'
+report['bootCuffAlignment']=[]
+pants=bpy.data.objects['Zero07_pants']
+for side,sign in [('L',-1),('R',1)]:
+    boot=bpy.data.objects['Zero07_boot_'+side]
+    def cuff_center(obj):
+        xs=[v.co.x for v in obj.data.vertices if abs(v.co.z-.27)<.01 and sign*v.co.x>0]
+        assert xs,obj.name
+        return (min(xs)+max(xs))*.5
+    offset=abs(cuff_center(pants)-cuff_center(boot))
+    assert offset<.008,(side,'Trouser/boot center mismatch',offset)
+    sole=min(v.co.z for v in boot.data.vertices)
+    assert abs(sole)<.001,(side,'Sole height',sole)
+    report['bootCuffAlignment'].append({'side':side,'lateralOffsetMeters':offset,'soleHeightMeters':sole})
+report['relaxedRestArms']=[]
+for side in ('L','R'):
+    upper=rig.data.bones['Arm.'+side];lower=rig.data.bones['Forearm.'+side]
+    angles=[]
+    for bone,limit in ((upper,15),(lower,13)):
+        delta=bone.tail_local-bone.head_local
+        angle=math.degrees(math.atan2(abs(delta.x),-delta.z))
+        assert angle<limit,(bone.name,angle)
+        angles.append(angle)
+    report['relaxedRestArms'].append({'side':side,'upperOutwardDegrees':angles[0],'forearmOutwardDegrees':angles[1]})
 hands=[o for o in meshes if o.name.startswith('Zero07_ContinuousHand_')]
 assert len(hands)==2
 report['continuousHands']=[]
@@ -111,7 +142,7 @@ assert len(meshes)==expected_count,(len(meshes),expected_count,[o.name for o in 
 assert all(o.find_armature()==rigs[0] and o.data.materials for o in meshes)
 assert all(v.groups for o in meshes for v in o.data.vertices)
 report['glbRoundtrip']='PASS: same bound mesh count, 52 bones, materials, vertex weights'
-report['unityIntegration']='Not performed; standalone bound Blender/FBX/GLB assets'
+report['scope']='Standalone bound Blender/FBX/GLB verification; Unity acceptance is recorded separately in WorkLogs'
 report['status']='PASS'
 (ASSET/'verification.json').write_text(json.dumps(report,indent=2),encoding='utf-8')
 print('ZERO_MODULAR_VERIFY_PASS',json.dumps(report))

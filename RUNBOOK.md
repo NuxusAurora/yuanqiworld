@@ -2,12 +2,18 @@
 
 ## 零 v07 分件建模与骨架（2026-10-05）
 
-- 制作入口：`Blender/Characters/ZeroModular_v07/ZeroModular_v07.blend`；绑定导出为同名 FBX/GLB，尚未替换 `Unity/Assets/Art/Characters/ZeroV04Game.fbx`。现有游戏入口及控制器不变。
+- 制作入口：`Blender/Characters/ZeroModular_v07/ZeroModular_v07.blend`；游戏派生源为 `ZeroModular_v07_Game.blend`。当前正式游戏使用 v07，保留稳定入口 `Unity/Assets/Art/Characters/ZeroV04Game.fbx`、`ZeroV04Visual.prefab` 与控制器 GUID；文件名中的 v04 是兼容名称。
 - 完整四视图在 `References/`；五个部件的小四视图、20 张独立输入、原始混元模型和生成时绑定的 `rigged.glb` 在 `Parts/`。来源及提示词见 `PROMPTS.md`，实际参数在每件 `HunyuanSource/generation.json`。
 - 裁图：`rtk proxy python -X utf8 Tools/BlenderAutomation/prepare_zero_modular_views.py head torso pants forearm boot`。分件生成：`rtk proxy python -u -X utf8 Tools/BlenderAutomation/generate_zero_modular.py --url http://127.0.0.1:8081`，需先启动已加载贴图的 MV 服务；每件生成后立即运行 Blender 绑定，已有回执会保留。本轮 8080 是其他服务，使用独立 8081，结束后关闭。
 - 只拼接/绑定/预览：`rtk proxy "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" --background --factory-startup --python-exit-code 1 --python Tools/BlenderAutomation/build_zero_modular.py -- --final --render`。重建会更新本 v07 制作文件，先保存人工修改；不需要重新生成混元。
 - 核验：同样 Blender 命令将脚本换成 `Tools/BlenderAutomation/verify_zero_modular.py`，不带末尾参数；成功输出 `ZERO_MODULAR_VERIFY_PASS` 并写 `verification.json`。覆盖连续手部拓扑、权重、七动作姿态、全帧腕部轴线与 FBX/GLB 回读。实际观察 `Review/` 的四面、整体和三张 `hand-*.png`；技术通过不等于最终美术验收。
-- 手部由 `Tools/BlenderAutomation/zero_modular_hands.py` 重建，掌指为连续网格，52 骨名称/层级保留，但双手静止方向及 v07 动作腕指姿态已校准。腰刀复用原资产。动作保留在 Blend 中，FBX/GLB 交付骨架和静止绑定网格，不内嵌烘焙动作。无实际枪械握持或 Unity Player 接入验收；后续替换需重校武器接触，并遵循 Unity 队列与可见验收。
+- 手部由 `Tools/BlenderAutomation/zero_modular_hands.py` 重建，掌指为连续网格。游戏导出在保留 52 骨名称/层级的基础上补齐 14 动作，统一待机与持枪姿势参考，按新掌心位置重算拔枪接触。游戏靴套由原运行时组件提供，导出移除制作版重复靴套；腰刀名称维持收放契约。
+- 静止比例修订在同一构建脚本中：掌指和指骨同步增宽增厚，上臂衣袖/小臂增粗，整臂内收 8° 后烘焙网格与骨架新静止姿势；原四视图和混元源文件保留。检查 `Review/arm-rest-front.png`、`arm-rest-back.png` 与整身四面，不能只改手骨旋转或仅缩放网格而留下旧绑定矩阵。衣摆与袖子的权重分区独立，护臂上端收进袖口。
+- 裤装下腿向外拟合至胫骨/靴筒中心，最大偏移 35 mm、向大腿渐变；靴子保持踝骨定位。`Review/boots-front.png`、`boots-back.png` 检查静止接缝，核验要求裤脚/靴筒中心差小于 8 mm、鞋底高度小于 1 mm；动画仍需 Player 走跑跳采样。
+- 腋下图生桥接面已沿袖缝分成三个封口表面岛，保留一个 torso 对象及原外部 UV；`SleeveRegion` 决定衣身/左右袖的权重，深色 `Zero07_SleeveLining` 材质覆盖内侧封口。重建后必须看 `Review/arms-raised-front.png` 与 `arms-raised-side.png`，只看静止图或仅调权重不能验证这类拉伸问题。
+- 更新游戏 FBX：使用上述 Blender 命令，将脚本改为 `Tools/BlenderAutomation/export_zero_modular_game.py`，不传末尾参数。然后按 Unity 队列运行 `YuanQi3D.Editor.YuanQi3DSliceScaffold.RefreshZeroVisual`，只更新共享角色 Prefab、URP 材质和控制器，保留场景；之后标准 `validate.py build` 更新 `Builds/SingleGunSlice.exe`。旧 `build_zero_v04_game_character.py` 仅用于历史模型重建，不再作为当前角色发布入口。
+- 定向检查：EditMode `PresentationAssetTests`；PlayMode `SliceFlowTests;GunSelectionTests;AdventureWeaponHandlingTests;JumpLocomotionTests;LightSkillVfxTests;LightningSkillVfxTests`。Player 使用 `-acceptanceCapture` 配合 `-walkReview`、`-jumpReview` 或 `-aimPoseReview` 分别记录走跑、跳跃和实机握枪近景。近景中手部不能被动画导入边界裁掉，因此共享 Prefab 的 SkinnedMeshRenderer 开启 `updateWhenOffscreen`。
+- 当前接入与精修验收记录：`WorkLogs/2026-10-06-01-zero-v07-integration.md`；最终资产 9/9、动作 64/64，正式 Player 走跑/跳跃及握枪近景证据在 `Generated/Acceptance/zero-v07-integrated-{walk,jump,aim}/`，本地汇总 `Generated/Validation/zero-v07-integration/integration-evidence.json`。
 
 ## 海崖训练场与环形竞技庭院（2026-09-28）
 
@@ -49,7 +55,7 @@
 
 ## 完整来源走跑动画（2026-09-27）
 
-- 来源：`Blender/ThirdParty/Quaternius/UAL1_Standard.fbx`；转换：`Tools/BlenderAutomation/quaternius_retarget.py`；正式派生资产：`Blender/Characters/ZeroV04Game.blend`、`Unity/Assets/Art/Characters/ZeroV04Game.fbx`。走跑采用校准 A/T 参考姿势的完整源动作，持枪走跑叠加来源持枪姿势并保留握指适配；战斗专用动作仍沿用既有实现。
+- 来源：`Blender/ThirdParty/Quaternius/UAL1_Standard.fbx`；转换：`Tools/BlenderAutomation/quaternius_retarget.py`；历史动作参考：`Blender/Characters/ZeroV04Game.blend`。当前正式 FBX 保留同名路径，由上文 v07 导出器生成。走跑保留来源身体动作，腕指适配 v07；战斗专用动作仍沿用既有实现。
 - 重建：`rtk proxy "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" --background --factory-startup --python-exit-code 1 --python Tools/BlenderAutomation/build_zero_v04_game_character.py`。完整模型回归将末尾脚本换成 `test_zero_v04_game_character.py`；单独对照已保存动作使用 `test_retargeted_locomotion.py`（含原始 FBX 逐帧对照和步频标定检查）。
 - 重建后按 Unity 队列调用 `YuanQi3D.Editor.YuanQi3DSliceScaffold.RefreshZeroLocomotion` 更新 Animator；该入口只更新主角控制器，不重建场景。然后按下文执行 `validate.py test` 和 `build`。播放倍率使用实测支撑脚每周期行程 1.114/2.705 m；修改重定向或模型比例需重新标定，不能沿用旧自制步态的 0.8/1.8 m。
 - Blender 多角度：`render_zero_motion.py -- --walk-review --gait-review --unarmed --front --output <目录>`；背面将 `--front` 换为 `--rear`。Player 连续播放：`SingleGunSlice.exe -acceptanceCapture -walkReview -acceptanceOutput <绝对输出目录>`，输出走跑连续帧、时序 CSV 和多面关键帧；默认入口还包含世界移动与战斗返回验证。实际结果见最新 WorkLog，不把图像采样或技术通过当作真人手感验收。

@@ -1,6 +1,31 @@
 {
   "boundMeshCount": 29,
   "boneCount": 52,
+  "torsoSeparation": "PASS: independent left/body/right regions; body panels have no arm/forearm weights; capped dark lining",
+  "bootCuffAlignment": [
+    {
+      "side": "L",
+      "lateralOffsetMeters": 0.0014770813286304474,
+      "soleHeightMeters": 6.238281002879376e-10
+    },
+    {
+      "side": "R",
+      "lateralOffsetMeters": 0.002977658063173294,
+      "soleHeightMeters": 6.238281002879376e-10
+    }
+  ],
+  "relaxedRestArms": [
+    {
+      "side": "L",
+      "upperOutwardDegrees": 12.341353283719975,
+      "forearmOutwardDegrees": 9.35401928206537
+    },
+    {
+      "side": "R",
+      "upperOutwardDegrees": 12.341353283719975,
+      "forearmOutwardDegrees": 9.35401928206537
+    }
+  ],
   "continuousHands": [
     {
       "name": "Zero07_ContinuousHand_L",
@@ -17,46 +42,46 @@
     {
       "action": "Idle",
       "frames": 3,
-      "maxExtent": 1.721221412110026
+      "maxExtent": 1.7212214086175663
     },
     {
       "action": "Walk",
       "frames": 3,
-      "maxExtent": 1.6731137949973345
+      "maxExtent": 1.6731137782335281
     },
     {
       "action": "Run",
       "frames": 3,
-      "maxExtent": 1.492758885025978
+      "maxExtent": 1.4927585907280445
     },
     {
       "action": "ArmedIdle",
       "frames": 3,
-      "maxExtent": 1.7207853220170364
+      "maxExtent": 1.720785351964878
     },
     {
       "action": "JumpStart",
       "frames": 3,
-      "maxExtent": 1.6953129097819328
+      "maxExtent": 1.6953129023313522
     },
     {
       "action": "JumpLoop",
       "frames": 3,
-      "maxExtent": 1.6953129097819328
+      "maxExtent": 1.6953129023313522
     },
     {
       "action": "JumpLand",
       "frames": 3,
-      "maxExtent": 1.6896431157365441
+      "maxExtent": 1.689643045887351
     }
   ],
   "wristAlignmentFrames": 345,
-  "maximumPosedHandEdgeMeters": 0.003913213795016643,
+  "maximumPosedHandEdgeMeters": 0.005589452103150348,
   "fbxRoundtrip": "PASS: same bound mesh count, 52 bones, materials, vertex weights",
   "glbImporterBoneDisplayHelpers": [
     "Icosphere"
   ],
   "glbRoundtrip": "PASS: same bound mesh count, 52 bones, materials, vertex weights",
-  "unityIntegration": "Not performed; standalone bound Blender/FBX/GLB assets",
+  "scope": "Standalone bound Blender/FBX/GLB verification; Unity acceptance is recorded separately in WorkLogs",
   "status": "PASS"
 }

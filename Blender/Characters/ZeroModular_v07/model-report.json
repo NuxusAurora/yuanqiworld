@@ -41,8 +41,11 @@
   },
   "stage": "bound modular assembly; visual review required",
   "handRefinement": "Continuous palm/thumb/finger surfaces, anatomical rest alignment, shared wrist blend, calibrated wrist poses",
+  "restRefinement": "Upper sleeves +18%, forearms +15-24%; arms relaxed inward 8 degrees; hidden elbow caps extended and sleeve weights isolated",
+  "bootAlignment": "Calf trousers shifted outward up to 35 mm to shared shin/boot centers, smoothly fading into thighs",
+  "torsoTopology": "Fused sleeve/body bridges separated into three capped surface islands; independent sleeve and torso weights",
   "meshCount": 29,
-  "triangles": 218550,
+  "triangles": 220234,
   "actions": [
     "Walk",
     "Run",

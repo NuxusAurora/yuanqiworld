@@ -1,6 +1,18 @@
-# 当前交接（2026-09-28）
+# 当前交接（2026-10-06）
 
-## 最新：零 v07 分件生成与即时骨架绑定（2026-10-05）
+## 最新：零 v07 接入游戏与手臂、衣袖、靴子精修（2026-10-06）
+
+正式角色已换为分件生成的 v07，游戏入口仍是 `Builds/SingleGunSlice.exe`。游戏源在 `Blender/Characters/ZeroModular_v07/ZeroModular_v07_Game.blend`，导出入口为 `Tools/BlenderAutomation/export_zero_modular_game.py`；保留 Unity `ZeroV04Game.fbx`、`ZeroV04Visual.prefab` 和控制器 GUID 以维持场景引用。游戏版 25 个网格、52 骨、14 动作；制作版 29 个网格包含四个由游戏运行时提供的靴套网格。
+
+按用户反馈加宽加厚连续掌指并同步指骨，增粗上臂袖子/小臂，双臂静止姿势内收 8°；护臂上端收进袖口。混元腋下衣身与袖子原有融合面导致抬臂拉出长尖角，最终沿袖缝拆成三个封口表面岛，衣身权重独立，新增深色内衬。靴子反馈定位为裤管与胫骨不同轴，调整下腿裤管至靴筒中心，两侧裤脚/靴口中心差为 1.48/2.98 mm，鞋底保持地面高度。制作版的源图和混元原 GLB 保留。
+
+最终验证：Blender 制作版权重、连续手部、345 帧腕轴、衣身/袖子分区、静止手臂、靴口及 FBX/GLB 回读通过；Unity #274 资产 EditMode **9/9**、#276 定向 PlayMode **64/64**。#275 Windows 构建成功，构建前后源摘要一致 `0204cd9de593e8cf5700ddba9a42bb48afa05e6d714326d4e8eb58b479e6b397`。正式 Player 走跑输入、世界触发、战斗播放及返回通过，站立/走/跑起跳与落地通过；另完成握枪近景采样。已查看最终走跑、起跳/空中/落地与握枪画面，及 Blender 四面、手臂/靴口/抬臂近景。证据在 `Generated/Validation/zero-v07-integration/`、`Generated/Acceptance/zero-v07-integrated-{walk,jump,aim}/`；详细记录 `WorkLogs/2026-10-06-01-zero-v07-integration.md`。
+
+动作适配统一 Idle 与持枪手部参考，按新掌心重算拔枪接触；Light 合掌定位使用掌心而非腕骨。离线几何/动作、Editor 导入与既有运行时 RigPoint/Animator/WeaponSocket 边界保持，玩法、存档及物理未改。控制器状态、转换、参数与片段引用语义检查通过，只有序列化子对象 ID 重新生成。
+
+这是首轮接入精修版，无表情骨、LOD、布料模拟或姿态修正形态键；极端动作的衣褶仍会压缩，近景发束、面部和背面纹理可继续提升。下一步从正式 Player 体验本版，再按具体画面反馈对 `ZeroModular_v07.blend` 人工精修；重导后按 RUNBOOK 刷新角色 Prefab 并核验。不要运行旧 v04 重建脚本覆盖当前 FBX。
+
+## 前次：零 v07 分件生成与即时骨架绑定（2026-10-05；以下为当时状态）
 
 按用户要求先重新生成完整四视图，再制作头、上衣、裤装、前臂/手、靴子五套小四视图，裁切为 20 张 768×768 输入；混元 MV Turbo 分件生成纹理 GLB。源图、提示词、裁切坐标、种子与原始 GLB 均保存在 `Blender/Characters/ZeroModular_v07/`。沿用已确认的无披风/背兜帽、双腰刀和右靴枪套。
 

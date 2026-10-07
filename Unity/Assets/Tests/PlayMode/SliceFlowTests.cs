@@ -145,7 +145,7 @@ namespace YuanQi3D.Tests
             Assert.That(player, Is.Not.Null);
             Assert.That(player.GetComponentsInChildren<SkinnedMeshRenderer>(true), Is.Not.Empty);
             Assert.That(player.GetComponentInChildren<Animator>(true), Is.Not.Null);
-            Assert.That(FindChild(player.transform, "Z03_Head_Facial_Loops"), Is.Not.Null);
+            Assert.That(FindChild(player.transform, "Zero07_head"), Is.Not.Null);
             Assert.That(FindChild(player.transform, "Body"), Is.Null);
         }
 
@@ -200,7 +200,7 @@ namespace YuanQi3D.Tests
                 Assert.That(combatant, Is.Not.Null);
                 Assert.That(combatant.GetComponentsInChildren<SkinnedMeshRenderer>(true), Is.Not.Empty, name);
                 Assert.That(combatant.GetComponentInChildren<Animator>(true), Is.Not.Null, name);
-                Assert.That(FindChild(combatant.transform, "Z03_Head_Facial_Loops"), Is.Not.Null, name);
+                Assert.That(FindChild(combatant.transform, "Zero07_head"), Is.Not.Null, name);
             }
         }
 
@@ -389,7 +389,7 @@ namespace YuanQi3D.Tests
             var actor = GameObject.Find("PlayerCombatant");
             actor.GetComponent<CombatantPresentation>().DrawGun();
             Transform grip = FindChild(actor.transform, "GripAnchor");
-            var glove = FindChild(actor.transform, "Z02_Glove_R").GetComponent<SkinnedMeshRenderer>();
+            var glove = FindChild(actor.transform, "Zero07_ContinuousHand_R").GetComponent<SkinnedMeshRenderer>();
             var mesh = new Mesh();
             glove.BakeMesh(mesh);
             Vector3 palm = glove.transform.TransformPoint(mesh.bounds.center);
@@ -447,18 +447,16 @@ namespace YuanQi3D.Tests
             GameObject enemy = GameObject.Find("EnemyCombatant");
             foreach (var pair in new[] { (actor: player, target: enemy), (actor: enemy, target: player) })
             {
-                Renderer head = System.Array.Find(pair.actor.GetComponentsInChildren<Renderer>(true), r =>
-                    r.name == "Z03_Head_Facial_Loops");
-                Renderer visor = System.Array.Find(pair.actor.GetComponentsInChildren<Renderer>(true), r =>
-                    r.name == "Z03_Nose");
+                Transform head = FindChild(pair.actor.transform, "Head");
+                Transform visor = FindChild(pair.actor.transform, "FaceForward");
                 Assert.That(head, Is.Not.Null);
                 Assert.That(visor, Is.Not.Null);
-                Vector3 face = visor.bounds.center - head.bounds.center;
+                Vector3 face = visor.position - head.position;
                 face.y = 0f;
                 Vector3 targetDirection = pair.target.transform.position - pair.actor.transform.position;
                 targetDirection.y = 0f;
                 Assert.That(Vector3.Dot(face.normalized, targetDirection.normalized), Is.GreaterThan(0.8f),
-                    $"{pair.actor.name}: head={head.bounds.center}, facePoint={visor.bounds.center}, face={face}, target={targetDirection}, actorForward={pair.actor.transform.forward}, visualForward={pair.actor.GetComponentInChildren<Animator>().transform.forward}, headForward={head.transform.forward}");
+                    $"{pair.actor.name}: head={head.position}, facePoint={visor.position}, face={face}, target={targetDirection}, actorForward={pair.actor.transform.forward}");
             }
         }
 

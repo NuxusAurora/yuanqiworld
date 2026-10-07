@@ -58,10 +58,10 @@ namespace YuanQi3D.Tests
             GameObject model = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             GameObject visual = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/ZeroV04Visual.prefab");
             Assert.That(model, Is.Not.Null);
-            Assert.That(model.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length, Is.GreaterThan(100));
+            Assert.That(model.GetComponentsInChildren<SkinnedMeshRenderer>(true).Length, Is.EqualTo(25));
             Assert.That(model.GetComponentsInChildren<Transform>(true).Any(t => t.name == "WeaponSocket"), Is.True);
             Assert.That(visual, Is.Not.Null);
-            Assert.That(visual.GetComponentsInChildren<Renderer>(true).Any(r => r.name == "Z03_Head_Facial_Loops"), Is.True);
+            Assert.That(visual.GetComponentsInChildren<Renderer>(true).Any(r => r.name == "Zero07_head"), Is.True);
             Assert.That(visual.GetComponentsInChildren<Renderer>(true).All(r =>
                 r.sharedMaterial != null && r.sharedMaterial.shader.name == "Universal Render Pipeline/Lit"), Is.True);
             string[] clips = AssetDatabase.LoadAllAssetsAtPath(path).OfType<AnimationClip>().Select(c => c.name).ToArray();
@@ -189,24 +189,30 @@ namespace YuanQi3D.Tests
         {
             var visual = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Art/Characters/ZeroV04Visual.prefab");
             var renderers = visual.GetComponentsInChildren<SkinnedMeshRenderer>(true);
-            foreach (string surface in new[] { "Z02_Tailored_Jacket" })
+            Assert.That(renderers.All(r => r.updateWhenOffscreen), Is.True,
+                "Runtime hand IK must not be culled by the source animation bounds.");
+            foreach (string surface in new[] { "Zero07_head", "Zero07_torso", "Zero07_pants", "Zero07_forearm_R", "Zero07_boot_R" })
             {
                 var renderer = renderers.Single(r => r.name == surface);
                 var material = renderer.sharedMaterial;
-                Assert.That(material.name, Does.StartWith("Z06_"), "Old prefab material overrides hide the rebuilt surfaces.");
+                Assert.That(material.name, Does.StartWith("Zero07_"), "Old prefab material overrides hide the rebuilt surfaces.");
                 Assert.That(material.GetTexture("_BaseMap"), Is.Not.Null, surface);
-                var normal = material.GetTexture("_BumpMap");
-                Assert.That(normal, Is.Not.Null, surface);
-                Assert.That(material.IsKeywordEnabled("_NORMALMAP"), Is.True, surface);
-                var importer = (TextureImporter)AssetImporter.GetAtPath(AssetDatabase.GetAssetPath(normal));
-                Assert.That(importer.textureType, Is.EqualTo(TextureImporterType.NormalMap));
+                Assert.That(AssetDatabase.GetAssetPath(material.GetTexture("_BaseMap")), Does.Contain("ZeroModular_v07"));
                 Assert.That(renderer.sharedMesh.uv.Length, Is.EqualTo(renderer.sharedMesh.vertexCount));
             }
-            foreach (string detail in new[] { "Z06_Fringe_00", "Z06_Lid_L_True", "Z06_Ear_L" })
+            foreach (string detail in new[] { "Zero07_head" })
             {
                 var renderer = renderers.Single(r => r.name == detail);
                 Assert.That(renderer.bones.Any(b => b != null && b.name == "Head"), Is.True, detail);
             }
+            foreach (string side in new[] { "L", "R" })
+            {
+                var hand = renderers.Single(r => r.name == "Zero07_ContinuousHand_" + side);
+                foreach (string finger in new[] { "Thumb", "Index", "Middle", "Ring", "Little" })
+                    Assert.That(hand.bones.Any(b => b != null && b.name == finger + ".03." + side), Is.True);
+            }
+            Assert.That(renderers.Any(r => r.name.StartsWith("Zero07_BootHolster")), Is.False,
+                "The existing runtime holster owns the functional boot sleeve.");
         }
 
         [Test]

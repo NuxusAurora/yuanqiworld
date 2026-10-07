@@ -1,0 +1,28 @@
+{
+  "source": "ZeroModular_v07.blend",
+  "gameFbx": "Unity/Assets/Art/Characters/ZeroV04Game.fbx",
+  "meshes": 25,
+  "bones": 52,
+  "actions": [
+    "ArmedIdle",
+    "ArmedRun",
+    "ArmedWalk",
+    "Charge",
+    "Defeat",
+    "Fire",
+    "GunDraw",
+    "Hit",
+    "Idle",
+    "JumpLand",
+    "JumpLoop",
+    "JumpStart",
+    "Run",
+    "Walk"
+  ],
+  "bootHolster": "Provided by existing runtime presentation",
+  "socketRestPosition": [
+    0.30138930678367615,
+    -0.03949592262506485,
+    0.8556559085845947
+  ]
+}
