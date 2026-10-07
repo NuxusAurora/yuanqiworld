@@ -1,5 +1,7 @@
 # 用户提供的技能特效来源
 
+2026-10-07追加：从Duang原稿主闪电的分叉、抖动和双色核心方式适配独立 `LightningBolt.cs`，替换现有闪电的两手聚集电矛；角色适配器在选中时握持举过头顶，确认后投掷。原稿无此人物动作，握持/手势/时钟由当前骨架和表现层制作。Duang选中只显示中央1×1，确认后复用同一面板展开；受击声仅实际格挡，展开/嗡鸣/收起声按用户澄清保留。详见 `Design/LIGHTNING_THROW_PREVIEW.md`。
+
 ## Duang 方形全息护盾（2026-10-07）
 
 用户提供 DuangShield.cs、DuangShieldHolo.shader、DuangSfx.cs；三份原字节保存在同名 `.source.txt`，SHA-256 见 `Duang-sources.json`。文件注释是演示说明；用户明确选择接入现有 Duang 的特效与音效。

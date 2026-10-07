@@ -7,7 +7,7 @@ namespace YuanQi3D.Battle
     internal sealed class LightningPresentation : VfxSkillPresentation<LightningSkillVfx>
     {
         public LightningPresentation(CombatantPresentation owner) : base(owner) { }
-        protected override LightningSkillVfx Create() => LightningSkillVfx.Spawn(Owner.transform, Owner.EffectMaterial);
+        protected override LightningSkillVfx Create() => LightningSkillVfx.Spawn(Owner.transform, Owner.EffectMaterial, Owner.UseUnscaledTime);
 
         public override IEnumerator Play(SkillPlaybackContext context)
         {
@@ -27,15 +27,16 @@ namespace YuanQi3D.Battle
                 shield.HoldOpenUntil(shield.Elapsed + LightningSkillVfx.ReleaseDelay + LightningSkillVfx.FlightDuration);
             }
             Cast(LightningSkillVfx.Duration, effect => effect.BeginCast(target, result.TargetId != 0));
-            yield return new WaitForSeconds(LightningSkillVfx.ReleaseDelay + LightningSkillVfx.FlightDuration);
+            var attack = Effect;
+            yield return new WaitUntil(() => attack == null || attack.Elapsed >= LightningSkillVfx.ReleaseDelay + LightningSkillVfx.FlightDuration);
+            if (attack == null) yield break;
             if (shield != null) shield.Hit(target, true);
             if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
             {
                 context.PlayAudio(result.SkillId, "impact");
                 context.Actor(result.TargetId).PlayHit(isDefeated);
             }
-            yield return new WaitForSeconds(LightningSkillVfx.Duration -
-                LightningSkillVfx.ReleaseDelay - LightningSkillVfx.FlightDuration);
+            yield return new WaitUntil(() => attack == null);
 
         }
     }

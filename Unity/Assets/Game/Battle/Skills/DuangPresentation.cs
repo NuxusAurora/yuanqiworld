@@ -10,6 +10,12 @@ namespace YuanQi3D.Battle
         public DuangPresentation(CombatantPresentation owner) : base(owner) { }
         protected override DuangShield Create() => DuangShield.Spawn(Owner.transform, Owner.UseUnscaledTime);
 
+        public override void Preview()
+        {
+            base.Preview();
+            if (Effect != null && !Effect.IsCasting) Effect.BeginPreview(Owner.transform.position, -Owner.transform.forward);
+        }
+
         public DuangShield EnsureCasting(Vector3 incomingDirection)
         {
             Preview();

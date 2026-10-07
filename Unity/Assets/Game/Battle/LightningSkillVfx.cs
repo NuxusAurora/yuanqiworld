@@ -1,281 +1,136 @@
-using YuanQi3D.Common;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
-using UnityEngine.Rendering;
+using YuanQi3D.Common;
 
 namespace YuanQi3D.Battle
 {
-    /// <summary>Electricity gathers from both hands into a spear, then flies at a chosen combatant.</summary>
+    /// <summary>Selection holds a branching bolt overhead; confirmation drives the fist forward and throws it.</summary>
     public sealed class LightningSkillVfx : MonoBehaviour, ISkillVfx
     {
-        public const float ReleaseDelay = .82f;
+        public const float ReleaseDelay = .48f;
         public const float FlightDuration = .48f;
-        public const float Duration = 1.9f;
-
-        private static readonly Color CoreColor = new Color(.9f, 1f, 1f, 1f);
-        private static readonly Color GlowColor = new Color(.08f, .55f, 1f, .85f);
-        private Transform actor, leftArm, leftForearm, leftHand, rightClavicle, rightArm, rightForearm, rightHand;
-        private Transform[] virtualHands;
-        private Light[] handLights;
-        private LineRenderer[] handArcs, heldSpear, flyingSpear;
-        private LineRenderer gatheringArc;
-        private Material electricMaterial;
-        private Vector3 target, launchOrigin;
-        private float previewTime, elapsed;
-        private float rightSide;
-        private bool casting, hasTarget, launched;
-
+        public const float Duration = 1.5f;
+        Transform actor, clavicle, arm, forearm, hand, virtualHand;
+        readonly Dictionary<Transform, Quaternion> gripFingers = new Dictionary<Transform, Quaternion>();
+        Quaternion palmFrame;
+        Vector3 gripOffset, target, launchOrigin;
+        float clock, elapsed, side;
+        bool casting, hasTarget, launched, useUnscaledTime;
+        public LightningBolt Bolt { get; private set; }
         public bool IsCasting => casting;
         public bool WillThrow => hasTarget;
         public bool HasLaunched => launched;
+        public float Elapsed => elapsed;
         public float FlightProgress => !launched ? 0f : Mathf.Clamp01((elapsed - ReleaseDelay) / FlightDuration);
         public Vector3 LaunchOrigin => launchOrigin;
         public Vector3 ProjectilePosition => launched ? Vector3.Lerp(launchOrigin, target, FlightProgress) : Vector3.zero;
+        public Vector3 GripPosition => hand.TransformPoint(gripOffset);
         public Vector3 Target => target;
-
-        public static LightningSkillVfx Spawn(Transform caster, Material particleMaterial)
+        public static LightningSkillVfx Spawn(Transform caster, Material particleMaterial, bool unscaledTime = false)
         {
-            if (caster == null || particleMaterial == null)
-                throw new ArgumentNullException(caster == null ? nameof(caster) : nameof(particleMaterial));
-            var root = new GameObject("Lightning skill VFX");
-            root.transform.SetParent(caster, false);
+            if (caster == null || particleMaterial == null) throw new ArgumentNullException();
+            var root = new GameObject("Lightning skill VFX"); root.transform.SetParent(caster, false);
             var effect = root.AddComponent<LightningSkillVfx>();
-            effect.Build(caster, particleMaterial);
-            return effect;
+            effect.useUnscaledTime = unscaledTime; effect.Build(caster, particleMaterial); return effect;
         }
-
         public void BeginCast(Vector3 aimPoint, bool throwSpear)
         {
-            target = aimPoint;
-            hasTarget = throwSpear;
-            casting = true;
-            launched = false;
-            elapsed = 0f;
+            target = aimPoint; hasTarget = throwSpear; casting = true; launched = false; elapsed = 0;
         }
-
-        private void Build(Transform caster, Material particleMaterial)
+        void Build(Transform caster, Material template)
         {
-            actor = caster;
-            leftArm = CharacterRig.For(actor).Get(RigPoint.LeftArm); leftForearm = CharacterRig.For(actor).Get(RigPoint.LeftForearm); leftHand = CharacterRig.For(actor).Get(RigPoint.LeftHand);
-            rightClavicle = CharacterRig.For(actor).Get(RigPoint.RightClavicle);
-            rightArm = CharacterRig.For(actor).Get(RigPoint.RightArm); rightForearm = CharacterRig.For(actor).Get(RigPoint.RightForearm); rightHand = CharacterRig.For(actor).Get(RigPoint.RightHand);
-            if (leftArm == null || rightArm == null)
-                throw new InvalidOperationException("Lightning needs both arm bones.");
-            rightSide = Mathf.Sign(actor.InverseTransformPoint(rightArm.position).x);
-            if (rightSide == 0f) rightSide = -1f;
-            virtualHands = new Transform[2];
-            if (leftHand == null)
+            actor = caster; var rig = CharacterRig.For(actor);
+            clavicle = rig.Get(RigPoint.RightClavicle); arm = rig.Get(RigPoint.RightArm);
+            forearm = rig.Get(RigPoint.RightForearm); hand = rig.Get(RigPoint.RightHand);
+            if (arm == null) throw new InvalidOperationException("Lightning needs a throwing arm.");
+            side = Mathf.Sign(actor.InverseTransformPoint(arm.position).x); if (side == 0) side = -1;
+            if (hand == null)
             {
-                leftForearm = null;
-                leftHand = virtualHands[0] = CreateVirtualHand(leftArm, -.4f);
+                forearm = null; hand = virtualHand = new GameObject("Lightning grip anchor").transform;
+                hand.SetParent(arm, false); hand.position = actor.TransformPoint(new Vector3(side * .4f, 1.06f, .2f));
             }
-            if (rightHand == null)
+            ReadGrip();
+            // Established ordinary-alpha material; no extra lights or post-processing.
+            var transparent = Resources.Load<Material>("BattleSmoke");
+            Bolt = LightningBolt.Spawn(transform, transparent != null ? transparent : template);
+        }
+        void ReadGrip()
+        {
+            var middle = hand.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "Middle.01.R");
+            var index = hand.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "Index.01.R");
+            var ring = hand.GetComponentsInChildren<Transform>().FirstOrDefault(t => t.name == "Ring.01.R");
+            gripOffset = middle != null ? hand.InverseTransformPoint(Vector3.Lerp(hand.position, middle.position, .65f)) : Vector3.zero;
+            Vector3 fingers = middle != null ? hand.InverseTransformDirection(middle.position - hand.position).normalized : Vector3.up;
+            Vector3 across = index != null && ring != null ? hand.InverseTransformDirection(index.position - ring.position).normalized : Vector3.right;
+            Vector3 normal = -Vector3.Cross(across, fingers).normalized;
+            palmFrame = normal.sqrMagnitude > .001f ? Quaternion.LookRotation(normal, fingers) : Quaternion.identity;
+            foreach (var renderer in actor.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
-                rightForearm = null;
-                rightHand = virtualHands[1] = CreateVirtualHand(rightArm, .4f);
+                if (renderer.sharedMesh == null) continue;
+                var bones = renderer.bones; var poses = renderer.sharedMesh.bindposes;
+                int middleId = Array.IndexOf(bones, middle), indexId = Array.IndexOf(bones, index), ringId = Array.IndexOf(bones, ring), handId = Array.IndexOf(bones, hand);
+                if (middleId < 0 || indexId < 0 || ringId < 0 || handId < 0) continue;
+                Vector3 forward = (poses[middleId].inverse.GetColumn(3) - poses[handId].inverse.GetColumn(3));
+                Vector3 acrossBind = (poses[indexId].inverse.GetColumn(3) - poses[ringId].inverse.GetColumn(3));
+                Vector3 palmNormal = -Vector3.Cross(acrossBind, forward).normalized;
+                for (int i = 0; i < bones.Length && i < poses.Length; i++)
+                {
+                    var bone = bones[i];
+                    if (bone == null || gripFingers.ContainsKey(bone) || !bone.name.EndsWith(".R") ||
+                        !(bone.name.StartsWith("Index.") || bone.name.StartsWith("Middle.") || bone.name.StartsWith("Ring.") || bone.name.StartsWith("Little.") || bone.name.StartsWith("Thumb."))) continue;
+                    int parent = Array.IndexOf(bones, bone.parent); if (parent < 0) continue;
+                    Vector3 axis = poses[i].MultiplyVector(Vector3.Cross(forward, palmNormal)).normalized;
+                    float angle = bone.name.StartsWith("Thumb.") ? 32f : bone.name.Contains(".01.") ? 68f : 74f;
+                    gripFingers.Add(bone, (poses[parent] * poses[i].inverse).rotation * Quaternion.AngleAxis(angle, axis));
+                }
             }
-
-            electricMaterial = new Material(particleMaterial) { name = "Lightning electric lines (runtime)" };
-            electricMaterial.SetTexture("_BaseMap", Texture2D.whiteTexture);
-            electricMaterial.SetColor("_BaseColor", Color.white);
-            electricMaterial.SetColor("_Color", Color.white);
-            handLights = new Light[2];
-            handArcs = new LineRenderer[4];
-            for (int hand = 0; hand < 2; hand++)
-            {
-                var glow = new GameObject(hand == 0 ? "Left lightning hand" : "Right lightning hand");
-                glow.transform.SetParent(transform, false);
-                var light = glow.AddComponent<Light>();
-                light.type = LightType.Point;
-                light.color = new Color(.24f, .73f, 1f);
-                light.range = .82f;
-                light.intensity = .4f;
-                light.shadows = LightShadows.None;
-                handLights[hand] = light;
-                for (int arc = 0; arc < 2; arc++)
-                    handArcs[hand * 2 + arc] = CreateLine(
-                        (hand == 0 ? "Left" : "Right") + " hand lightning " + arc,
-                        6, arc == 0 ? .016f : .045f);
-            }
-            gatheringArc = CreateLine("Lightning gathering between hands", 7, .025f);
-            heldSpear = new[]
-            {
-                CreateLine("Gathered lightning spear core", 9, .025f),
-                CreateLine("Gathered lightning spear glow", 9, .075f)
-            };
-            flyingSpear = new[]
-            {
-                CreateLine("Flying lightning spear core", 9, .038f),
-                CreateLine("Flying lightning spear glow", 9, .11f)
-            };
         }
-
-        private Transform CreateVirtualHand(Transform arm, float side)
+        void Update()
         {
-            var anchor = new GameObject(side < 0f ? "Left lightning hand anchor" : "Right lightning hand anchor").transform;
-            anchor.SetParent(arm, false);
-            anchor.position = actor.TransformPoint(new Vector3(side, 1.06f, .2f));
-            return anchor;
-        }
-
-        private LineRenderer CreateLine(string lineName, int points, float width)
-        {
-            var child = new GameObject(lineName);
-            child.transform.SetParent(transform, false);
-            var line = child.AddComponent<LineRenderer>();
-            line.sharedMaterial = electricMaterial;
-            line.useWorldSpace = true;
-            line.positionCount = points;
-            line.widthMultiplier = width;
-            line.numCornerVertices = 2;
-            line.shadowCastingMode = ShadowCastingMode.Off;
-            line.receiveShadows = false;
-            line.enabled = false;
-            return line;
-        }
-
-        private void Update()
-        {
-            previewTime += Time.deltaTime;
+            float dt = useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime; clock += dt;
             if (!casting) return;
-            elapsed += Time.deltaTime;
-            if (elapsed >= Duration) Destroy(gameObject);
+            elapsed += dt; if (elapsed >= Duration) Destroy(gameObject);
         }
-
-        // Called after Animator evaluation so the sparks and spear stay attached to the posed hands.
+        // Actor calls this after Animator evaluation, for selection as well as casting.
         public void ApplyPose()
         {
-            if (casting && elapsed < Duration) PoseThrowingArm();
-            DrawHandElectricity();
-            DrawHeldSpear();
-            DrawFlyingSpear();
-        }
-
-        private void PoseThrowingArm()
-        {
-            float windup = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / .38f));
-            float throwWeight = hasTarget
-                ? Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - .54f) / (ReleaseDelay - .54f))) : 0f;
-            float relax = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - 1.35f) / .36f));
-            float weight = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / .12f)) * relax;
-            if (rightClavicle != null)
-                rightClavicle.rotation = Quaternion.AngleAxis(27f * rightSide * windup * weight * (1f - throwWeight),
-                    actor.forward) * rightClavicle.rotation;
-            // Hold the spear hand above the head before the forward javelin stroke.
-            Vector3 raised = actor.TransformPoint(new Vector3(rightSide * .27f, 2.05f, -.08f));
-            Vector3 aim = hasTarget ? (target - rightHand.position).normalized : actor.forward;
-            Vector3 extended = actor.TransformPoint(new Vector3(rightSide * .30f, 1.48f, .78f));
-            Vector3 handTarget = Vector3.Lerp(rightHand.position, Vector3.Lerp(raised, extended, throwWeight), windup * weight);
-            Quaternion handRotation = Quaternion.LookRotation(aim, actor.up);
-            if (rightForearm != null)
-                TwoBonePose.Solve(rightArm, rightForearm, rightHand, handTarget,
-                    actor.right * rightSide + actor.forward * .3f, handRotation);
+            PoseArm(); var axis = (actor.forward + actor.up * .12f).normalized;
+            if (casting && hasTarget && elapsed >= ReleaseDelay)
+            {
+                if (!launched) { launchOrigin = GripPosition; launched = true; }
+                float fade = 1f - Mathf.Clamp01((elapsed - ReleaseDelay - FlightDuration) / .12f);
+                Bolt.Render(ProjectilePosition, target - launchOrigin, clock, fade);
+            }
             else
             {
-                Vector3 from = rightHand.position - rightArm.position;
-                Vector3 to = handTarget - rightArm.position;
-                if (from.sqrMagnitude > .0001f && to.sqrMagnitude > .0001f)
-                    rightArm.rotation = Quaternion.FromToRotation(from, to) * rightArm.rotation;
-                rightHand.rotation = handRotation;
+                float fade = casting && !hasTarget ? 1f - Mathf.Clamp01((elapsed - .9f) / .35f) : 1f;
+                Bolt.Render(GripPosition, axis, clock, fade);
             }
         }
-
-        private void DrawHandElectricity()
+        void PoseArm()
         {
-            Transform[] hands = { leftHand, rightHand };
-            float fade = casting ? 1f - Mathf.SmoothStep(0f, 1f,
-                Mathf.Clamp01((elapsed - 1.27f) / .4f)) : 1f;
-            for (int hand = 0; hand < 2; hand++)
+            float lift = Mathf.SmoothStep(0, 1, Mathf.Clamp01(clock / .28f));
+            float stroke = casting && hasTarget ? Mathf.SmoothStep(0, 1, Mathf.Clamp01((elapsed - .12f) / (ReleaseDelay - .12f))) : 0;
+            float relax = casting ? 1f - Mathf.SmoothStep(0, 1, Mathf.Clamp01((elapsed - 1.05f) / .30f)) : 1f;
+            float weight = lift * relax;
+            if (clavicle != null) clavicle.rotation = Quaternion.AngleAxis(27f * side * weight * (1f - stroke), actor.forward) * clavicle.rotation;
+            Vector3 raised = actor.TransformPoint(new Vector3(side * .27f, 2.05f, -.08f));
+            Vector3 extended = actor.TransformPoint(new Vector3(side * .30f, 1.48f, .78f));
+            Vector3 desired = Vector3.Lerp(hand.position, Vector3.Lerp(raised, extended, stroke), weight);
+            Quaternion rotation = Quaternion.LookRotation(actor.right * side, actor.up) * Quaternion.Inverse(palmFrame);
+            rotation = Quaternion.Slerp(hand.rotation, rotation, weight);
+            if (forearm != null) TwoBonePose.Solve(arm, forearm, hand, desired, actor.right * side + actor.forward * .3f, rotation);
+            else
             {
-                handLights[hand].transform.position = hands[hand].position;
-                handLights[hand].intensity = (.32f + .16f * Mathf.Sin(previewTime * 27f + hand)) * fade;
-                for (int arc = 0; arc < 2; arc++)
-                {
-                    var line = handArcs[hand * 2 + arc];
-                    line.enabled = fade > .01f;
-                    if (!line.enabled) continue;
-                    Vector3 center = hands[hand].position;
-                    for (int point = 0; point < line.positionCount; point++)
-                    {
-                        float phase = previewTime * 18f + hand * 2.3f + arc * 1.7f + point * 2.4f;
-                        float along = (point / 5f - .5f) * .28f;
-                        line.SetPosition(point, center + actor.up * along +
-                            actor.right * Mathf.Sin(phase) * .09f + actor.forward * Mathf.Cos(phase * 1.3f) * .075f);
-                    }
-                    line.startColor = line.endColor = arc == 0 ? CoreColor : GlowColor;
-                }
+                var from = hand.position - arm.position; var to = desired - arm.position;
+                if (from.sqrMagnitude > .001f && to.sqrMagnitude > .001f) arm.rotation = Quaternion.FromToRotation(from, to) * arm.rotation;
+                hand.rotation = rotation;
             }
-            float gather = 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(previewTime / .72f));
-            gatheringArc.enabled = gather > .02f && !casting;
-            if (gatheringArc.enabled)
-            {
-                Vector3 from = leftHand.position;
-                Vector3 to = rightHand.position;
-                for (int point = 0; point < gatheringArc.positionCount; point++)
-                {
-                    float fraction = point / 6f;
-                    float jag = point == 0 || point == 6 ? 0f :
-                        Mathf.Sin(previewTime * 37f + point * 5.3f) * .07f;
-                    gatheringArc.SetPosition(point, Vector3.Lerp(from, to, fraction) + actor.up * jag);
-                }
-                gatheringArc.startColor = gatheringArc.endColor = new Color(.55f, .94f, 1f, gather);
-            }
+            float gripWeight = weight * (!casting || !hasTarget ? 1f : 1f - Mathf.SmoothStep(0, 1, Mathf.Clamp01((elapsed - ReleaseDelay) / .10f)));
+            foreach (var finger in gripFingers) finger.Key.localRotation = Quaternion.Slerp(finger.Key.localRotation, finger.Value, gripWeight);
         }
-
-        private void DrawHeldSpear()
-        {
-            float gather = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(previewTime / .68f));
-            float fade = casting && hasTarget
-                ? 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - .62f) / .2f))
-                : casting ? 1f - Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((elapsed - 1.05f) / .35f)) : 1f;
-            Vector3 axis = (actor.up * .48f + actor.forward * .88f).normalized;
-            Vector3 center = rightHand.position + axis * .24f;
-            DrawSpear(heldSpear, center, axis, Mathf.Max(.02f, gather) * fade, previewTime);
-        }
-
-        private void DrawFlyingSpear()
-        {
-            if (!casting || !hasTarget || elapsed < ReleaseDelay)
-            {
-                foreach (var line in flyingSpear) line.enabled = false;
-                return;
-            }
-            if (!launched)
-            {
-                launchOrigin = rightHand.position + actor.forward * .25f;
-                launched = true;
-            }
-            bool inFlight = elapsed < ReleaseDelay + FlightDuration;
-            Vector3 axis = (target - launchOrigin).normalized;
-            DrawSpear(flyingSpear, ProjectilePosition, axis, inFlight ? 1f : 0f, elapsed * 2f);
-        }
-
-        private void DrawSpear(LineRenderer[] lines, Vector3 center, Vector3 axis, float scale, float phase)
-        {
-            for (int i = 0; i < lines.Length; i++)
-            {
-                var line = lines[i];
-                line.enabled = scale > .025f;
-                if (!line.enabled) continue;
-                Vector3 side = Vector3.Cross(axis, actor.right).normalized;
-                if (side.sqrMagnitude < .001f) side = actor.forward;
-                for (int point = 0; point < line.positionCount; point++)
-                {
-                    float length = (point / 8f - .34f) * 1.12f * scale;
-                    float jag = point == 0 || point == 8 ? 0f : Mathf.Sin(point * 8.7f + phase * 14f) * .04f * scale;
-                    line.SetPosition(point, center + axis * length + side * jag);
-                }
-                line.startColor = line.endColor = i == 0 ? CoreColor : GlowColor;
-            }
-        }
-
-        private void OnDestroy()
-        {
-            if (electricMaterial != null) Destroy(electricMaterial);
-            if (virtualHands != null)
-                foreach (var hand in virtualHands)
-                    if (hand != null) Destroy(hand.gameObject);
-        }
+        void OnDestroy() { if (virtualHand != null) Destroy(virtualHand.gameObject); }
     }
 }

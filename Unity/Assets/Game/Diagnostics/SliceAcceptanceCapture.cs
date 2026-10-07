@@ -76,6 +76,13 @@ namespace YuanQi3D.Diagnostics
         private IEnumerator Run()
         {
             yield return new WaitForSecondsRealtime(.7f);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-lightningDuangReview") >= 0)
+            {
+                deadline = Time.realtimeSinceStartup + 100f;
+                yield return LightningDuangAcceptance.Run(directory);
+                Application.Quit(0);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-duangReview") >= 0)
             {
                 deadline = Time.realtimeSinceStartup + 100f;
@@ -430,7 +437,7 @@ namespace YuanQi3D.Diagnostics
                 yield return new WaitForSecondsRealtime(.8f);
                 var lightning = actor.GetComponentInChildren<LightningSkillVfx>();
                 if (lightning == null || !actor.GetComponentsInChildren<LineRenderer>()
-                    .Any(line => line.name == "Gathered lightning spear core" && line.enabled))
+                    .Any(line => line.name == "Lightning bolt core" && line.enabled))
                     throw new InvalidOperationException("Lightning did not gather into a spear during selection.");
                 yield return Capture("lightning-selected-spear");
                 lightningBattle.CurrentBattle.Confirm(2, "Energy", 0);

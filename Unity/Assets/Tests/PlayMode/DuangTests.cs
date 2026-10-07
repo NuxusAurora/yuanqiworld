@@ -16,7 +16,7 @@ namespace YuanQi3D.Tests
     public sealed class DuangTests
     {
         [UnityTest]
-        public IEnumerator PreviewDoesNotCastAndBackReleasesItsAudioAndMeshResources()
+        public IEnumerator PreviewHoldsExactlyOneTileThenConfirmationContinuesSamePanelAndBackCleansIt()
         {
             yield return EnterBattle(1);
             var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
@@ -24,9 +24,29 @@ namespace YuanQi3D.Tests
             battle.Menu.Cards.Single(c => c.Key == "Duang").Activate();
             var shield = battle.View.Actors[0].GetComponentInChildren<DuangShield>();
             Assert.That(shield, Is.Not.Null); Assert.That(shield.IsCasting, Is.False);
-            Assert.That(GameObject.Find("DuangShield_FX"), Is.Null);
+            Assert.That(shield.WorldRoot, Is.Not.Null);
+            var root = shield.WorldRoot; var material = shield.ShieldMaterial;
+            yield return new WaitForSeconds(1.2f);
+            Assert.That(material.GetFloat("_Layer"), Is.EqualTo(1f));
+            Assert.That(material.GetFloat("_Fold"), Is.Zero);
+            Assert.That(shield.LastAudioClip, Is.Null); Assert.That(shield.HumPlaying, Is.False);
+            Assert.That(shield.BulletImpactCount + shield.ElectricImpactCount, Is.Zero);
+            battle.CurrentBattle.Confirm(2, "Energy", 0);
+            Assert.That(battle.ConfirmAction("Duang", 0), Is.True);
+            Assert.That(shield.WorldRoot, Is.SameAs(root)); Assert.That(shield.ShieldMaterial, Is.SameAs(material));
+            yield return new WaitForSeconds(.35f);
+            Assert.That(material.GetFloat("_Layer"), Is.GreaterThan(1f));
+            battle.GetComponent<BattlePresentationPlayer>().Cancel(); yield return null; yield return null;
+            Assert.That(shield == null, Is.True);
+
+            yield return EnterBattle(1);
+            battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            battle.Menu.OpenCategory(BattleCardCategory.Foundation);
+            battle.Menu.Cards.Single(c => c.Key == "Duang").Activate();
+            shield = battle.View.Actors[0].GetComponentInChildren<DuangShield>();
             battle.Menu.Back(); yield return null; yield return null;
             Assert.That(shield == null, Is.True);
+            Assert.That(GameObject.Find("DuangShield_FX"), Is.Null);
         }
         [UnityTest]
         public IEnumerator DefenderAloneUnfoldsInFrontWithNoInventedAttacksThenFoldsAndExits()
@@ -42,6 +62,9 @@ namespace YuanQi3D.Tests
             Assert.That(shield.WorldRoot.GetComponentInChildren<MeshFilter>().sharedMesh.vertexCount, Is.EqualTo(81 * 4));
             yield return Until(() => shield.Elapsed > 3.7f);
             Assert.That(shield.BulletImpactCount + shield.ElectricImpactCount, Is.Zero);
+            Assert.That(shield.LastAudioClip.name, Does.Not.StartWith("DuangSfx_ping"));
+            Assert.That(shield.LastAudioClip.name, Is.Not.EqualTo("DuangSfx_drop"));
+            Assert.That(shield.LastAudioClip.name, Is.Not.EqualTo("DuangSfx_zap"));
             Assert.That(shield.ShieldMaterial.GetVector("_Bolt").z, Is.LessThan(0));
             Assert.That(shield.WorldRoot.Find("Gun"), Is.Null); Assert.That(shield.WorldRoot.Find("StormOrb"), Is.Null);
             yield return Until(() => shield.Elapsed > 5.05f);

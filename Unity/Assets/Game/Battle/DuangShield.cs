@@ -13,7 +13,7 @@ public sealed class DuangShield : MonoBehaviour, ISkillVfx
     const float volume = .65f, spatialBlend = 0f;
     Shader holoShader, unlitShader, litShader;
     readonly DuangSfx synthesis = new DuangSfx();
-    public bool IsCasting => fx != null;
+    public bool IsCasting => casting && fx != null;
     public float Elapsed => fx?.t ?? 0;
     public int BulletImpactCount { get; private set; }
     public int ElectricImpactCount { get; private set; }
@@ -23,7 +23,7 @@ public sealed class DuangShield : MonoBehaviour, ISkillVfx
     public Material ShieldMaterial => fx?.shMat;
     public AudioClip LastAudioClip { get; private set; }
     public bool HumPlaying => sfxHum != null && sfxHum.isPlaying;
-    bool useUnscaledTime;
+    bool useUnscaledTime, casting;
     public static DuangShield Spawn(Transform owner, bool unscaledTime = false)
     {
         var go = new GameObject("Duang shield skill VFX"); go.transform.SetParent(owner, false);
@@ -85,16 +85,33 @@ public sealed class DuangShield : MonoBehaviour, ISkillVfx
         foreach (var o in new Object[] { tileMesh, quadMesh, flatQuad, crossQuad, softTex, gridTex, brassMat }) if (o) Destroy(o);
     }
     // Each defender owns one world panel. Attack playback may extend its open time.
-    public void BeginCast(Vector3 ground, Vector3 incomingDirection)
+    public void BeginPreview(Vector3 ground, Vector3 incomingDirection)
     {
         if (fx != null) return;
-        parts.scale = effectScale;
+        CreatePanel(ground, incomingDirection);
+        UpdatePreview(0);
+    }
+    public void BeginCast(Vector3 ground, Vector3 incomingDirection)
+    {
+        if (IsCasting) return;
+        if (fx == null) CreatePanel(ground, incomingDirection);
+        SetWorldAnchor(fx.root, ground, incomingDirection);
+        casting = true; fx.t = 0;
+        UpdateFx(0);
+    }
+    void SetWorldAnchor(Transform root, Vector3 ground, Vector3 incomingDirection)
+    {
         incomingDirection.y = 0;
         if (incomingDirection.sqrMagnitude < .001f) incomingDirection = -transform.parent.forward;
         Vector3 normal = -incomingDirection.normalized;
+        root.SetPositionAndRotation(ground + normal * .6f, Quaternion.LookRotation(Vector3.Cross(normal, Vector3.up), Vector3.up));
+    }
+    void CreatePanel(Vector3 ground, Vector3 incomingDirection)
+    {
+        parts.scale = effectScale;
         var f = new Fx();
         f.root = new GameObject("DuangShield_FX").transform;
-        f.root.SetPositionAndRotation(ground + normal * .6f, Quaternion.LookRotation(Vector3.Cross(normal, Vector3.up), Vector3.up));
+        SetWorldAnchor(f.root, ground, incomingDirection);
         f.root.localScale = Vector3.one * effectScale;
 
         // 盾面：立在根节点 x=0 平面，本地 +Z（法线）朝向攻击者 +X
@@ -129,7 +146,6 @@ public sealed class DuangShield : MonoBehaviour, ISkillVfx
         f.arcGlow = new Ribbon("DuangArcGlow", f.root, ParticleMat(null, true), Hex(0x8f7dff));
 
         fx = f;
-        UpdateFx(0);
     }
 
     // ================================================================
@@ -143,7 +159,7 @@ public sealed class DuangShield : MonoBehaviour, ISkillVfx
     }
     public void Hit(Vector3 worldContact, bool electric)
     {
-        if (fx == null) return;
+        if (!IsCasting) return;
         var f = fx; LastContact = worldContact;
         var local = f.shield.InverseTransformPoint(worldContact);
         var p2 = new Vector2(Mathf.Clamp(local.x,-HALF,HALF),Mathf.Clamp(local.y,-HALF,HALF));
@@ -172,9 +188,20 @@ public sealed class DuangShield : MonoBehaviour, ISkillVfx
     {
         parts.scale=effectScale;
         float dt = useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
-        UpdateHum(); UpdateFx(dt); parts.Update(dt);
+        UpdateHum();
+        if (casting) UpdateFx(dt); else UpdatePreview(dt);
+        parts.Update(dt);
     }
     public void ApplyPose() { }
+
+    void UpdatePreview(float dt)
+    {
+        if (fx == null) return;
+        fx.t += dt;
+        fx.shMat.SetFloat(ID_TimeS, fx.t);
+        fx.shMat.SetFloat(ID_Layer, 1f); fx.shMat.SetFloat(ID_Fold, 0f); fx.shMat.SetFloat(ID_Alpha, .85f);
+        SetAlpha(fx.backMat, mainColor, 0); SetAlpha(fx.brMat, hotColor, 0); SetAlpha(fx.baseMat, mainColor, 0);
+    }
 
     void UpdateFx(float dt)
     {
@@ -184,7 +211,7 @@ public sealed class DuangShield : MonoBehaviour, ISkillVfx
         m.SetFloat(ID_TimeS, t);
 
         // ---- 逐层展开 / 收起 ----
-        float layer = Seg(t, 0, T_OPEN) * 5.4f; m.SetFloat(ID_Layer, layer);
+        float layer = 1f + Seg(t, 0, T_OPEN) * 4.4f; m.SetFloat(ID_Layer, layer);
         m.SetFloat(ID_Fold, Seg(t, foldAt, foldAt + .7f) * 5.2f);
         int ring = Mathf.Min(4, Mathf.FloorToInt(layer));
         while (ring > f.ring)

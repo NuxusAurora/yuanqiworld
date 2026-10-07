@@ -1,12 +1,22 @@
 # 新 Agent 运行指南
 
+## 闪电举过头顶投掷与 Duang 单格预览（2026-10-07）
+
+- 闪电在第3局元素 → 初级元素选中后，右手握住独立蓝紫分叉闪电举过头顶；确认合法目标后前挥，0.48秒从实际握持点投出，飞行0.48秒。取消/切换释放预览，海滩冻结使用席位非缩放时钟。原元气、伤害、格挡和空目标行为保持。
+- Duang在基础分类选中时只展开中央1×1方格，确认后沿用同一实例完全展开9×9。仅实际格挡枪/闪电触发受击涟漪/掉弹/电流及受击声，展开/嗡鸣/收起声保留。
+- 独立视觉 `Unity/Assets/Game/Battle/LightningBolt.cs` 接受位置/方向/时钟；骨架与投掷适配 `LightningSkillVfx.cs`，只读结果及到达通知 `Skills/LightningPresentation.cs`。Duang的BeginPreview/BeginCast见 `DuangShield.cs` 和 `Skills/DuangPresentation.cs`。边界记录 `Design/LIGHTNING_THROW_PREVIEW.md`。
+- FIFO验证助手 `Generated/Validation/lightning-duang-preview-20261007/helpers/check_preview.py`；PlayMode过滤 `DuangTests;LightningSkillVfxTests;DragonShieldTests;ThunderboltSkillVfxTests;SliceFlowTests`，EditMode沿用Duang资源/注册器和已移植规则。标准build并保存完整独立Player。
+- 实机参数 `-acceptanceCapture -lightningDuangReview -acceptanceOutput <全新绝对目录>`；检查退出0/LIGHTNING_DUANG_PASS和全部截图，特别是握持近景、选中已举过头顶、确认前挥/离手飞行、实际盾面电流、Duang中央单格/完全展开。Diagnostics放慢投掷采样，不改变正常游戏速度。
+- 最新固定副本 `Generated/Acceptance/lightning-duang-preview-20261007/Player/SingleGunSlice.exe`，证据take-01，12图实际查看。FIFO #366运行64/64，#367资产/规则59/59，#368构建成功；构建前后及实机后摘要一致。飞行总览两端人物部分裁切，握持/前挥近景完整，普通游戏镜头未改。
+- 声音输出复录：`rtk proxy uv run --python 3.11 --with PyAudioWPatch python Generated/Validation/lightning-duang-preview-20261007/helpers/record_preview.py --player Generated/Acceptance/lightning-duang-preview-20261007/Player/SingleGunSlice.exe --output Generated/Acceptance/lightning-duang-preview-20261007/<全新take> --mode gameplay --timeout 100`。仅采集系统输出，`analyze_preview.py <take目录> Player`核对PASS、12图清单、无受击阶段hum/fold且无受击声、PCM及源码回执；仍须实际查看PNG与评审音色。
+
 ## Duang 方形全息护盾（2026-10-07）
 
-- 正式入口 `Builds/SingleGunSlice.exe`；第一局基础 → Duang 即可选择，无需目标、0 元气。身前 0.6m 展开 9×9 五圈蓝色网格、背板与角框，受击涟漪/火花/弹头拍扁落地，闪电格挡时电流爬行，最后由外向内收起。规则继续决定格挡；2 攻闪电可挡，4 攻霹雳仍穿透。
+- 正式入口 `Builds/SingleGunSlice.exe`；第一局基础 → Duang 即可选择，无需目标、0 元气。选中在身前0.6m显示中央单格，确认后展开9×9五圈蓝色网格、背板与角框。格挡枪时涟漪/火花/弹头拍扁落地，格挡闪电时电流爬行，最后由外向内收起。规则继续决定格挡；2攻闪电可挡，4攻霹雳仍穿透。
 - 源码 `Unity/Assets/Game/Battle/DuangShield.cs`、`DuangSfx.cs`、`DuangShieldHolo.shader`、`Skills/DuangPresentation.cs`；唯一注册器连接现有枪/电系演出。构建材质 `Unity/Assets/Resources/YuanQi/Battle/VFX/Duang/`。原稿及哈希 `Reference/VFX/Duang-sources.json`；边界 `Design/DUANG_PRESENTATION.md`。
 - 按本页 FIFO 规则运行 `Generated/Validation/duang-shield-20261007/helpers/check_duang.py`：EditMode `DuangAssetTests;PresentationAssetTests;ExtendedClassicRuleTests;FullClassicRosterTests`，PlayMode `DuangTests;DragonShieldTests;LightningSkillVfxTests;ThunderboltSkillVfxTests;SliceFlowTests`。标准 `validate.py build` 更新正式程序。
 - 实机复验参数 `-acceptanceCapture -duangReview -acceptanceOutput <全新绝对目录>`。检查退出0/DUANG_PASS及全部 PNG，包含展开/背板/角框/侧面间隙/收起、真实枪击/涟漪/掉弹、闪电电流、三席位共享盾及清空。正常速度合成音频事件记录 `audio-events.csv`；技术结果不代替用户听感或真人输入验收。
-- 固定副本 `Generated/Acceptance/duang-shield-20261007/PlayerFinal/SingleGunSlice.exe`，最终证据 `take-02/`，11图/音频/analysis.json全部保留。FIFO #357资产59/59、#360运行62/62、#362构建成功；构建与实机源码回执Matched。菜单确认前不展开；海滩冻结使用注入的非缩放时钟。最后三席位正常速度，其余短动作放慢采样；诊断镜头聚焦防守者，部分射手在画外。
+- 原始接入阶段固定副本 `Generated/Acceptance/duang-shield-20261007/PlayerFinal/SingleGunSlice.exe`，证据 `take-02/`，11图/音频/analysis.json保留。FIFO #357资产59/59、#360运行62/62、#362构建成功；回执Matched。该历史副本菜单确认前不展开，尚未包含后来单格预览；最新两阶段入口见本页开头。最后三席位正常速度，其余短动作放慢采样。
 - 输出回环复验：`rtk proxy uv run --python 3.11 --with PyAudioWPatch python Generated/Validation/duang-shield-20261007/helpers/record_duang.py --player Generated/Acceptance/duang-shield-20261007/PlayerFinal/SingleGunSlice.exe --output Generated/Acceptance/duang-shield-20261007/<全新take> --mode gameplay --timeout 100`。仅采集系统声音输出；结果检查器 `analyze_capture.py <上述take路径> PlayerFinal` 核对图片、事件、PCM与源码回执。
 
 ## 龙盾头部前上方与挡龙爪（2026-10-07）
