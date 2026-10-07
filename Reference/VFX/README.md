@@ -1,5 +1,12 @@
 # 用户提供的技能特效来源
 
+## 龙爪 DragonClawStrike（2026-10-07）
+
+- 用户提供 `C:/Users/jacky/Downloads/DragonClawStrike.cs`，原稿逐字节保存为 `DragonClawStrike.cs.source.txt`，SHA-256 `617d82f7ed327e89131b17663b21c0066c3ebf024858057b9fd199457e9e8ed1`。原注释中的点击、循环和震屏是演示说明，接入由用户指定的手掌同步挥动与项目边界决定。
+- 当前基础“龙爪”经唯一 `SkillPresentationRegistry` 接入 `Skills/DragonClawPresentation.cs → DragonClawSkillVfx → DragonClawStrike`。使用者张开右掌蓄势和前下挥，目标身旁出现原稿鳞掌、四根反弯骨爪；两者共享施法时间和挥动角，0.5–0.62 秒猛挥，0.62 秒同步原命中音效/受击，爪尖回拖撕出四道爪痕，散尘并在约 3 秒清除。默认尺度 0.75。
+- 保留原骨爪几何、拖尾、碎石、尘环和地面贴图；格挡不生成地面撕裂/命中爆散，镜像按现有 Reflected 结算返回施法者，对空只有手掌动作。当前 4 元气消耗、攻防与其他龙势定义未改。旧目录为空，依据当前已移植技能/规则资产。
+- 移除输入、自动播放/循环、独立 Update 时间、相机访问/震动和 Shader.Find。交叉烟尘面无需读取相机；三份 Resources 材质显式保留 URP Lit/Particles Unlit，普通 Alpha Blend，不增加光源/Bloom。每实例拥有网格、贴图、材质和视觉随机数；世界根节点不随施法者移动/倒地，结束/取消回收。
+
 ## 光明 LightNova 与净化 DarkOrb（2026-10-07）
 
 - 用户提供 `C:/Users/jacky/Downloads/LightNova.cs` 与 `DarkOrb.cs`。原稿逐字节保存为同目录 `.cs.source.txt`；SHA-256 分别为 `fced8f9c6c91d61f48e1c7afce7db977b7abaeebc6d53564e16551b6599c0697`、`de70cfc8cc53027b05b35141b550a0a918cfbd03d09659131f4f4ab56866cc95`。附带注释是演示说明；实际接入遵照用户要求与项目边界。

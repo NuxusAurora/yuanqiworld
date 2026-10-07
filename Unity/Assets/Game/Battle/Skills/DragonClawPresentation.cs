@@ -1,0 +1,42 @@
+using System.Collections;
+using UnityEngine;
+using YuanQi.Battle.Resolution;
+
+namespace YuanQi3D.Battle
+{
+    internal sealed class DragonClawPresentation : VfxSkillPresentation<DragonClawSkillVfx>
+    {
+        public DragonClawPresentation(CombatantPresentation owner) : base(owner) { }
+        protected override DragonClawSkillVfx Create() => DragonClawSkillVfx.Spawn(Owner.transform);
+
+        public override IEnumerator Play(SkillPlaybackContext context)
+        {
+            var result = context.Result;
+            var origin = context.Actor(result.CasterId);
+            bool reflected = result.ResolutionType == ResolutionType.Reflected;
+            Vector3 ground = result.TargetId == 0 ? origin.transform.position + origin.transform.forward * 3f :
+                context.Actor(result.TargetId).transform.position;
+            context.PlayAudio(result.SkillId, "release");
+            Cast(DragonClawSkillVfx.Duration + (reflected ? DragonClawSkillVfx.ReflectionDelay : 0f),
+                effect => effect.BeginCast(ground, result.TargetId != 0, result.Outcome == SliceOutcome.Hit, reflected));
+            if (result.TargetId != 0)
+            {
+                yield return new WaitUntil(() => Effect == null || Effect.HasStruck);
+                if (Effect == null) yield break;
+                if (result.Outcome == SliceOutcome.Hit && !reflected)
+                {
+                    context.PlayAudio(result.SkillId, "impact");
+                    context.Actor(result.TargetId).PlayHit(context.TargetDefeated);
+                }
+                if (reflected)
+                {
+                    yield return new WaitUntil(() => Effect == null || Effect.HasReturned);
+                    if (Effect == null) yield break;
+                    context.PlayAudio(result.SkillId, "impact");
+                    origin.PlayHit(context.CounterVictimDefeated);
+                }
+            }
+            yield return new WaitUntil(() => Effect == null);
+        }
+    }
+}

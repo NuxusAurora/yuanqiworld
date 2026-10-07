@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using YuanQi.Battle.Skills;
 namespace YuanQi3D.Battle
 {
-    // The only composition list for element presentation. Each actor owns its own handler instances.
+    // The only composition list for featured skill presentation. Each actor owns its own handlers.
     public static class SkillPresentationRegistry
     {
         private sealed class Definition
@@ -22,7 +22,8 @@ namespace YuanQi3D.Battle
                 {SkillId.Thunderbolt, new Definition(actor => new ThunderboltPresentation(actor))},
                 {SkillId.Trap, new Definition(actor => new TrapPresentation(actor))},
                 {SkillId.Ice, new Definition(actor => new IcePresentation(actor))},
-                {SkillId.Fire, new Definition(actor => new FirePresentation(actor))}
+                {SkillId.Fire, new Definition(actor => new FirePresentation(actor))},
+                {SkillId.DragonClaw, new Definition(actor => new DragonClawPresentation(actor))}
             };
         public static bool Supports(SkillId skill) => Factories.ContainsKey(skill);
         public static bool UsesInheritedAudio(SkillId skill) =>

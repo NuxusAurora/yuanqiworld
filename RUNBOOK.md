@@ -1,5 +1,13 @@
 # 新 Agent 运行指南
 
+## 龙爪手掌与目标旁同步挥击（2026-10-07）
+
+- 正式入口 `Builds/SingleGunSlice.exe`；积攒 4 元气后，在物理 → 龙势 → 龙爪确认合法目标。右手张开，目标身旁鳞掌/四骨爪同步蓄势、前下挥；0.62 秒命中，回拖爪痕/碎石/烟尘，约 3 秒清除。其他龙势保持当前定义。
+- 源入口 `Unity/Assets/Game/Battle/DragonClawStrike.cs`、`DragonClawSkillVfx.cs`、`Skills/DragonClawPresentation.cs` 与唯一注册器；构建材质 `Unity/Assets/Resources/YuanQi/Battle/VFX/DragonClawStrike/`；原稿及哈希 `Reference/VFX/`。手指从当前 FBX bind pose 展开；只读结算提供目标/命中/反弹，不改规则/数值/音频。
+- FIFO 定向测试：EditMode `DragonClawVfxAssetTests;PresentationAssetTests`，PlayMode `DragonClawSkillVfxTests;FireSkillVfxTests;SliceFlowTests`。覆盖同步/手指、第三席位、格挡/镜像/对空、世界固定、独立资源/随机数和取消无迟发命中。标准构建仍按下方 `validate.py build`。
+- 可见 Player 复验 `-acceptanceCapture -dragonClawReview -acceptanceOutput <全新绝对目录>`。`Diagnostics/DragonClawAcceptance.cs` 经实际菜单/控制器捕获手掌、目标旁凝现、同步猛挥、拖尾/爪痕/烟尘、四爪侧背面、倒地/消散、双爪格挡、镜像和对空；退出 0、`DRAGON_CLAW_PASS` 后仍须查看所有 PNG 与 Player 日志。短动作以 0.3/0.4 倍时间采样，正式游戏正常速度。
+- 专属证据 `Generated/Validation/dragon-claw-sync-20261007/` 与 `Generated/Acceptance/dragon-claw-sync-20261007/`；任务助手持久保存在 Validation 的 `helpers/`。
+
 ## 光明 LightNova 与击杀黑暗净化（2026-10-07）
 
 - 正式入口 `Builds/SingleGunSlice.exe`；第 2 局在元素 → 初级元素选择光明（无需单选目标）。保留双手画圈手势，脚下法阵/光柱蓄力约 1.05 秒，金白双层光墙 360° 扩散到 26 米，约 5.75 秒结束。若规则判定黑暗被光明击杀，在光墙到达时播放黑暗球挣扎/裂光/碎裂净化/光点升空，随后原倒地；多个光明不重复生成净化。

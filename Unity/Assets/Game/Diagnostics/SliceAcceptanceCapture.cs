@@ -76,6 +76,12 @@ namespace YuanQi3D.Diagnostics
         private IEnumerator Run()
         {
             yield return new WaitForSecondsRealtime(.7f);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-dragonClawReview") >= 0)
+            {
+                yield return DragonClawAcceptance.Run(directory);
+                Application.Quit(0);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-fireReview") >= 0)
             {
                 yield return FireVfxAcceptance.Run(directory);

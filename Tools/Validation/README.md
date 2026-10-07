@@ -25,6 +25,8 @@ rtk proxy python Tools/Validation/validate.py all
 
 ## AI 运行验收
 
+龙爪复验：`-acceptanceCapture -dragonClawReview -acceptanceOutput <全新绝对目录>`。从物理 → 龙势实际选择基础龙爪，确认后截图开放手掌、目标旁凝现、同步蓄势/猛挥、四爪拖尾/地面撕裂/烟尘、侧背面、倒地和消散；重新开局检查格挡、镜像返回和对空仅手势。`result.txt` 应为 `DRAGON_CLAW_PASS`、退出 0；须查看全部 PNG，技术结果不代替画面审查。PlayMode `DragonClawSkillVfxTests` 覆盖同钟、骨骼手指、目标第三席位、结果分支、世界锚点、随机数隔离和取消回收；EditMode `DragonClawVfxAssetTests` 检查三个构建材质。测试及构建经 FIFO，证据在 `Generated/Validation/dragon-claw-sync-20261007/` 与 `Generated/Acceptance/dragon-claw-sync-20261007/`。
+
 光明复验：`-acceptanceCapture -lightReview -acceptanceOutput <全新绝对目录>`。`Diagnostics/LightNovaAcceptance.cs` 通过原菜单/结算入口确认光明对黑暗，捕获手势、脚下法阵和光柱、360° 双层光墙、黑暗球挣扎裂光/净化碎片烟雾/光点升空及倒地、远处光墙和消散；另验证无黑暗时无净化及取消。`result.txt` 应为 `LIGHT_VFX_PASS`，退出 0，仍须检查所有图片和 Player 日志。部分采样使用 0.3 倍时间便于看清过程，不称为正常速度真人输入验收。PlayMode `LightSkillVfxTests` 覆盖波前同步、结算筛选、多人唯一实例、世界固定、独立随机数、实际碎裂信号、未到达实例的退出保护和资源回收；EditMode `HolyVfxAssetTests` 核对六个构建材质模板。
 
 `-darkReview` 由独立 `Diagnostics/DarkBeamAcceptance.cs` 展示新 DarkBeam 的两段：准备的小黑点、吸入黑雾、长成黑球与保持；使用时延续原实例、射线伸展、命中及地面侵蚀，随后检查陷阱反弹、同级格挡、对空黑球和取消。参数 `-acceptanceCapture -darkReview -acceptanceOutput <全新绝对目录>`；退出 0、`DARK_VFX_PASS` 为技术边界结果，另须查看实际 PNG。诊断短暂放慢时间捕捉 0.14 秒的伸展，正常玩法时序不变。定向测试为 `DarkSkillVfxTests;TrapSkillVfxTests`，仍经 FIFO 队列。

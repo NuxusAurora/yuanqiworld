@@ -1,5 +1,21 @@
 # 当前交接（2026-10-07）
 
+## 最新：龙爪手掌与目标旁同步挥击（2026-10-07）
+
+已将用户下载的 `DragonClawStrike.cs` 接入基础龙爪。使用者张开右掌蓄势、前下挥，原稿鳞掌/四根反弯骨爪在选定目标身旁凝现；手掌和龙爪共享时钟与挥动曲线，0.5–0.62 秒猛挥，实际扣地时衔接既有命中音效/受击，随后四道爪痕、拖尾、尘环/碎石与散尘，约 3 秒清除。尺度 0.75，4 元气及原攻防/目标规则保持。格挡挥爪但不撕裂地面；镜像先在目标旁挥爪，0.82 秒后返回施法者并沿用原倒地；对空只有手掌动作。
+
+入口 `Battle/DragonClawStrike.cs`、`DragonClawSkillVfx.cs`、`Skills/DragonClawPresentation.cs` 及唯一注册器。原稿逐字节保存于 `Reference/VFX/DragonClawStrike.cs.source.txt`，SHA-256 `617d82f7ed327e89131b17663b21c0066c3ebf024858057b9fd199457e9e8ed1`。原注释是演示说明；移除点击、自动循环、独立计时、相机震动/访问和 Shader.Find。三个 Resources 材质明确保留普通 URP Lit 与 Particles/Unlit，普通 Alpha Blend，无新光源/Bloom。手指按当前蒙皮 bind pose 展开，未改角色/音频/领域资产。旧目录为空，依据当前已移植规则。
+
+验证经 FIFO：#342 资产 11/13，发现碎石模板实际是 Particles/Lit；改用当前 URP Lit GUID。#343 资产 12/13，Lit 导入默认 `_BlendModePreserveSpecular=1` 改写普通混合，关闭后 **#344 资产 13/13**。同轮运行 **44/46**：龙爪对空断言没有等原流程的 0.75 秒尾段，镜像离场复现 Unity 先销毁世界节点后 Cleanup 再访问的异常；分别改测试等待和清理空检查，**#345 龙爪 6/6 全通过**，前后摘要 `80bc0df983f3536fac9f91cf1d75cdf7808dba32390617b2683be9e8d8535b21` 一致。#344 的烈焰/场景流程 40/40 为相邻回归，未称为全仓库测试通过。证据 `Generated/Validation/dragon-claw-sync-20261007/`。
+
+**#346 首版、#347 最终标准 Windows 构建成功**。首版实机退出 0/PASS，但总览裁掉蓄势龙爪；仅放宽 Diagnostics 镜头后重建。最终前后及实机后源摘要一致 `70f126afd6b269d16f88cf354638cef8d2c4bc1af2f5af610f16139d6cd2279d`、回执 Matched，证据 `Generated/Validation/20261007T140659980474Z/`。正式 `Builds/SingleGunSlice.exe` 已更新；完整独立最终 Player 为 `Generated/Acceptance/dragon-claw-sync-20261007/PlayerFinal/`。take-02 **退出 0、DRAGON_CLAW_PASS**，全部 12 张 PNG 已实际查看，含开放手掌、目标旁凝现、同步蓄势/下挥、四爪侧背面/拖尾/烟尘、倒地/消散、双爪格挡、镜像和对空。无脚本/材质/资源异常；仅 D3D12 info queue 查询提示。部分采样以 0.3/0.4 倍时间运行，不代替真人输入或原音效专项试听。最终只改 Diagnostics，运行功能代码与 #345 一致。
+
+解耦复查通过，限本次调用链：规则拥有结算；每席位处理器只读取目标/命中/反弹，手势适配器拥有统一时钟和现有骨架，纯龙爪接受位置/方向/命中开关/时钟，不读 UI/输入/相机或写玩法。世界节点、网格/材质/贴图、视觉随机数由实例拥有并在结束/取消/场景卸载清理，世界锚点不随施法者移动或倒地；相关隔离/取消/三席位/反弹回归通过。现有 CharacterRig、TwoBonePose 与注册器的必要依赖保持单向。
+
+源码、材质/meta、原稿与文档按本次范围本地提交，不推送。证据与完整 Player 在忽略的 Validation/Acceptance，复验助手在 `Generated/Validation/dragon-claw-sync-20261007/helpers/`；临时缓存和本任务活动登记清理。记录 `WorkLogs/2026-10-07-11-dragon-claw-sync.md`；本次无必需未完成项。
+
+下一步：运行正式 Player，积攒 4 元气，在物理 → 龙势 → 龙爪确认目标，体验正常速度；固定复验用上述 PlayerFinal，传 `-acceptanceCapture -dragonClawReview -acceptanceOutput <全新绝对目录>`。
+
 ## 最新：光明 LightNova 与击杀黑暗净化（2026-10-07）
 
 已将用户提供的 LightNova.cs、DarkOrb.cs 接入现有光明：保留双手画圈与上下背对靠拢，脚下 2.4 米法阵、4.6 米光柱蓄力 1.05 秒；金白双层光墙高 2.1 米，360° 扩散到 26 米，光明约 5.75 秒消散。手部预览改为柔和圆点。领域规则已判定由光明击杀的黑暗，在光墙到达时由原黑暗球衔接挣扎/裂光，0.45 秒后碎散为烟雾、碎片与升空光点，并衔接原受击、死亡音效和倒地。多光明只为每个黑暗死者分配一个净化实例，非黑暗不产生 DarkOrb。
