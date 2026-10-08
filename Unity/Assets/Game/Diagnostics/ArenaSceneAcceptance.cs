@@ -70,11 +70,49 @@ namespace YuanQi3D.Diagnostics
             if (battle == null || battle.CurrentBattle == null || !GameSession.Shared.Request.IsDuelMode || GameObject.Find("SeaCliffEnvironment") == null)
                 throw new InvalidOperationException("Sea cliff duel integration failed.");
             yield return Capture("sea-cliff-combat");
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-yuanQiLogoReview") >= 0)
+            {
+                VerifyLogo();
+                var camera = Camera.main;
+                Vector3 position = camera.transform.position;
+                Quaternion rotation = camera.transform.rotation;
+                float fov = camera.fieldOfView;
+                var orbit = FindFirstObjectByType<BattleOrbitView>();
+                bool orbitEnabled = orbit.enabled;
+                orbit.enabled = false;
+                try
+                {
+                    camera.transform.position = new Vector3(0, 6, -.001f);
+                    camera.transform.LookAt(Vector3.zero); camera.fieldOfView = 46;
+                    yield return Capture("yuanqi-logo-top");
+                    camera.transform.position = new Vector3(3, 3.5f, -5);
+                    camera.transform.LookAt(Vector3.zero); camera.fieldOfView = 46;
+                    yield return Capture("yuanqi-logo-oblique");
+                }
+                finally
+                {
+                    camera.transform.SetPositionAndRotation(position, rotation); camera.fieldOfView = fov;
+                    orbit.enabled = orbitEnabled;
+                }
+            }
             battle.ReturnToWorld();
             yield return new WaitUntil(() => SceneManager.GetActiveScene().name == "MainRoom");
             if (GameSession.Shared.Request != null) throw new InvalidOperationException("Duel session leaked after return.");
             File.WriteAllText(Path.Combine(output, "result.txt"), "ARENA_PLAYER_PASS: room door, both scenes, walk, jump, floor, perimeter, battle entry and return. Screenshots require separate visual review.");
             Debug.Log("ARENA_PLAYER_PASS"); Application.Quit(0);
+        }
+        private static void VerifyLogo()
+        {
+            var environment = GameObject.Find("SeaCliffEnvironment");
+            var logo = environment.transform.Find("YuanQi logo");
+            if (logo == null || environment.transform.Find("Compass") != null ||
+                logo.GetComponentsInChildren<Renderer>().Length != 8 || logo.GetComponentsInChildren<Collider>().Length != 0)
+                throw new InvalidOperationException("YuanQi logo is missing, incomplete or obstructs movement.");
+            for (int x = -1; x <= 1; x++) for (int z = -1; z <= 1; z++)
+            {
+                if (!Physics.Raycast(new Vector3(x, 1, z), Vector3.down, out var hit, 2) || Mathf.Abs(hit.point.y) > .03f)
+                    throw new InvalidOperationException("Logo changed the arena center collision plane.");
+            }
         }
         private IEnumerator Review(string name)
         {

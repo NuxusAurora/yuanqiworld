@@ -42,7 +42,7 @@ namespace YuanQi3D.Editor
             {
                 var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
                 var environment = new GameObject(sea ? "SeaCliffEnvironment" : "CourtyardEnvironment");
-                BuildFloor(environment.transform);
+                BuildFloor(environment.transform, sea);
                 if (sea) Coast(environment.transform); else Court(environment.transform);
                 PrefabUtility.SaveAsPrefabAsset(environment, Root + (sea ? "/SeaCliffEnvironment.prefab" : "/CourtyardEnvironment.prefab"));
                 Object.DestroyImmediate(environment);
@@ -60,7 +60,7 @@ namespace YuanQi3D.Editor
             Debug.Log("ARENA_ENVIRONMENTS_READY");
         }
 
-        private static void BuildFloor(Transform root)
+        private static void BuildFloor(Transform root, bool sea)
         {
             // Top is exactly y=0, matching the existing battle roster's authored foot plane.
             Ring(root, "Foundation", 0, 13.5f, -1.2f, 1.10f, 1, edge);
@@ -82,12 +82,54 @@ namespace YuanQi3D.Editor
             Ring(root, "Outer walking border", 11.4f, 13.5f, -.08f, .08f, 48, stones[1]);
             Ring(root, "Inner bronze inlay", 2.36f, 2.40f, .003f, .004f, 1, bronze);
             Ring(root, "Outer bronze inlay", 11.3f, 11.36f, .003f, .004f, 1, bronze);
-            Detail(root, "Compass", Vector3.zero, 0, 1);
+            if (sea) YuanQiMark(root);
+            else Detail(root, "Compass", Vector3.zero, 0, 1);
             for (int i = 0; i < 8; i++)
             {
                 float yaw = i * 45;
                 Box(root, "Border inlay", Polar(12.25f, yaw, .008f), new Vector3(.045f, .012f, 1.2f), bronze, yaw);
             }
+        }
+
+        private static GameObject YuanQiMark(Transform root) =>
+            Model(root, "YuanQi logo", Root + "/Models/YuanQiLogo.fbx", Vector3.zero,
+                Vector3.one, 0, Material("YuanQi graphite", new Color(.012f, .014f, .016f)));
+
+        /// <summary>Replace only the sea-cliff center detail, preserving authored scenes and the courtyard.</summary>
+        [MenuItem("YuanQi3D/Arenas/Install YuanQi Logo")]
+        public static void InstallYuanQiLogo()
+        {
+            if (AssetDatabase.LoadAssetAtPath<GameObject>(Root + "/Models/YuanQiLogo.fbx") == null)
+                throw new FileNotFoundException("Import YuanQiLogo.fbx before installing the logo.");
+            string path = Root + "/SeaCliffEnvironment.prefab";
+            var contents = PrefabUtility.LoadPrefabContents(path);
+            try
+            {
+                // Assemble and validate before removing the prior center decoration.
+                var mark = YuanQiMark(contents.transform);
+                VerifyYuanQiMark(mark);
+                foreach (Transform child in contents.transform)
+                    if (child != mark.transform && (child.name == "Compass" || child.name == "YuanQi logo"))
+                        Object.DestroyImmediate(child.gameObject);
+                PrefabUtility.SaveAsPrefabAsset(contents, path);
+            }
+            finally { PrefabUtility.UnloadPrefabContents(contents); }
+            AssetDatabase.SaveAssets();
+            Verify();
+            Debug.Log("YUANQI_LOGO_INSTALLED");
+        }
+
+        private static void VerifyYuanQiMark(GameObject mark)
+        {
+            var renderers = mark.GetComponentsInChildren<Renderer>();
+            if (renderers.Length != 8 || mark.GetComponentsInChildren<Collider>().Length != 0)
+                throw new Exception("YuanQi logo must have eight visible parts and no collision.");
+            var bounds = renderers[0].bounds;
+            foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+            if (Mathf.Abs(bounds.size.z - 4f) > .02f || Mathf.Abs(bounds.size.x - 3.298f) > .02f ||
+                bounds.min.y < -.001f || bounds.max.y > .012f ||
+                Vector2.Distance(new Vector2(bounds.center.x, bounds.center.z), Vector2.zero) > .02f)
+                throw new Exception("YuanQi logo size, height or center is invalid: " + bounds);
         }
 
         private static void Coast(Transform root)
@@ -342,6 +384,14 @@ namespace YuanQi3D.Editor
                         throw new Exception("Arena floor is obstructed/absent at " + p + " in " + path);
                 }
                 if (path != "Assets/Scenes/BattlePrototype.unity" && Object.FindFirstObjectByType<ArenaSceneExplorer>() == null) throw new Exception("Preview controller missing.");
+                var environment = scene.GetRootGameObjects().Single(r => r.name == (path == CourtScene ? "CourtyardEnvironment" : "SeaCliffEnvironment"));
+                if (path != CourtScene)
+                {
+                    var mark = environment.transform.Find("YuanQi logo");
+                    if (mark == null || environment.transform.Find("Compass") != null) throw new Exception("Sea cliff center logo missing or old compass remains.");
+                    VerifyYuanQiMark(mark.gameObject);
+                }
+                else if (environment.transform.Find("Compass") == null) throw new Exception("Courtyard compass was changed.");
                 foreach (var root in scene.GetRootGameObjects())
                     foreach (var t in root.GetComponentsInChildren<Transform>())
                         if (t.name == "Sea cliff buttress" && t.GetComponentsInChildren<Renderer>().Any(r => r.bounds.max.y > -.20f))

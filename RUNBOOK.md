@@ -1,5 +1,14 @@
 # 新 Agent 运行指南
 
+## 元气标志（2026-10-07）
+
+- 正式入口 `Builds/SingleGunSlice.exe` → 进入游戏 → 单人对战。海崖岛中央原罗盘换为用户新版菱形双折角、断线标志；联网庭院保持原罗盘。中央石面上的深色哑光嵌片约3.30×4米，无碰撞。
+- 原图、可复用透明SVG和唯一轮廓/尺寸输入在 `Design/Brand/`。Blender可编辑源、四面/斜视图与报告在 `Blender/Environment/Arenas/Details/YuanQiLogo/`；Unity FBX为 `Unity/Assets/Art/Environment/Arenas/Models/YuanQiLogo.fbx`，材质为同级上层 `Materials/YuanQi graphite.mat`。
+- 制作源重建：`rtk proxy "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" --background --factory-startup --python-exit-code 1 --python Tools/BlenderAutomation/build_yuanqi_logo.py`。只重建本标志；覆盖人工精修前先保存版本。平面图形采用精确描线/浅挤出，不调用AI模型生成。
+- Unity定向安装：按本页FIFO规则执行 `Unity.exe -batchmode -nographics -quit -projectPath Unity -executeMethod YuanQi3D.Editor.ArenaEnvironmentBuilder.InstallYuanQiLogo -logFile <绝对日志路径>`。只更新 `SeaCliffEnvironment.prefab`，不重建场景；海崖预览和BattlePrototype通过既有Prefab引用自动采用新版。完整环境重建 `ArenaEnvironmentBuilder.Build` 也维护此分支。
+- 定向验证过滤 `ArenaSceneTests;MainRoomDoorTests`，随后标准 `validate.py build`。实机运行完整Player，传 `-arenaReview <全新绝对输出目录> -yuanQiLogoReview -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -logFile <目录>/Player.log`；须退出0/ARENA_PLAYER_PASS并查看全部PNG，尤其 `sea-cliff-combat.png`、`yuanqi-logo-top.png`、`yuanqi-logo-oblique.png`。
+- 本次固定完整Player在 `Generated/Acceptance/yuanqi-logo-20261007/PlayerFinal/`；验证助手和结果在 `Generated/Validation/yuanqi-logo-20261007/`。完整复制需包含Builds根部全部原生DLL（包括dstorage/dstoragecore/WinPixEventRuntime）、Data及Mono。旧特效/录制台cmd继续指向各自固定历史版本，查看本次标志使用正式入口或此固定Player。
+
 ## 本地历史产物清理（2026-10-07）
 
 - 用户授权清理后，前次审计中48套历史Player目录已移除。下文旧特效、角色和宣传片章节中指向这些历史固定Player的路径保留为历史记录，不能直接重放原二进制；实际删除目录及保留条件见 `WorkLogs/2026-10-07-24-storage-cleanup.md`，构建回执与清理元数据在 `Generated/LocalArchives/storage-cleanup-20261007/`。

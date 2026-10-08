@@ -1,0 +1,12 @@
+{
+  "source_sha256": "6db947734aa163582bf82b172dbf09d1d89c02de2a742b57a4aaa2a00ff0b653",
+  "parts": 8,
+  "height_m": 4.0,
+  "width_m": 3.2977099236641223,
+  "bottom_m": 0.003,
+  "top_m": 0.009,
+  "closed_outward_meshes": true,
+  "colliders": false,
+  "model": "Unity/Assets/Art/Environment/Arenas/Models/YuanQiLogo.fbx",
+  "method": "Supplied planar silhouette traced to polygons; shallow extrusion in Blender"
+}
