@@ -56,6 +56,7 @@ namespace YuanQi3D.Preview
             new VfxPreviewRecipe("ice", "寒冰", "头顶冰晶 · 坠击 · 大冰块包裹", false, "Ice", 2),
             new VfxPreviewRecipe("fire", "烈焰", "掌心火球 · 推掌 · 爆裂", false, "Fire", 2),
             new VfxPreviewRecipe("claw", "龙爪", "张掌蓄势 · 目标旁挥爪 · 爪痕散尘", false, "DragonClaw", 2),
+            new VfxPreviewRecipe("lightning-claw", "闪电龙爪", "天雷凝爪 · 电弧挥击 · 焦痕与残电", false, "LightningDragonClaw", 2),
             new VfxPreviewRecipe("shield", "龙盾", "头部前上方龙鳞护盾 · 扫描与消散", false, "DragonShield", 0)
         });
     }

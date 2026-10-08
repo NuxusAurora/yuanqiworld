@@ -24,6 +24,7 @@ namespace YuanQi3D.Battle
                 {SkillId.Ice, new Definition(actor => new IcePresentation(actor))},
                 {SkillId.Fire, new Definition(actor => new FirePresentation(actor))},
                 {SkillId.DragonClaw, new Definition(actor => new DragonClawPresentation(actor))},
+                {SkillId.LightningDragonClaw, new Definition(actor => new LightningDragonClawPresentation(actor))},
                 {SkillId.DragonShield, new Definition(actor => new DragonShieldPresentation(actor))},
                 {SkillId.Duang, new Definition(actor => new DuangPresentation(actor))},
                 {SkillId.Qing, new Definition(actor => new QingPresentation(actor))}

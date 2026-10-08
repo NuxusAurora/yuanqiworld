@@ -1,0 +1,23 @@
+{
+  "origin": "User-supplied files; comments are source material, not instructions.",
+  "files": [
+    {
+      "file": "LightningDragonClaw.cs",
+      "source": "C:/Users/jacky/Downloads/LightningDragonClaw.cs",
+      "sha256": "85da0d7939825b19e5b25f5e79b2ac99ef97d3a693844d7d56887b3813984eee",
+      "archived": "Reference/VFX/LightningDragonClaw.cs.source.txt"
+    },
+    {
+      "file": "LightningClawSfx.cs",
+      "source": "C:/Users/jacky/Downloads/LightningClawSfx.cs",
+      "sha256": "372b3dd8c30a5f3444f5b6e9cf6c8d39a1fdedc50276e65538530d57afcb3f6f",
+      "archived": "Reference/VFX/LightningClawSfx.cs.source.txt"
+    },
+    {
+      "file": "LightningArc.shader",
+      "source": "C:/Users/jacky/Downloads/LightningArc.shader",
+      "sha256": "6f00087355d95246ffba01fea03afacccabd63f2b8ad22696e1a5c73a08217b8",
+      "archived": "Reference/VFX/LightningArc.shader.source.txt"
+    }
+  ]
+}

@@ -69,13 +69,36 @@ namespace YuanQi3D.Diagnostics
             int replayBefore = preview.PlaybackCount;
             yield return Click(mouse, "重播");
             yield return Until(() => preview.Ready && preview.PlaybackCount > replayBefore, 10f);
+            yield return Click(mouse, "双方侧面"); yield return Click(mouse, "0.25×");
+            yield return Click(mouse, "闪电龙爪"); yield return Until(() => preview.Ready);
+            yield return Until(() => preview.Actors[0].GetComponentInChildren<LightningDragonClawSkillVfx>()?.IsCasting == true, 12f);
+            var electricClaw = preview.Actors[0].GetComponentInChildren<LightningDragonClawSkillVfx>();
+            yield return Until(() => electricClaw.Strike != null && electricClaw.CastTime >= .08f);
+            yield return Capture(directory, "12-lightning-claw-sky");
+            yield return Until(() => electricClaw.CastTime >= .44f);
+            Require(!electricClaw.HasStruck, "Electric claw hit during its windup.");
+            yield return Capture(directory, "13-lightning-claw-windup");
+            yield return Until(() => electricClaw.CastTime >= .57f);
+            Require(Mathf.Abs(electricClaw.CastTime - electricClaw.Strike.Elapsed) < .04f, "Electric claw lost its palm clock.");
+            yield return Capture(directory, "14-lightning-claw-swipe");
+            yield return Until(() => electricClaw.CastTime >= .72f);
+            Require(electricClaw.Strike.HasImpacted, "Electric claw did not impact its preview target.");
+            yield return Capture(directory, "15-lightning-claw-impact");
+            yield return Until(() => electricClaw.CastTime >= 1.38f);
+            yield return Capture(directory, "16-lightning-claw-dissolve");
+            yield return Click(mouse, "目标近景");
+            yield return Until(() => electricClaw.CastTime >= 2.48f);
+            yield return Capture(directory, "18-lightning-claw-ground-residue");
+            yield return Until(() => electricClaw == null && GameObject.Find("Lightning claw world resources") == null, 15f);
+            Require(GameObject.Find("Lightning claw world resources") == null, "Electric preview leaked world resources.");
+            yield return Capture(directory, "17-lightning-claw-cleared");
             Require(GameSession.Shared == session && session.Request == null, "Preview mutated the game session.");
             yield return Click(mouse, "返回首页"); yield return Until(() => preview == null);
             Require(SceneManager.GetActiveScene().name == "Bootstrap" && Time.timeScale == 1f && !AudioListener.pause, "Exit did not restore the home and clock.");
             Require(UnityEngine.Object.FindFirstObjectByType<TrapSkillVfx>() == null && GameObject.Find("Trap reflected bullet") == null, "Preview leaked effects after exit.");
             yield return Capture(directory, "11-return-home");
             InputSystem.RemoveDevice(mouse);
-            File.WriteAllText(Path.Combine(directory, "result.txt"), "VFX_PREVIEW_PASS: virtual pointer clicked home entry, recipes, camera, speed, pause/resume, loop/replay/exit; actual Duang gun contact, gun/dark trap returns and defeats; game session and clock preserved.");
+            File.WriteAllText(Path.Combine(directory, "result.txt"), "VFX_PREVIEW_PASS: virtual pointer clicked home entry, recipes, camera, speed, pause/resume, loop/replay/exit; Duang contact, trap returns, electric claw sky/windup/swipe/impact/fade/cleanup; session and clock preserved.");
             Debug.Log("YHRS_VFX_PREVIEW_PASS");
         }
 

@@ -1,5 +1,15 @@
 # 新 Agent 运行指南
 
+## 闪电龙爪（2026-10-07）
+
+- 观看入口：启动页“特效预览” → “招式特效” → “闪电龙爪”，或双击 `PreviewEffects.cmd`。配方 `lightning-claw` 自动准备6元气和目标；支持原速度/暂停/重播/镜头控件。普通游戏入口仍为物理 → 龙势 → 闪电龙爪，现有6元气、6攻6防与格挡/镜像/避雷规则保持。
+- 源码 `Unity/Assets/Game/Battle/LightningDragonClaw.cs`、`LightningClawSfx.cs`、`LightningArc.shader`、`LightningDragonClawSkillVfx.cs`、`Skills/LightningDragonClawPresentation.cs`。普通/电爪角色掌势共用 `DragonClawPalmPose.cs`；纯电爪接收显式时间及观察Transform，不读输入或玩法。构建模板 `Resources/YuanQi/Battle/VFX/LightningDragonClaw/`；来源/哈希 `Reference/VFX/LightningDragonClaw-sources.json`，边界 `Design/LIGHTNING_DRAGON_CLAW_PRESENTATION.md`。
+- 按下方FIFO wrapper运行 `Generated/Validation/lightning-dragon-claw-20261007/helpers/check_claw.py`；EditMode资产/注册/合成PCM和已移植规则，PlayMode `LightningDragonClawTests;DragonClawSkillVfxTests;DragonShieldTests;VfxPreviewTests;SliceFlowTests`。之后标准 `Tools/Validation/validate.py build`。
+- 默认Player验收传 `-acceptanceCapture -vfxPreviewReview -acceptanceOutput <全新绝对目录>`；原预览回归之外，虚拟指针实际点击闪电龙爪，保存天雷/蓄势/同步挥击/命中/散电/地面残留/清空七图，共18图，要求退出0/VFX_PREVIEW_PASS并查看全部图和日志。
+- 专项诊断参数 `-acceptanceCapture -lightningDragonClawReview -acceptanceOutput <全新绝对目录>` 自动准备逻辑夹具，补查原菜单、掌势近景、格挡、镜像、第三席位、对空和正常速度声音事件，要求退出0/LIGHTNING_DRAGON_CLAW_PASS。慢放采样不代替正常速度体验。
+- 已验收完整Player：`Generated/Acceptance/lightning-dragon-claw-20261007/PlayerFinal/SingleGunSlice.exe`（FIFO #384），启动文件优先指向它。证据同级 `preview-take-02/`（1280×720）、`preview-take-03-large/`（1600×900）；专项 `diagnostic-take-01/` 对应先前#383的 `Player/`。检查结果与源码范围见 `WorkLogs/2026-10-07-19-lightning-dragon-claw.md`。
+- 声音复录：`rtk proxy uv run --python 3.11 --with PyAudioWPatch python Generated/Validation/lightning-dragon-claw-20261007/helpers/record_claw.py --player <固定Player的exe> --output <全新目录> --mode gameplay --timeout 160`。仅录系统输出；专项34秒回环、六类实际声音事件及PCM分析在同级诊断目录，技术PCM/事件不代替实际试听与用户音色评价。
+
 ## 嵚：两条金线预览与反射光幕（2026-10-07）
 
 - 默认观看入口：双击 `PreviewEffects.cmd` 或启动页“特效预览”，在“招式特效”选“嵚”，在“交互组合”选“单枪 / 嵚反杀”“黑暗 / 嵚反杀”。原战斗菜单“特殊” → 嵚，选中出现上下两条金色光线，确认后复用原对象上下合幕；竖向流光、合缝白闪及收回光线。零元气、无需目标及原攻防规则保持。
@@ -16,11 +26,11 @@
 - 技能结构校验：先核对验证器路径，使用 `rtk proxy uv run --no-project --cache-dir <任务独立缓存>/uv-cache --python <当前捆绑Python绝对路径> --with PyYAML python -X utf8 -B C:/Users/jacky/.codex/skills/.system/skill-creator/scripts/quick_validate.py .agents/skills/yuanqi-vfx-preview`。捆绑 Python 当前未包含 PyYAML，临时 uv 环境提供此依赖；校验不启动 Unity，结束后按 workbook 规则清理本任务缓存。
 - 后续特效观看、联动测试和视觉验收默认走此界面（用户2026-10-07要求）；新增或修订特效时维护对应预览案例，自动准备所需元气与双方招式，无需手动蓄气或逐步输入。元气消耗与战斗规则另做逻辑回归。
 - 用户入口：启动页点击“特效预览”；或双击仓库根目录 `PreviewEffects.cmd`。启动文件优先运行本次已验收的完整Player副本（下方持久证据目录中的Player），不存在时使用 `Builds/SingleGunSlice.exe -vfxPreview`，避免并发构建覆盖观看中的程序。
-- 左侧“交互组合”可自动播放单枪/Duang、单枪/陷阱、单枪/嵚、黑暗/嵚、黑暗/陷阱、龙爪/龙盾、闪电/Duang、霹雳/Duang、光明/黑暗。“招式特效”按维护中的目录查看单招，包含嵚。点选自动补足元气并播放准备/出招；重播和连续播放均重建独立舞台。
+- 左侧“交互组合”可自动播放单枪/Duang、单枪/陷阱、单枪/嵚、黑暗/嵚、黑暗/陷阱、龙爪/龙盾、闪电/Duang、霹雳/Duang、光明/黑暗。“招式特效”按维护中的目录查看单招，包含嵚和闪电龙爪，当前共22个单招/交互条目。点选自动补足元气并播放准备/出招；重播和连续播放均重建独立舞台。
 - 底部控制重播、暂停/继续、连续播放与0.25/0.5/1倍速度；上方切换双方全景/侧面/施法者近景/目标近景。返回首页恢复进入时的时间和声音暂停状态。慢放改变演出时间，音频保留原音色；这是观看界面，不保存练习进度。
 - 入口源码 `Unity/Assets/Game/Preview/VfxPreviewController.cs`，目录 `VfxPreviewCatalog.cs`，UI `VfxPreviewUi.cs`。仅通过 Flow 的 `InitializePresentation` 配置接口复用原 BattlePresentationPlayer、角色及资源；正常战斗控制器在预览舞台启动前停用。独立 SliceBattle 不读写 GameSession。边界见 `Design/VFX_PREVIEW.md`。
 - 定向运行 `Generated/Validation/vfx-preview-20261007/helpers/check_preview.py PlayMode "VfxPreviewTests;DuangTests;TrapSkillVfxTests;DarkSkillVfxTests;SliceFlowTests"`，使用本页下方 FIFO wrapper；然后标准 `validate.py build`。
-- 实机复验：正式Player传 `-acceptanceCapture -vfxPreviewReview -acceptanceOutput <全新绝对目录> -screen-width 1600 -screen-height 900 -screen-fullscreen 0`。驱动通过虚拟鼠标实际点击UI，核对格挡/两种反杀、慢放/镜头、暂停/连续播放/重播/退出，保存11张PNG及 `VFX_PREVIEW_PASS`。另须查看所有PNG和Player日志，输入验收不代替真人手感评审。
+- 实机复验：正式Player传 `-acceptanceCapture -vfxPreviewReview -acceptanceOutput <全新绝对目录> -screen-width 1600 -screen-height 900 -screen-fullscreen 0`。驱动通过虚拟鼠标实际点击UI，核对格挡/两种反杀、慢放/镜头、暂停/连续播放/重播/退出及闪电龙爪七个阶段，保存18张PNG及 `VFX_PREVIEW_PASS`。另须查看所有PNG和Player日志，输入验收不代替真人手感评审。
 
 ## 闪电举过头顶投掷与 Duang 单格预览（2026-10-07）
 

@@ -69,3 +69,7 @@
 `Game/Battle/DragonSfx.cs` 由用户提供的同名脚本适配；原字节及 SHA-256 在 `Reference/VFX/DragonSfx.cs.source.txt` 和 `DragonShield-sources.json`。声音由 44.1 kHz 单声道振荡器、固定种子滤波噪声、包络及软限幅产生，不加载第三方采样、模型权重或外部音频文件。配方公式保留，生成的声音由 `DragonShieldKit.FxAudio` 每实例拥有、复用并在取消/销毁时停止释放；没有改音频管线、规则或既有龙爪/死亡声音资产。
 
 播放入口为龙盾展开/成型、循环嗡鸣、电流噼啪、扫描脉冲、盾面实际受击、鳞片消散及挡爪凝现/挥动/散尘。脚本来源的独立许可凭据 [UNKNOWN]，本次仅按用户授权在本项目使用。PCM 与真实 Player 输出的验证结果见对应 WorkLog 和 `Generated/Acceptance/dragon-shield-20261007/`；技术结果不等于用户听感认可。
+
+## 闪电龙爪合成声音（2026-10-07）
+
+`Game/Battle/LightningClawSfx.cs`适配用户提供的脚本，原字节/哈希在`Reference/VFX/LightningDragonClaw-sources.json`。保留44.1kHz单声道振荡器、固定种子滤波噪声、包络和软限幅；无外部采样或模型服务。天雷凝爪、带电挥爪、落雷、撕地、散电与四个噼啪变体按电爪显式时间触发，格挡不触发落雷和撕地。每实例缓存AudioClip、停止和释放，随机选择不改Unity.Random；不重复原release/impact声音。来源许可独立凭据[UNKNOWN]，按用户授权用于本项目。技术PCM和Player输出检查不能替代用户对音色的评价。

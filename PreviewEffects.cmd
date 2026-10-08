@@ -1,5 +1,6 @@
 @echo off
-set "PreviewPlayer=%~dp0Generated\Acceptance\qing-vfx-20261007\Player\SingleGunSlice.exe"
+set "PreviewPlayer=%~dp0Generated\Acceptance\lightning-dragon-claw-20261007\PlayerFinal\SingleGunSlice.exe"
+if not exist "%PreviewPlayer%" set "PreviewPlayer=%~dp0Generated\Acceptance\qing-vfx-20261007\Player\SingleGunSlice.exe"
 if not exist "%PreviewPlayer%" set "PreviewPlayer=%~dp0Generated\Acceptance\vfx-preview-20261007\Player\SingleGunSlice.exe"
 if not exist "%PreviewPlayer%" set "PreviewPlayer=%~dp0Builds\SingleGunSlice.exe"
 if not exist "%PreviewPlayer%" (

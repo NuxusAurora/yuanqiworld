@@ -77,3 +77,9 @@
 程序化音效保留提供脚本中的振荡器、滤波噪声及包络公式，运行时合成 deploy、hum、crackle、pulse、impact、roar、whoosh、dust、shatter；不依赖音频文件。移除全局可变声音缓存，播放器拥有并释放合成 AudioClip，结束/取消停止音源。基础龙爪原音频资源及领域结算不改。来源脚本的独立许可凭据为 [UNKNOWN]，仅按用户授权接入本项目，不宣称获得第三方分发许可。
 
 最终按用户“头部上前方格挡”修正：表现层读取实际 HeadAimPoint，把面板中心置于头部上方0.35m；VFX按mesh.bounds.center.y反算世界根节点高度，前方余量保持，挡爪继承同一锚点。#355高度/接触与原爪回归14/14；#356构建及take-03-head-front实机12图通过。
+
+## 闪电龙爪（2026-10-07）
+
+用户提供LightningDragonClaw.cs、LightningClawSfx.cs和LightningArc.shader；原字节保存为同名.source.txt，哈希在LightningDragonClaw-sources.json。原稿演示说明不构成额外指令，未提供网页，不声明网页视觉对照通过。旧项目当前路径为空，规则依据本项目已移植资产和测试，未修改规则定义。
+
+独立LightningDragonClaw按显式时间保留天雷凝爪、流动紫白电弧骨架、四尖挥击拖尾、落雷电环/地面电弧、焦黑带电爪痕、碎石烟尘和散电；没有实体龙爪网格或鳞环。角色尺度0.75，共用DragonClawPalmPose的已确认掌势；只读结算控制目标、命中和镜像。格挡抑制地面命中和落雷/撕地声音，对空只挥掌。独立随机数、资源和合成声缓存在结束/取消释放，初始化失败也由Spawn清理。移除演示输入/循环/相机摆放/震屏及Shader.Find，专属Resources材质保留三个Shader。
