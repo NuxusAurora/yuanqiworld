@@ -12,6 +12,8 @@
 
 ## 一键特效预览
 
+- 接入技能：[yuanqi-vfx-preview](.agents/skills/yuanqi-vfx-preview/SKILL.md)。后续新增或修订特效按此 skill 维护单招/联动配方、真实演出与新案例验收；可直接调用 `$yuanqi-vfx-preview`。入口位于项目 `.agents/skills/`，不需要全局安装。
+- 技能结构校验：先核对验证器路径，使用 `rtk proxy uv run --no-project --cache-dir <任务独立缓存>/uv-cache --python <当前捆绑Python绝对路径> --with PyYAML python -X utf8 -B C:/Users/jacky/.codex/skills/.system/skill-creator/scripts/quick_validate.py .agents/skills/yuanqi-vfx-preview`。捆绑 Python 当前未包含 PyYAML，临时 uv 环境提供此依赖；校验不启动 Unity，结束后按 workbook 规则清理本任务缓存。
 - 后续特效观看、联动测试和视觉验收默认走此界面（用户2026-10-07要求）；新增或修订特效时维护对应预览案例，自动准备所需元气与双方招式，无需手动蓄气或逐步输入。元气消耗与战斗规则另做逻辑回归。
 - 用户入口：启动页点击“特效预览”；或双击仓库根目录 `PreviewEffects.cmd`。启动文件优先运行本次已验收的完整Player副本（下方持久证据目录中的Player），不存在时使用 `Builds/SingleGunSlice.exe -vfxPreview`，避免并发构建覆盖观看中的程序。
 - 左侧“交互组合”可自动播放单枪/Duang、单枪/陷阱、单枪/嵚、黑暗/嵚、黑暗/陷阱、龙爪/龙盾、闪电/Duang、霹雳/Duang、光明/黑暗。“招式特效”按维护中的目录查看单招，包含嵚。点选自动补足元气并播放准备/出招；重播和连续播放均重建独立舞台。

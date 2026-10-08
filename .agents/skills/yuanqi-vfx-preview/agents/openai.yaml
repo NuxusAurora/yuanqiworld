@@ -1,0 +1,6 @@
+interface:
+  display_name: "元气特效预览接入"
+  short_description: "将新增或修订特效接入演示目录，自动备气并从实际 Player 验收"
+  default_prompt: "使用 $yuanqi-vfx-preview 将本次特效接入《元气》3D 的特效演示界面，补充配方和必要的联动案例并完成实际 Player 验收。"
+policy:
+  allow_implicit_invocation: true
