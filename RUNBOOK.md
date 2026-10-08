@@ -21,14 +21,16 @@
 - 首页点击“录制台”，或运行 Player 时传 `-recordingDesk`。根目录 `RecordingDesk.cmd` 指向本任务验收的完整固定 Player；正式 `Builds/SingleGunSlice.exe` 同样包含入口。
 - “复制 AI 剧本提示”取得当前卡牌数据、JSON v1 契约与示例；在 Codex 粘贴并描述宣传片，生成后在“JSON 导入 / 导出设置”粘贴导入或填写 JSON 文件路径。先按独立战斗预检元气、回合、目标，失败保留原剧本。样例与契约见 `RecordingScripts/three-round-promo.json`、`Design/RECORDING_DESK.md`。
 - 左侧选择片段，修改时长、双方招式（中文名或真实 ID）、目标（0 对空/1 左/2 右）与段内出招秒，点击“应用片段”；“本段卡片”设置该段全息显示。at 为整个演出开始时间，内部拔枪/蓄势/命中仍由正式演出控制；片段不足以播完时停止并提示增加时长。
+- “片段编排”可改名、插入蓄气回合/停留、复制、删除、上移/下移和撤销（最多20次）。每次修改预检整份剧本，非法回合顺序保留原稿。上移/下移只重排行动，全局镜头秒数保持；复制只复制行动与卡片，新段先保持插入处机位。改时长缩放段内镜头并顺延后续；插入/删除同步调整全局轨道。撤销恢复预览时间和机位，导入新剧本清空历史。
 - 镜头轨道用全剧本绝对秒数，可跨回合连续移动。填写底部“镜头秒”、点“定位”，自由调整或选预设机位，再“保存镜头”；更多位置、朝向、FOV 与 linear/smooth/cut 插值可直接编辑 JSON。定位只预览机位，不倒放战斗。
-- “插入自由段”在选中片段后插入 3 秒 free，时长可改。按住右键转向并用 WASD/QE 移动、Shift 加速、滚轮变焦；播放中的 free 自动采样路径，Enter 可提前进入下一段。完成后“固化自由段”转为镜头轨道并保存 JSON，用于同一镜头重拍。成片目录自动保存可重播的 `script-recorded.json`，其 free 已转成 hold。
-- “录制 MP4”从头录制；Space 暂停/继续（同时排除暂停的画面与声音）、H 全息卡片、Esc 停止并编码。拍摄中自动隐藏全部录制台 UI，导出完成后恢复。输出默认 Windows Videos/YuanQi，可在设置修改目录；每条 take 使用新文件夹，保存 movie.mp4、原始 JPG、时间表、audio.wav 和剧本。
+- “插入自由段”在选中片段后插入 3 秒 free，时长可改。按住右键转向并用 WASD/QE 移动、Shift 加速、滚轮变焦；播放中的 free 自动采样路径，Enter 可提前进入下一段（至少拍0.1秒且未暂停）。实际段长与路径会写回剧本，后续轨道前移；完成后“固化自由段”转为hold并保存JSON，用于同一镜头重拍。成片目录自动保存可重播的 `script-recorded.json`，导入后再次点“录制MP4”即可。实时采样不保证两次成片逐帧或总秒数完全相同。
+- “片段编排”中的“删除当前镜头”删除底部定位秒数附近的关键帧；0秒起始镜头不能删除，可用“保存镜头”替换。路径超过4096帧/1MiB时均匀降采样并保留首尾，已有其他片段的镜头仍保留；无法满足预算时提示并保留原稿。
+- “录制 MP4”从头录制；Space 暂停/继续（同时排除暂停的画面与声音）、H 全息卡片、Esc 停止并编码。拍摄中自动隐藏全部录制台 UI，导出完成后恢复。输出默认 Windows Videos/YuanQi，可在设置修改目录与FFmpeg路径并自动记住；无效设置保留上次有效值。“打开输出目录”“打开本次成片目录”在对应目录存在时可用。每条take使用新文件夹，保存movie.mp4、原始JPG、时间表、audio.wav和剧本。
 - 导出使用 PATH 中 FFmpeg，当前为 `C:/Users/jacky/.local/bin/ffmpeg.exe`；其他机器可填写完整路径。真实采样按实测时间编码到 H.264/yuv420p/BT.709有限范围/30fps + AAC/fast-start；浮点游戏混音经限幅及输出余量后编码。30fps 输出不表示实际捕获一定达到 30fps。编码失败保留原始数据与 ffmpeg.log；不覆写旧成片。退出录制台前等待当前编码完成。
-- 源码 `Unity/Assets/Game/Recording/`：剧本验证、控制器、镜头、UI、实帧导出及最终混音采集。BattlePresentationPlayer 仅新增可选、复制的每席位演出延迟，不依赖 Recording；正式会话与规则不改。
-- 定向 PlayMode `RecordingDeskTests;VfxPreviewTests;SliceFlowTests`，按本文件 FIFO 队列运行。实际可见 Player 验收：`-recordingDeskReview <全新绝对目录> -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -logFile <目录>/Player.log`；结果须为退出 0 / RECORDING_DESK_PASS，再查看 PNG、解码 MP4 并检查音轨。驱动为 `Diagnostics/RecordingDeskAcceptance.cs`，不依赖旧 SliceAcceptanceCapture 参数。
+- 源码 `Unity/Assets/Game/Recording/`：剧本验证、纯 `RecordingScriptEditor.cs` 编辑操作、控制器、镜头、UI、实帧导出及最终混音采集。BattlePresentationPlayer有可选、复制的每席位演出延迟，不依赖Recording；正式会话与规则不改。
+- 定向 PlayMode `RecordingDeskTests`（当前15项）；原预览/流程受影响时加入 `VfxPreviewTests;SliceFlowTests`，按本文件FIFO队列运行。实际可见Player续接验收：`-recordingDeskEditReview <全新绝对目录> -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -logFile <目录>/Player.log`；结果须为退出0/RECORDING_DESK_EDIT_PASS，再查看PNG、首拍/重拍MP4解码及音轨。旧 `-recordingDeskReview` 基础验收保留。驱动为 `Diagnostics/RecordingDeskAcceptance.cs`，不依赖旧 SliceAcceptanceCapture 参数。
 - v1 支持普通双人已有正式演出；神秘二次选择、新月、多目标分配暂不支持。剧本最多 600 秒/64 段/4096 镜头帧/1 MiB；联动镜头应让防守者先开始准备，时间差只影响表现，不改变统一规则结果。
-- 已验证固定完整 Player 在 `Generated/Acceptance/recording-desk-20261007/PlayerExportFinal/`（FIFO #394），最终操作/PNG/MP4/解码及音轨结果在同级 `take-04-final/`。复查帮助脚本在 `Generated/Validation/recording-desk-20261007/helpers/`，完整证据见 `WorkLogs/2026-10-07-20-recording-desk.md`。提前结束自由段时剧本跳到原段末，固化 JSON 保留原时长；需要同等节奏重拍时完整播放自由段。
+- 当前固定完整Player在 `Generated/Acceptance/recording-desk-edit-20261007/PlayerFinal/`（FIFO #405），`RecordingDesk.cmd` 优先启动此版本；同级 `take-1280-final/`、`take-1600-final/` 保存操作/PNG/首拍与重拍MP4/verification.json。复查助手在 `Generated/Validation/recording-desk-edit-20261007/helpers/`，完整证据见 `WorkLogs/2026-10-07-25-recording-desk-edit.md`。首版 `recording-desk-20261007/PlayerExportFinal/` 保留为启动回退，旧证据见第20份记录。
 
 ## 闪电龙爪（2026-10-07）
 

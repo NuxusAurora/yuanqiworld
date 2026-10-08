@@ -12,10 +12,11 @@ namespace YuanQi3D.Recording
     {
         private static readonly Color Paper=new Color(.94f,.94f,.89f), Ink=new Color(.18f,.25f,.26f), Accent=new Color(.35f,.45f,.42f);
         private readonly RecordingDeskController desk;
-        private readonly RectTransform root,list,jsonPane;
-        private readonly Text status,time,selection;
-        private readonly InputField duration,leftSkill,leftTarget,leftAt,rightSkill,rightTarget,rightAt,previewTime,json,path,output,ffmpeg;
+        private readonly RectTransform root,list,jsonPane,clipPane;
+        private readonly Text status,time,selection,clipSelection;
+        private readonly InputField duration,leftSkill,leftTarget,leftAt,rightSkill,rightTarget,rightAt,previewTime,json,path,output,ffmpeg,clipName;
         private readonly Button play,record,pause,stop,insert,apply,bake,keyframe,save,cards,free,stepCards;
+        private readonly Button tools,insertRound,insertHold,duplicate,delete,moveUp,moveDown,undo,rename,deleteKey,openOutput,openTake;
         private readonly List<Button> rows=new List<Button>();
         public bool IsEditing
         {
@@ -34,7 +35,8 @@ namespace YuanQi3D.Recording
             desk=controller; root=SliceUi.Canvas("录制台界面"); root.SetParent(owner,false); root.GetComponent<Canvas>().sortingOrder=200;
             var rail=SliceUi.Panel(root,"剧本工具",Vector2.zero,new Vector2(.23f,1),Paper);
             Label(rail,"录制台",32,24,22,310,52);
-            Label(rail,"剧本片段",21,24,90,310,35);
+            Label(rail,"剧本片段",21,24,90,166,35);
+            tools=Button(rail,"片段编排",210,90,134,35,()=> { jsonPane.gameObject.SetActive(false); clipPane.gameObject.SetActive(!clipPane.gameObject.activeSelf); RefreshEditor(); });
             list=ScrollList(rail,24,133,320,220);
             insert=Button(rail,"插入自由段",24,365,154,42,desk.InsertFree);
             bake=Button(rail,"固化自由段",190,365,154,42,desk.BakeFreeSegments);
@@ -46,7 +48,7 @@ namespace YuanQi3D.Recording
             Label(rail,"右方 / 招式 · 目标 · 出招秒",17,24,603,320,30);
             rightSkill=Field(rail,"Energy",24,638,173,38); rightTarget=Field(rail,"0",204,638,56,38); rightAt=Field(rail,"0",267,638,77,38);
             apply=Button(rail,"应用片段",24,697,320,44,Apply);
-            Button(rail,"JSON 导入 / 导出设置",24,763,320,42,()=>jsonPane.gameObject.SetActive(!jsonPane.gameObject.activeSelf));
+            Button(rail,"JSON 导入 / 导出设置",24,763,320,42,()=> { clipPane.gameObject.SetActive(false); jsonPane.gameObject.SetActive(!jsonPane.gameObject.activeSelf); });
             Button(rail,"复制 AI 剧本提示",24,815,320,42,desk.CopyAiPrompt);
             Button(rail,"返回首页",24,865,320,30,desk.Exit);
 
@@ -72,18 +74,37 @@ namespace YuanQi3D.Recording
             jsonPane=SliceUi.Panel(root,"JSON 与导出设置",new Vector2(.25f,.17f),new Vector2(.97f,.78f),Paper);
             Label(jsonPane,"剧本 JSON",26,24,14,600,45);
             Button(jsonPane,"关闭",986,18,110,38,()=>jsonPane.gameObject.SetActive(false));
-            json=Field(jsonPane,desk.Script.ToJson(),24,70,1072,210,true);
-            Button(jsonPane,"导入文本",24,294,160,42,()=>desk.ImportJson(json.text));
-            Button(jsonPane,"粘贴",196,294,110,42,()=>json.text=GUIUtility.systemCopyBuffer);
-            Button(jsonPane,"读取当前剧本",318,294,190,42,()=>json.text=desk.Script.ToJson());
-            Label(jsonPane,"文件路径",18,24,349,100,36); path=Field(jsonPane,"",132,349,802,36);
-            Button(jsonPane,"导入文件",946,346,150,42,()=>desk.ImportFile(path.text));
-            Label(jsonPane,"输出目录",18,24,399,100,36); output=Field(jsonPane,desk.OutputRoot,132,399,964,36);
-            output.onEndEdit.AddListener(v=>desk.OutputRoot=v);
-            Label(jsonPane,"FFmpeg",18,24,449,100,36); ffmpeg=Field(jsonPane,"",132,449,964,36);
-            ffmpeg.onEndEdit.AddListener(v=>desk.FfmpegPath=v);
-            Label(jsonPane,"FFmpeg 留空时自动查找。录制时界面隐藏；Space/H/Enter/Esc 快捷键仍有效。每条录制保存到新目录。",17,24,494,1072,42);
-            jsonPane.gameObject.SetActive(false); Rebuild();
+            json=Field(jsonPane,desk.Script.ToJson(),24,70,1072,168,true);
+            Button(jsonPane,"导入文本",24,252,160,42,()=>desk.ImportJson(json.text));
+            Button(jsonPane,"粘贴",196,252,110,42,()=>json.text=GUIUtility.systemCopyBuffer);
+            Button(jsonPane,"读取当前剧本",318,252,190,42,()=>json.text=desk.Script.ToJson());
+            Label(jsonPane,"文件路径",18,24,307,100,36); path=Field(jsonPane,"",132,307,802,36);
+            Button(jsonPane,"导入文件",946,304,150,42,()=>desk.ImportFile(path.text));
+            Label(jsonPane,"输出目录",18,24,357,100,36); output=Field(jsonPane,desk.OutputRoot,132,357,964,36);
+            output.onEndEdit.AddListener(v=>desk.SetExportPreferences(v,ffmpeg.text));
+            Label(jsonPane,"FFmpeg",18,24,407,100,36); ffmpeg=Field(jsonPane,desk.FfmpegPath,132,407,964,36);
+            ffmpeg.onEndEdit.AddListener(v=>desk.SetExportPreferences(output.text,v));
+            openOutput=Button(jsonPane,"打开输出目录",24,457,220,42,()=>desk.OpenOutput(false));
+            openTake=Button(jsonPane,"打开本次成片目录",256,457,260,42,()=>desk.OpenOutput(true));
+            Label(jsonPane,"设置会记住。FFmpeg 留空自动查找；每条录制保存到新目录，拍摄时隐藏界面。",17,24,509,1072,36);
+
+            clipPane=SliceUi.Panel(root,"片段编排工具",new Vector2(.25f,.20f),new Vector2(.90f,.72f),Paper);
+            Label(clipPane,"片段编排",26,24,18,720,44);
+            Button(clipPane,"关闭",880,18,120,38,()=>clipPane.gameObject.SetActive(false));
+            clipSelection=Label(clipPane,"",19,24,69,970,36);
+            Label(clipPane,"片段名称",18,24,115,110,36); clipName=Field(clipPane,"",136,115,640,36);
+            rename=Button(clipPane,"修改名称",792,112,210,42,()=>desk.RenameSelected(clipName.text));
+            insertRound=Button(clipPane,"插入蓄气回合",24,176,230,44,desk.InsertRound);
+            insertHold=Button(clipPane,"插入停留段",266,176,230,44,desk.InsertHold);
+            duplicate=Button(clipPane,"复制片段",508,176,230,44,desk.DuplicateSelected);
+            delete=Button(clipPane,"删除片段",750,176,252,44,desk.DeleteSelected);
+            moveUp=Button(clipPane,"上移片段",24,238,230,44,()=>desk.MoveSelected(-1));
+            moveDown=Button(clipPane,"下移片段",266,238,230,44,()=>desk.MoveSelected(1));
+            undo=Button(clipPane,"撤销修改",508,238,230,44,desk.Undo);
+            deleteKey=Button(clipPane,"删除当前镜头",750,238,252,44,desk.DeleteKeyframe);
+            Label(clipPane,"操作前会检查整份剧本的回合与元气；失败会保留当前剧本。",18,24,310,978,36);
+            Label(clipPane,"镜头是全程轨道：上移/下移只调整行动顺序。复制片段只复制行动与卡片设置，新段先保持插入处机位。",17,24,354,978,60);
+            jsonPane.gameObject.SetActive(false); clipPane.gameObject.SetActive(false); Rebuild();
         }
         private void Apply()
         {
@@ -121,6 +142,8 @@ namespace YuanQi3D.Recording
             Fill(leftSkill,SkillTitle(step.left?.skill),round); Fill(leftTarget,step.left?.target.ToString() ?? "",round); Fill(leftAt,step.left?.at.ToString("0.###",CultureInfo.InvariantCulture) ?? "",round);
             Fill(rightSkill,SkillTitle(step.right?.skill),round); Fill(rightTarget,step.right?.target.ToString() ?? "",round); Fill(rightAt,step.right?.at.ToString("0.###",CultureInfo.InvariantCulture) ?? "",round);
             previewTime.text=desk.Elapsed.ToString("0.###",CultureInfo.InvariantCulture);
+            string kind=step.kind=="round"?"回合":step.kind=="free"?"自由拍摄":"停留";
+            clipName.text=step.label ?? ""; clipSelection.text=$"第 {desk.SelectedStep+1}/{desk.Script.steps.Length} 段 · {kind} · {step.duration:0.###} 秒";
         }
         public void Tick() { time.text=$"{desk.Script.title}    {desk.Elapsed:00.0} / {desk.Script.Duration:00.0} 秒"; }
         public void Refresh()
@@ -132,6 +155,14 @@ namespace YuanQi3D.Recording
             stop.interactable=desk.Playing || desk.Exporter.Capturing;
             bool edit=!desk.Playing && !desk.Busy;
             insert.interactable=bake.interactable=apply.interactable=keyframe.interactable=save.interactable=stepCards.interactable=edit && desk.Ready;
+            tools.interactable=insertRound.interactable=insertHold.interactable=duplicate.interactable=rename.interactable=edit && desk.Ready;
+            delete.interactable=edit && desk.Ready && desk.Script.steps.Length>1;
+            moveUp.interactable=edit && desk.Ready && desk.SelectedStep>0;
+            moveDown.interactable=edit && desk.Ready && desk.SelectedStep<desk.Script.steps.Length-1;
+            undo.interactable=edit && desk.Ready && desk.CanUndo;
+            deleteKey.interactable=edit && desk.Ready && desk.Elapsed>=.001f;
+            openOutput.interactable=System.IO.Directory.Exists(desk.OutputRoot);
+            openTake.interactable=!string.IsNullOrEmpty(desk.Exporter.Folder) && System.IO.Directory.Exists(desk.Exporter.Folder);
             SetText(cards,desk.CardsVisible?"全息卡片：开":"全息卡片：关"); SetText(free,desk.FreeView?"自由视角：开":"自由视角：关");
             for(int i=0;i<rows.Count;i++)
             {

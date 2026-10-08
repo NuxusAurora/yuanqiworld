@@ -29,6 +29,9 @@ namespace YuanQi3D.Recording
         private bool previousCursorVisible;
         private readonly List<RecordingKeyframe> freeSamples=new List<RecordingKeyframe>();
         private RecordingKeyframe join;
+        private readonly List<(RecordingScript script,int selected,float time,RecordingKeyframe view)> history=new List<(RecordingScript,int,float,RecordingKeyframe)>();
+        private const string OutputPreference="YuanQi.Recording.Output",FfmpegPreference="YuanQi.Recording.Ffmpeg";
+        public bool CanUndo => history.Count>0;
         public RecordingScript Script { get; private set; }
         public SliceBattle Battle { get; private set; }
         public BattlePresentationPlayer Presentation { get; private set; }
@@ -64,7 +67,8 @@ namespace YuanQi3D.Recording
             previousCursor=Cursor.lockState; previousCursorVisible=Cursor.visible;
             previousFps=Application.targetFrameRate; previousVsync=QualitySettings.vSyncCount; previousBackground=Application.runInBackground;
             Time.timeScale=1; AudioListener.pause=false; Cursor.lockState=CursorLockMode.None; Cursor.visible=true;
-            OutputRoot=Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),"YuanQi");
+            OutputRoot=PlayerPrefs.GetString(OutputPreference,Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos),"YuanQi"));
+            FfmpegPath=PlayerPrefs.GetString(FfmpegPreference,"");
             Script=RecordingScript.Example(); Exporter=gameObject.AddComponent<MovieExporter>();
             ui=new RecordingDeskUi(transform,this);
             SceneManager.sceneLoaded+=SceneLoaded;
@@ -95,12 +99,12 @@ namespace YuanQi3D.Recording
                 menu=new GameObject("Recording holograms").AddComponent<HolographicBattleMenu>();
                 menu.transform.SetParent(source.transform,false);
                 menu.Initialize(Actors[0],_=>{},()=>{},c=>Battle.CanConfirm(1,c.id,0).IsValid || Battle.CanConfirm(1,c.id,2).IsValid);
-                menu.InputEnabled=false; Ready=true; SelectedStep=0; Elapsed=0; join=null;
-                Status="舞台就绪 · 导入 JSON 或播放示例";
+                menu.InputEnabled=false; SelectedStep=0; Elapsed=0; join=null;
             }
             catch(Exception ex) { Report(ex.Message); yield break; }
             yield return null;
             if(leaving) yield break;
+            Ready=true; Status="舞台就绪 · 导入 JSON 或播放示例"; ui.Refresh();
             if(play)
             {
                 if(record)
@@ -121,7 +125,7 @@ namespace YuanQi3D.Recording
         public bool ImportJson(string json)
         {
             if(Busy || Playing) { Report("请先停止播放或等待导出完成。"); return false; }
-            try { var candidate=RecordingScript.Parse(json); Script=candidate; SelectedStep=0; Elapsed=0; ui.Rebuild(); StartCoroutine(Reload(false,false)); return true; }
+            try { var candidate=RecordingScript.Parse(json); Script=candidate; history.Clear(); SelectedStep=0; Elapsed=0; ui.Rebuild(); StartCoroutine(Reload(false,false)); return true; }
             catch(Exception ex) { Report("导入失败："+ex.Message); return false; }
         }
         public void ImportFile(string path)
@@ -146,7 +150,7 @@ namespace YuanQi3D.Recording
             Playing=true; freeOverride=false; SetPaused(false); Elapsed=0;
             for(int i=0;i<Script.steps.Length && !leaving;i++)
             {
-                SelectedStep=i; var step=Script.steps[i]; stepStart=Elapsed; sampleAt=Elapsed; finishFree=false; freeSamples.Clear();
+                SelectedStep=i; var step=Script.steps[i]; stepStart=Script.TimeAt(i); Elapsed=stepStart; sampleAt=Elapsed; finishFree=false; freeSamples.Clear();
                 SetCards(step.cards); Status=$"第 {i+1}/{Script.steps.Length} 段 · {step.label}"; ui.Refresh();
                 try
                 {
@@ -154,10 +158,11 @@ namespace YuanQi3D.Recording
                     else if(step.kind=="free") freeSamples.Add(lens.Snapshot(Elapsed));
                 }
                 catch(Exception ex) { FailPlayback(ex.Message); yield break; }
-                while(Elapsed-stepStart<step.duration && !finishFree && !leaving)
+                float plannedEnd=stepStart+step.duration;
+                while(Elapsed<plannedEnd && !finishFree && !leaving)
                 {
                     yield return null;
-                    if(!Paused) Elapsed=Mathf.Min(stepStart+step.duration,Elapsed+Time.deltaTime);
+                    if(!Paused) Elapsed=Mathf.Min(plannedEnd,Elapsed+Time.deltaTime);
                 }
                 if(leaving) yield break;
                 if(step.kind=="round")
@@ -167,9 +172,15 @@ namespace YuanQi3D.Recording
                 }
                 if(step.kind=="free")
                 {
-                    freeSamples.Add(lens.Snapshot(stepStart+step.duration));
-                    SaveFreePath(stepStart,stepStart+step.duration);
-                    join=lens.Snapshot(stepStart+step.duration);
+                    float actual=finishFree?Mathf.Clamp(Elapsed-stepStart,.1f,step.duration):step.duration;
+                    freeSamples.Add(lens.Snapshot(stepStart+actual));
+                    try
+                    {
+                        var candidate=RecordingScriptEditor.RecordFree(Script,i,actual,freeSamples);
+                        Remember(); Script=candidate; step=Script.steps[i];
+                        join=lens.Snapshot(stepStart+actual);
+                    }
+                    catch(Exception ex) { FailPlayback(ex.Message); yield break; }
                 }
                 Elapsed=stepStart+step.duration;
             }
@@ -200,12 +211,6 @@ namespace YuanQi3D.Recording
             if(Battle.GetSkill(step.left.skill).IsGun) Presentation.PrepareGunSelection();
             Battle.Confirm(1,step.left.skill,step.left.target); Battle.Confirm(2,step.right.skill,step.right.target);
             Presentation.Play(Battle,()=>{},new Dictionary<int,float> { [1]=step.left.at,[2]=step.right.at });
-        }
-        private void SaveFreePath(float start,float end)
-        {
-            var keys=Script.camera.Where(k=>k.time<start || k.time>end).Concat(freeSamples).OrderBy(k=>k.time)
-                .GroupBy(k=>k.time).Select(g=>g.Last()).ToArray();
-            if(keys.Length<=4096) Script.camera=keys;
         }
         private void LateUpdate()
         {
@@ -249,48 +254,73 @@ namespace YuanQi3D.Recording
             Paused=value; Time.timeScale=value?0:1; AudioListener.pause=value; Exporter.SetPaused(value); ui.Refresh();
         }
         public void ToggleFree() { if(!Ready) return; freeOverride=!freeOverride; ui.Refresh(); }
-        public void ContinueFree() { if(Playing && Script.steps[SelectedStep].kind=="free" && !Paused) finishFree=true; }
+        public void ContinueFree() { if(Playing && Script.steps[SelectedStep].kind=="free" && !Paused && Elapsed-stepStart>=.1f) finishFree=true; }
         public void SetCards(bool value) { CardsVisible=value; ApplyCards(); ui.Refresh(); }
         private void ApplyCards()
         { if(menu!=null) foreach(var card in menu.Cards) card.GetComponent<Canvas>().enabled=CardsVisible; }
         public void SelectStep(int index)
         {
             if(Playing || Busy || index<0 || index>=Script.steps.Length) return;
-            SelectedStep=index; Elapsed=StartOf(index); freeOverride=true; lens?.Apply(RecordingCamera.Evaluate(Script.camera,Elapsed)); ui.RefreshEditor();
+            SelectedStep=index; Elapsed=StartOf(index); freeOverride=true; lens?.Apply(RecordingCamera.Evaluate(Script.camera,Elapsed)); ui.RefreshEditor(); ui.Refresh();
         }
-        public float StartOf(int index) => Script.steps.Take(index).Sum(s=>s.duration);
+        public float StartOf(int index) => Script.TimeAt(index);
         public void ReplaceSelected(RecordingStep replacement)
         {
-            if(Playing || Busy) return;
-            try
-            {
-                var candidate=Script.Copy(); float change=replacement.duration-candidate.steps[SelectedStep].duration;
-                float end=StartOf(SelectedStep+1); candidate.steps[SelectedStep]=replacement;
-                foreach(var key in candidate.camera) if(key.time>=end) key.time+=change;
-                candidate.Validate(); Script=candidate; Status="片段已更新"; ui.Rebuild();
-            }
-            catch(Exception ex) { Report(ex.Message); }
+            Edit(()=>RecordingScriptEditor.Replace(Script,SelectedStep,replacement),SelectedStep,"片段已更新");
         }
         public void ToggleSelectedCards()
         {
             if(Playing || Busy) return;
-            Script.steps[SelectedStep].cards=!Script.steps[SelectedStep].cards; ui.RefreshEditor();
+            var candidate=Script.Copy(); candidate.steps[SelectedStep].cards=!candidate.steps[SelectedStep].cards;
+            Edit(()=>candidate,SelectedStep,"本段全息显示已更新",false);
         }
         public void InsertFree()
         {
-            if(Playing || Busy) return;
-            var candidate=Script.Copy(); int at=SelectedStep+1; float start=StartOf(at);
-            var steps=candidate.steps.ToList(); steps.Insert(at,new RecordingStep {kind="free",label="自由拍摄",duration=3}); candidate.steps=steps.ToArray();
-            foreach(var key in candidate.camera) if(key.time>=start) key.time+=3;
-            try { candidate.Validate(); Script=candidate; SelectedStep=at; Status="已插入 3 秒自由拍摄段"; ui.Rebuild(); }
-            catch(Exception ex) { Report(ex.Message); }
+            Insert(new RecordingStep {kind="free",label="自由拍摄",duration=3,cards=Script.steps[SelectedStep].cards});
+        }
+        public void InsertHold() => Insert(new RecordingStep {kind="hold",label="停留镜头",duration=3,cards=Script.steps[SelectedStep].cards});
+        public void InsertRound() => Insert(new RecordingStep {kind="round",label="双方蓄气",duration=4,cards=Script.steps[SelectedStep].cards,
+            left=new RecordingAction {skill="Energy",at=.5f},right=new RecordingAction {skill="Energy",at=.5f}});
+        private void Insert(RecordingStep step) => Edit(()=>RecordingScriptEditor.Insert(Script,SelectedStep+1,step),SelectedStep+1,"已插入片段");
+        public void DuplicateSelected() => Insert(Script.steps[SelectedStep]);
+        public void DeleteSelected() => Edit(()=>RecordingScriptEditor.Delete(Script,SelectedStep),Mathf.Min(SelectedStep,Script.steps.Length-2),"已删除片段");
+        public void MoveSelected(int direction) => Edit(()=>RecordingScriptEditor.Move(Script,SelectedStep,SelectedStep+direction),SelectedStep+direction,"片段顺序已更新");
+        public void RenameSelected(string label)
+        {
+            Edit(()=> { if(string.IsNullOrWhiteSpace(label) || label.Trim().Length>120) throw new ArgumentException("片段名称需要 1–120 字。");
+                var candidate=Script.Copy(); candidate.steps[SelectedStep].label=label.Trim(); return candidate; },SelectedStep,"片段已改名",false);
+        }
+        private void Remember()
+        { if(history.Count==20) history.RemoveAt(0); history.Add((Script.Copy(),SelectedStep,Elapsed,lens.Snapshot(Elapsed))); }
+        private void Edit(Func<RecordingScript> operation,int selected,string message,bool locate=true)
+        {
+            if(!Ready || Playing || Busy) return;
+            try { var candidate=operation(); candidate.Validate(); Remember(); Script=candidate; SelectedStep=selected;
+                if(locate) { Elapsed=StartOf(selected); freeOverride=true; lens.Apply(RecordingCamera.Evaluate(Script.camera,Elapsed)); }
+                Status=message; ui.Rebuild(); }
+            catch(Exception ex) { Report("未修改："+ex.Message); }
+        }
+        public void Undo()
+        {
+            if(!Ready || Playing || Busy || history.Count==0) return;
+            var previous=history[history.Count-1]; history.RemoveAt(history.Count-1); Script=previous.script; SelectedStep=previous.selected;
+            Elapsed=previous.time; freeOverride=true; lens.Apply(previous.view); Status="已撤销上次剧本修改"; ui.Rebuild();
         }
         public void AddKeyframe()
         {
             if(!Ready || Playing || Busy) return;
             var key=lens.Snapshot(Elapsed);
-            Script.camera=Script.camera.Where(k=>Mathf.Abs(k.time-key.time)>.001f).Append(key).OrderBy(k=>k.time).ToArray();
-            Status=$"已保存 {Elapsed:0.0} 秒镜头 · 共 {Script.camera.Length} 帧"; ui.Refresh();
+            float time=Elapsed;
+            Edit(()=> { var candidate=Script.Copy(); candidate.camera=candidate.camera.Where(k=>Mathf.Abs(k.time-key.time)>.001f).Append(key).OrderBy(k=>k.time).ToArray(); return candidate; },
+                SelectedStep,$"已保存 {time:0.0} 秒镜头",false);
+            Elapsed=time; lens.Apply(key); ui.RefreshEditor();
+        }
+        public void DeleteKeyframe()
+        {
+            float time=Elapsed;
+            Edit(()=> { if(time<.001f) throw new ArgumentException("起始镜头不能删除，可用保存镜头替换。");
+                var candidate=Script.Copy(); var keys=candidate.camera.Where(k=>Mathf.Abs(k.time-time)>.001f).ToArray();
+                if(keys.Length==candidate.camera.Length) throw new ArgumentException("当前位置没有关键帧。"); candidate.camera=keys; return candidate; },SelectedStep,"当前关键帧已删除",false);
         }
         public void SetPreviewTime(float time)
         {
@@ -308,9 +338,22 @@ namespace YuanQi3D.Recording
         }
         public void BakeFreeSegments()
         {
-            if(Playing || Busy) return;
-            foreach(var step in Script.steps) if(step.kind=="free") step.kind="hold";
-            Status="自由段已固化为镜头轨道，可重复拍摄"; ui.Rebuild();
+            Edit(()=> { var candidate=Script.Copy(); foreach(var step in candidate.steps) if(step.kind=="free") step.kind="hold"; return candidate; },
+                SelectedStep,"自由段已固化为镜头轨道，可重复拍摄",false);
+        }
+        public void SetExportPreferences(string output,string ffmpeg)
+        {
+            try { string folder=Path.GetFullPath(output.Trim().Trim('"')); string tool=ffmpeg.Trim().Trim('"');
+                if(tool.Length>0) tool=MovieExporter.FindFfmpeg(tool); OutputRoot=folder; FfmpegPath=tool;
+                PlayerPrefs.SetString(OutputPreference,folder); PlayerPrefs.SetString(FfmpegPreference,tool); PlayerPrefs.Save(); }
+            catch(Exception ex) { Report("导出设置未保存："+ex.Message); }
+        }
+        public void OpenOutput(bool latestTake)
+        {
+            try { string folder=latestTake?Exporter.Folder:Path.GetFullPath(OutputRoot);
+                if(string.IsNullOrEmpty(folder) || !Directory.Exists(folder)) throw new IOException("目录尚未生成，请先录制或保存剧本。");
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo {FileName=folder,UseShellExecute=true}); }
+            catch(Exception ex) { Report("打开目录失败："+ex.Message); }
         }
         public void SaveJson()
         {

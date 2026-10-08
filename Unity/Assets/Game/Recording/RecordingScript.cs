@@ -29,24 +29,32 @@ namespace YuanQi3D.Recording
     }
     [Serializable] public sealed class RecordingScript
     {
+        public const int MaxJsonBytes=1024*1024;
         public int version;
         public string title;
         public int chargeRounds;
         public RecordingStep[] steps;
         public RecordingKeyframe[] camera;
-        public float Duration => steps.Sum(s => s.duration);
+        public float Duration => TimeAt(steps.Length);
+        public float TimeAt(int index)
+        { float time=0; for(int i=0;i<index;i++) time+=steps[i].duration; return time; }
 
         public static RecordingScript Parse(string json)
         {
-            if (string.IsNullOrWhiteSpace(json) || System.Text.Encoding.UTF8.GetByteCount(json) > 1024 * 1024)
+            if (string.IsNullOrWhiteSpace(json) || System.Text.Encoding.UTF8.GetByteCount(json) > MaxJsonBytes)
                 throw new ArgumentException("JSON 为空或超过 1 MiB。");
             var script = JsonUtility.FromJson<RecordingScript>(json);
             if (script == null) throw new ArgumentException("未读到剧本对象。");
             script.Validate();
             return script;
         }
-        public string ToJson() => JsonUtility.ToJson(this, true);
-        public RecordingScript Copy() => Parse(ToJson());
+        public string ToJson()
+        {
+            string json=JsonUtility.ToJson(this,true);
+            return System.Text.Encoding.UTF8.GetByteCount(json)<=MaxJsonBytes?json:JsonUtility.ToJson(this,false);
+        }
+        public RecordingScript Copy()
+        { var copy=JsonUtility.FromJson<RecordingScript>(JsonUtility.ToJson(this,false)); copy.Validate(); return copy; }
         public SliceBattle CreateBattle()
         {
             var battle = new SliceBattle();
@@ -82,6 +90,8 @@ namespace YuanQi3D.Recording
                 previous = key.time;
             }
             if (camera[0].time != 0) throw new ArgumentException("第一个镜头 time 必须为 0。");
+            if(System.Text.Encoding.UTF8.GetByteCount(JsonUtility.ToJson(this,false))>MaxJsonBytes)
+                throw new ArgumentException("剧本 JSON 数据超过 1 MiB，请减少关键帧或文本。");
             var battle = CreateBattle();
             for (int i = 0; i < steps.Length; i++)
             {

@@ -16,6 +16,7 @@ namespace YuanQi3D.Diagnostics
     {
         private string directory;
         private bool finished;
+        private bool editReview;
         private float deadline;
         private Mouse mouse;
         private Keyboard keyboard;
@@ -24,9 +25,12 @@ namespace YuanQi3D.Diagnostics
         private static void Initialize()
         {
             var args=Environment.GetCommandLineArgs(); int index=Array.IndexOf(args,"-recordingDeskReview");
+            bool editing=false;
+            if(index<0) { index=Array.IndexOf(args,"-recordingDeskEditReview"); editing=index>=0; }
             if(index<0 || index+1>=args.Length) return;
             var driver=new GameObject("Recording desk acceptance").AddComponent<RecordingDeskAcceptance>();
             DontDestroyOnLoad(driver); driver.directory=Path.GetFullPath(args[index+1]); Directory.CreateDirectory(driver.directory);
+            driver.editReview=editing;
             driver.deadline=Time.realtimeSinceStartup+180; Application.runInBackground=true;
             driver.previousInput=InputSystem.settings.backgroundBehavior; InputSystem.settings.backgroundBehavior=InputSettings.BackgroundBehavior.IgnoreFocus;
             driver.mouse=InputSystem.AddDevice<Mouse>("recording review mouse"); driver.keyboard=InputSystem.AddDevice<Keyboard>("recording review keyboard");
@@ -45,6 +49,7 @@ namespace YuanQi3D.Diagnostics
             var desk=UnityEngine.Object.FindFirstObjectByType<RecordingDeskController>(); Require(desk!=null,"Home entry failed");
             yield return Until(()=>desk.Ready); yield return Shot("02-desk");
             Require(session.Request==null,"Desk acquired a game battle request");
+            if(editReview) yield return ReviewEditing(desk);
             yield return Click("JSON 导入 / 导出设置"); yield return Shot("03-json");
             var jsonField=UnityEngine.Object.FindObjectsByType<InputField>(FindObjectsSortMode.None).Single(f=>f.text.Contains("三回合宣传片") && f.text.Contains("version"));
             jsonField.text="{}"; yield return Click("导入文本"); Require(desk.Status.Contains("失败"),"Bad import was accepted");
@@ -68,20 +73,59 @@ namespace YuanQi3D.Diagnostics
             InputSystem.QueueStateEvent(mouse,new MouseState()); InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return null;
             Require(Vector3.Distance(before,desk.StageCamera.transform.position)>.2f,"Free keyboard camera did not move");
             yield return Shot("06-free-segment");
+            if(editReview)
+            {
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState(Key.Enter)); yield return null;
+                InputSystem.QueueStateEvent(keyboard,new KeyboardState()); yield return Until(()=>desk.SelectedStep==3 || !desk.Playing);
+                Require(desk.Playing && desk.Script.steps[2].duration<1.5f,"Early free take was not shortened: "+desk.Status);
+            }
             yield return Until(()=>!desk.Playing,40); yield return Until(()=>!desk.Exporter.Encoding,40);
             Require(desk.Exporter.Succeeded,"Movie export failed: "+desk.Exporter.Error);
-            Require(desk.Script.camera.Length>10,"Free path not written into script");
+            Require(desk.Script.camera.Length>(editReview?3:10),"Free path not written into script");
             Require(File.Exists(Path.Combine(desk.Exporter.Folder,"script-recorded.json")),"Replay JSON not saved");
             Require(desk.Battle.Health(2)==0,"Final Light/Dark result changed");
             File.WriteAllText(Path.Combine(directory,"movie-path.txt"),desk.Exporter.MoviePath);
+            string replayPath=Path.Combine(desk.Exporter.Folder,"script-recorded.json");
+            var replay=RecordingScript.Parse(File.ReadAllText(replayPath));
+            Require(Mathf.Abs(replay.Duration-desk.Script.Duration)<.001f,"Recorded script duration changed");
             yield return Shot("07-export-complete");
             yield return Click("固化自由段"); Require(desk.Script.steps.All(s=>s.kind!="free"),"Baking failed");
             yield return Click("保存 JSON"); Require(Directory.GetFiles(desk.OutputRoot,"script-*.json").Length>0,"Save JSON failed");
+            if(editReview)
+            {
+                Require(replay.steps.All(s=>s.kind!="free") && replay.Duration<25,"Early take was not reproducible");
+                string originalMovie=desk.Exporter.MoviePath; desk.ImportJson(replay.ToJson()); yield return Until(()=>desk.Ready);
+                yield return Click("录制 MP4"); yield return Until(()=>desk.Playing);
+                yield return Until(()=>!desk.Playing,40); yield return Until(()=>!desk.Exporter.Encoding,40);
+                Require(desk.Exporter.Succeeded && desk.Exporter.MoviePath!=originalMovie,"Retake failed or overwrote first movie");
+                Require(desk.Script.ToJson()==replay.ToJson() && desk.Battle.Health(2)==0,"Retake changed the script or result");
+                File.WriteAllText(Path.Combine(directory,"replay-movie-path.txt"),desk.Exporter.MoviePath);
+                yield return Shot("09-retake-complete");
+                yield return Click("JSON 导入 / 导出设置"); yield return Shot("10-output-tools"); yield return Click("关闭");
+            }
             desk.Exit(); yield return Until(()=>desk==null);
             Require(SceneManager.GetActiveScene().name=="Bootstrap" && session==GameSession.Shared && !AudioListener.pause && Time.timeScale==1,"Exit state not restored");
             yield return Shot("08-return-home");
-            finished=true; File.WriteAllText(Path.Combine(directory,"result.txt"),"RECORDING_DESK_PASS: UI entry/JSON import/card toggle/views/three rounds/free input/pause/game mix MP4/replay JSON/bake/save/exit/session.");
-            Debug.Log("YHRS_RECORDING_DESK_PASS"); Application.Quit(0);
+            string result=editReview?"RECORDING_DESK_EDIT_PASS":"RECORDING_DESK_PASS";
+            finished=true; File.WriteAllText(Path.Combine(directory,"result.txt"),result+": UI/import/cards/views/rounds/free/pause/MP4/replay/save/exit/session"+(editReview?"; clip commands/undo/rule rejection/early finish/recorded retake":""));
+            Debug.Log("YHRS_"+result); Application.Quit(0);
+        }
+        private IEnumerator ReviewEditing(RecordingDeskController desk)
+        {
+            string original=desk.Script.ToJson();
+            yield return Click("片段编排"); yield return Shot("02a-clip-tools");
+            yield return Click("复制片段"); Require(desk.Script.steps.Length==6,"Copy button failed");
+            var name=UnityEngine.Object.FindObjectsByType<InputField>(FindObjectsSortMode.None).Single(f=>f.gameObject.activeInHierarchy && f.text=="双方蓄气");
+            name.text="补拍蓄气"; yield return Click("修改名称"); Require(desk.Script.steps[1].label=="补拍蓄气","Rename failed");
+            yield return Click("上移片段"); Require(desk.SelectedStep==0,"Move button did not follow selection"); yield return Shot("02b-clip-moved");
+            yield return Click("撤销修改"); yield return Click("撤销修改"); yield return Click("撤销修改");
+            Require(desk.Script.ToJson()==original,"Undo did not restore original document");
+            yield return Click("插入停留段"); yield return Click("删除片段");
+            Require(desk.Script.steps.Length==5,"Insert/delete buttons failed");
+            yield return Click("撤销修改"); yield return Click("撤销修改");
+            yield return Click("02  单枪与光明"); yield return Click("上移片段");
+            Require(desk.Script.ToJson()==original && desk.Status.Contains("未修改"),"Illegal action order was accepted");
+            yield return Shot("02c-rule-error"); yield return Click("关闭");
         }
         private IEnumerator Until(Func<bool> predicate,float seconds=10)
         {
