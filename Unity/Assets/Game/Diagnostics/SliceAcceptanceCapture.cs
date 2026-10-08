@@ -270,16 +270,16 @@ namespace YuanQi3D.Diagnostics
                 if (!trapBattle.ConfirmAction("Trap", 0))
                     throw new InvalidOperationException("Trap did not confirm against SingleGun.");
                 trapDeadline = Time.realtimeSinceStartup + 4f;
-                while (GameObject.Find("Trap reflected bullet") == null && Time.realtimeSinceStartup < trapDeadline)
+                while (GameObject.Find("Trap reflected dark orb") == null && Time.realtimeSinceStartup < trapDeadline)
                     yield return null;
-                if (GameObject.Find("Trap reflected bullet") == null)
+                if (GameObject.Find("Trap reflected dark orb") == null)
                     throw new InvalidOperationException("Trap did not reflect the bullet.");
                 yield return new WaitForSecondsRealtime(.13f);
-                if (GameObject.Find("Trap reflected bullet") == null)
+                if (GameObject.Find("Trap reflected dark orb") == null)
                     throw new InvalidOperationException("The reflected bullet disappeared before it left the rift.");
                 yield return Capture("trap-bullet-return");
                 File.WriteAllText(Path.Combine(directory, "result.txt"),
-                    "TRAP_VFX_PASS: selected spatial ripple, palms tearing a black rift, dark ray and bullet returning.");
+                    "TRAP_VFX_PASS: selected dark lines, palms opening a dark curtain, resolved dark orb counters returning.");
                 Debug.Log("YHRS_TRAP_VFX_PASS");
                 Application.Quit(0);
                 yield break;

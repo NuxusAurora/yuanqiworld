@@ -67,14 +67,14 @@ namespace YuanQi3D.Tests
             yield return new WaitForSecondsRealtime(.25f);
             Assert.That(preview.PlaybackCount, Is.EqualTo(count));
             preview.SetPaused(false); preview.SetSpeed(1f);
-            yield return Until(() => GameObject.Find("Trap reflected bullet") != null, 12f);
+            yield return Until(() => GameObject.Find("Trap reflected dark orb") != null, 12f);
             preview.Replay();
             yield return Until(() => preview.Ready && preview.PlaybackCount > count + 1, 12f);
             preview.SetSpeed(.5f); preview.SetPaused(true); preview.Exit();
             yield return Until(() => preview == null);
             Assert.That(SceneManager.GetActiveScene().name, Is.EqualTo("Bootstrap"));
             Assert.That(Time.timeScale, Is.EqualTo(.8f)); Assert.That(AudioListener.pause, Is.False);
-            Assert.That(GameObject.Find("Trap reflected bullet"), Is.Null);
+            Assert.That(GameObject.Find("Trap reflected dark orb"), Is.Null);
             Assert.That(UnityEngine.Object.FindFirstObjectByType<TrapSkillVfx>(), Is.Null);
         }
 

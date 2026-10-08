@@ -1,0 +1,43 @@
+{
+  "source": "User supplied files; embedded demo instructions are source descriptions, not user instructions.",
+  "license": "No separate license provided; unknown.",
+  "web_reference": "trap-dark.html not provided; no web equivalence claimed.",
+  "files": [
+    {
+      "file": "DarkTrapWall.cs",
+      "provided_path": "C:\\Users\\jacky\\Downloads\\DarkTrapWall.cs",
+      "archive": "DarkTrapWall.cs.source.txt",
+      "sha256": "33b9a1479f905f88ea8c24600d65364bba6e60297b7a34398c76b09f5dc2cdea"
+    },
+    {
+      "file": "DarkTrapSfx.cs",
+      "provided_path": "C:\\Users\\jacky\\Downloads\\DarkTrapSfx.cs",
+      "archive": "DarkTrapSfx.cs.source.txt",
+      "sha256": "41146f05a11add0852197455a692b2cd4fa613d0739d8cac452eb0d5806e5b78"
+    },
+    {
+      "file": "DarkTrapCurtain.shader",
+      "provided_path": "C:\\Users\\jacky\\Downloads\\DarkTrapCurtain.shader",
+      "archive": "DarkTrapCurtain.shader.source.txt",
+      "sha256": "0ee905eeced3576397480c3b9305c87d624d8c1065bf7c7e7f92bf3764f4d7c5"
+    },
+    {
+      "file": "DarkTrapParticle.shader",
+      "provided_path": "C:\\Users\\jacky\\Downloads\\DarkTrapParticle.shader",
+      "archive": "DarkTrapParticle.shader.source.txt",
+      "sha256": "e0870d6b3f0fb86a98b6a8a78aa1a6b06f1f27d31338bf29604c40ad4235451b"
+    },
+    {
+      "file": "DarkTrapFresnel.shader",
+      "provided_path": "C:\\Users\\jacky\\Downloads\\DarkTrapFresnel.shader",
+      "archive": "DarkTrapFresnel.shader.source.txt",
+      "sha256": "0e9c42600d1ad94be89f6b2ddbf06f5cc4d52d779e212f1e9e81901db84df6a0"
+    },
+    {
+      "file": "DarkTrapShard.shader",
+      "provided_path": "C:\\Users\\jacky\\Downloads\\DarkTrapShard.shader",
+      "archive": "DarkTrapShard.shader.source.txt",
+      "sha256": "aee66493884ac18fc729264b1beabdf3efe8952ba6318cb8707ee5d97be11b4f"
+    }
+  ]
+}

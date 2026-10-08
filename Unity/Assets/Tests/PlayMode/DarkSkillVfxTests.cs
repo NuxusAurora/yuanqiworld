@@ -126,7 +126,7 @@ namespace YuanQi3D.Tests
             yield return Until(() => trap != null && trap.IsReflecting, .3f);
             Assert.That(effect.Beam.HasImpacted, Is.False);
             Assert.That(Vector3.Distance(effect.BeamTarget, trap.PortalCenter), Is.LessThan(.01f));
-            yield return Until(() => battle.View.Actors[0].GetComponent<CombatantPresentation>().IsDefeated, 1f);
+            yield return Until(() => battle.View.Actors[0].GetComponent<CombatantPresentation>().IsDefeated, 2f);
             Assert.That(battle.View.Actors[1].GetComponent<CombatantPresentation>().IsDefeated, Is.False);
             var ground = effect.Beam.transform.Find("DarkBeam_FX/Ground");
             Assert.That(Vector3.Dot(ground.up, Vector3.up), Is.GreaterThan(.999f));

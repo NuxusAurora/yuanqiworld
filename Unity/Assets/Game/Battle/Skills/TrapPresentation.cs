@@ -7,18 +7,26 @@ namespace YuanQi3D.Battle
     internal sealed class TrapPresentation : VfxSkillPresentation<TrapSkillVfx>
     {
         public TrapPresentation(CombatantPresentation owner) : base(owner) { }
-        protected override TrapSkillVfx Create() => TrapSkillVfx.Spawn(Owner.transform);
+        protected override TrapSkillVfx Create() => TrapSkillVfx.Spawn(Owner.transform, Owner.UseUnscaledTime);
 
         public static Vector3 PortalPoint(CombatantPresentation actor) => TrapSkillVfx.PortalPosition(actor.transform);
-        public void ReflectDarkRay(Vector3 target) { if (Effect != null) Effect.ReflectDarkRay(target); }
+        public TrapSkillVfx EnsureCasting()
+        {
+            if (Owner.IsDefeated) return null;
+            Preview(); if (!Effect.IsCasting) { Owner.PlaySkillAnimation(TrapSkillVfx.Duration); Effect.BeginCast(); }
+            return Effect;
+        }
+        public static TrapSkillVfx ForTarget(SkillPlaybackContext context)
+        {
+            if (context.Result.TargetId == 0 || context.TargetSkill != SkillId.Trap) return null;
+            return (context.Actor(context.Result.TargetId).Skills.Get(SkillId.Trap) as TrapPresentation)?.EnsureCasting();
+        }
         public void KeepPortalFor(float seconds) { Preview(); if (Effect != null) Effect.KeepAliveFor(seconds); }
 
         public override IEnumerator Play(SkillPlaybackContext context)
         {
             var result = context.Result;
-            if (!context.Inherited) context.PlayAudio(result.SkillId, "release");
-
-            Cast(TrapSkillVfx.Duration, effect => effect.BeginCast());
+            EnsureCasting();
             yield return new WaitUntil(() => Effect == null);
 
         }

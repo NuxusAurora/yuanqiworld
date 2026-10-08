@@ -18,18 +18,25 @@ namespace YuanQi3D.Battle
             if (context.Inherited) isDefeated = false;
 
             var origin = context.Actor(result.CasterId);
+            Preview();
+            if (Effect == null) yield break;
             var qing = QingPresentation.ForCounterTarget(context, origin.transform.position);
+            var trap = TrapPresentation.ForTarget(context);
+            if (trap != null)
+            {
+                trap.KeepAliveFor(6f);
+                yield return new WaitUntil(() => trap == null || trap.Wall.Elapsed >= DarkTrapWall.GrowEnd);
+                if (trap == null) yield break;
+            }
             Vector3 target = result.TargetId == 0
                 ? origin.transform.TransformPoint(new Vector3(0f, 1.24f, 12f))
                 : trapCounter ? TrapPresentation.PortalPoint(context.Actor(result.TargetId)) : context.Actor(result.TargetId).HeadAimPoint;
             Vector3 ground = result.TargetId == 0 ? origin.transform.position : context.Actor(result.TargetId).transform.position;
             if (qing != null) target = qing.ContactPoint(target);
+            if (trap != null) target = trap.Wall.ContactPoint(target);
             Preview();
             if (Effect == null) yield break;
             if (qing != null) qing.HoldOpenUntil(qing.Elapsed + Effect.PlannedUseDuration + QingReflectWall.DarkReturnDuration + .4f);
-            if (trapCounter)
-                (context.Actor(result.TargetId).Skills.Get(SkillId.Trap) as TrapPresentation)?.KeepPortalFor(
-                    Effect.Beam.ReleaseDelay + DarkBeam.TravelTime + TrapSkillVfx.ReflectionDuration + .4f);
             Cast(Effect.PlannedUseDuration, effect => effect.BeginCast(target, ground,
                 result.TargetId != 0, result.Outcome == SliceOutcome.Hit && !trapCounter));
             yield return new WaitUntil(() => Effect == null || Effect.HasArrived);
@@ -43,13 +50,21 @@ namespace YuanQi3D.Battle
                 yield return new WaitUntil(() => Effect == null);
                 yield break;
             }
-            if (trapCounter)
+            if (trapCounter && trap != null)
             {
-                (context.Actor(result.TargetId).Skills.Get(SkillId.Trap) as TrapPresentation)?.ReflectDarkRay(origin.HeadAimPoint);
-                yield return new WaitForSeconds(TrapSkillVfx.ReflectionDuration);
+                var flight = trap.Counter(target, origin.HeadAimPoint, false);
+                if (flight == null) yield break;
+                yield return new WaitUntil(() => trap == null || flight.Returned);
+                if (trap == null || !flight.Returned) yield break;
                 origin.PlayHit(counterVictimDefeated);
                 yield return new WaitUntil(() => Effect == null);
                 yield break;
+            }
+            if (trap != null && result.Outcome == SliceOutcome.Hit)
+            {
+                trap.Wall.Shatter(target);
+                yield return new WaitUntil(() => trap == null || trap.Wall.HasShattered);
+                if (trap == null) yield break;
             }
             if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
                 context.Actor(result.TargetId).PlayHit(isDefeated);

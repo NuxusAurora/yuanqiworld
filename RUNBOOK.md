@@ -1,5 +1,14 @@
 # 新 Agent 运行指南
 
+## 陷阱暗幕、吞噬反击与击碎（2026-10-07）
+
+- 默认观看：双击 `PreviewEffects.cmd`，或首页“特效预览”。“招式特效”选“陷阱”；“交互组合”选“单枪 / 陷阱反杀”“黑暗 / 陷阱反杀”“三枪 / 陷阱击碎”。配方自动准备元气、回合及合法目标；无需逐回合蓄气。正式菜单仍为第2局起“基础 → 陷阱”，零消耗、蓄气1、间隔3、无需目标，已移植规则保持。
+- 选中为上下两条紫黑暗线，确认沿用同一实例/材质合成烟雾暗幕。实际反杀接触才吞噬、旋涡凹陷/鼓包及发出暗弹，暗弹到达后播放原攻击者受击/倒地；双刀也按真实反杀返回。三枪真实命中先展开热裂纹，再击碎160块暗玻璃及紫边/烟尘，原枪弹继续。多人共享墙、独立返程；单招预览不伪造被击中。
+- 入口 `Unity/Assets/Game/Battle/DarkTrapWall.cs`、`DarkTrapSfx.cs`、四个 `DarkTrap*.shader`，骨架适配 `TrapSkillVfx.cs`，唯一处理器 `Skills/TrapPresentation.cs`，直接枪/双刀/黑暗适配由现有演出负责。构建模板 `Unity/Assets/Resources/YuanQi/Battle/VFX/DarkTrap/`。六份原稿及SHA-256在 `Reference/VFX/DarkTrap-sources.json`；边界及复查见 `Design/DARK_TRAP_PRESENTATION.md`。
+- 按本页FIFO wrapper运行 `Generated/Validation/dark-trap-20261007/helpers/check_trap.py`：EditMode资产/注册/已移植规则，PlayMode陷阱、黑暗、嵚、预览、光明及声音回归。`check_trap.py PlayMode "TrapSkillVfxTests;VfxPreviewTests"` 用于定向回归。然后标准 `Tools/Validation/validate.py build`；本次完整固定副本在 `Generated/Acceptance/dark-trap-20261007/PlayerFinal/`（#396），启动cmd优先指向它，保留历史回退。
+- 实机参数 `-acceptanceCapture -vfxPreviewReview -darkTrapFocus -acceptanceOutput <全新绝对目录> -screen-width 1600 -screen-height 900 -screen-fullscreen 0`。退出0/`DARK_TRAP_PREVIEW_PASS`后查看全部19图与日志；驱动实际点选首页/目录、镜头、暂停/继续、重播及退出，覆盖暗线、合幕、吞噬/鼓包、返击/倒地、裂纹/碎片/清空。旧正式菜单诊断 `-acceptanceCapture -trapReview -acceptanceOutput <全新绝对目录>` 须退出0/`TRAP_VFX_PASS`并查看5图。
+- 证据同级 `take-1280-audio/`、`take-1600-900/` 是#395副本，两尺寸各19图已查看；#396只同步旧诊断节点名，`final-take-1600/` 19图及 `legacy-take/` 5图再次通过并查看。系统输出回环 `take-1280-audio/runtime-loopback.wav` 非静音/无削波；模型未直接听辨音色，技术结果不代替试听。完整测试和源码摘要范围见 `WorkLogs/2026-10-07-21-dark-trap-wall.md`。
+
 ## 录制台与 AI 剧本
 
 - 首页点击“录制台”，或运行 Player 时传 `-recordingDesk`。根目录 `RecordingDesk.cmd` 指向本任务验收的完整固定 Player；正式 `Builds/SingleGunSlice.exe` 同样包含入口。
@@ -21,7 +30,7 @@
 - 按下方FIFO wrapper运行 `Generated/Validation/lightning-dragon-claw-20261007/helpers/check_claw.py`；EditMode资产/注册/合成PCM和已移植规则，PlayMode `LightningDragonClawTests;DragonClawSkillVfxTests;DragonShieldTests;VfxPreviewTests;SliceFlowTests`。之后标准 `Tools/Validation/validate.py build`。
 - 默认Player验收传 `-acceptanceCapture -vfxPreviewReview -acceptanceOutput <全新绝对目录>`；原预览回归之外，虚拟指针实际点击闪电龙爪，保存天雷/蓄势/同步挥击/命中/散电/地面残留/清空七图，共18图，要求退出0/VFX_PREVIEW_PASS并查看全部图和日志。
 - 专项诊断参数 `-acceptanceCapture -lightningDragonClawReview -acceptanceOutput <全新绝对目录>` 自动准备逻辑夹具，补查原菜单、掌势近景、格挡、镜像、第三席位、对空和正常速度声音事件，要求退出0/LIGHTNING_DRAGON_CLAW_PASS。慢放采样不代替正常速度体验。
-- 已验收完整Player：`Generated/Acceptance/lightning-dragon-claw-20261007/PlayerFinal/SingleGunSlice.exe`（FIFO #384），启动文件优先指向它。证据同级 `preview-take-02/`（1280×720）、`preview-take-03-large/`（1600×900）；专项 `diagnostic-take-01/` 对应先前#383的 `Player/`。检查结果与源码范围见 `WorkLogs/2026-10-07-19-lightning-dragon-claw.md`。
+- 已验收完整Player：`Generated/Acceptance/lightning-dragon-claw-20261007/PlayerFinal/SingleGunSlice.exe`（FIFO #384），启动文件保留它作为回退。证据同级 `preview-take-02/`（1280×720）、`preview-take-03-large/`（1600×900）；专项 `diagnostic-take-01/` 对应先前#383的 `Player/`。检查结果与源码范围见 `WorkLogs/2026-10-07-19-lightning-dragon-claw.md`。
 - 声音复录：`rtk proxy uv run --python 3.11 --with PyAudioWPatch python Generated/Validation/lightning-dragon-claw-20261007/helpers/record_claw.py --player <固定Player的exe> --output <全新目录> --mode gameplay --timeout 160`。仅录系统输出；专项34秒回环、六类实际声音事件及PCM分析在同级诊断目录，技术PCM/事件不代替实际试听与用户音色评价。
 
 ## 嵚：两条金线预览与反射光幕（2026-10-07）
@@ -39,8 +48,8 @@
 - 接入技能：[yuanqi-vfx-preview](.agents/skills/yuanqi-vfx-preview/SKILL.md)。后续新增或修订特效按 AGENTS.md 默认读取并执行此 skill，维护单招/联动配方、真实演出与新案例验收，无需用户单独调用；也支持显式调用 `$yuanqi-vfx-preview`。入口位于项目 `.agents/skills/`，不需要全局安装。
 - 技能结构校验：先核对验证器路径，使用 `rtk proxy uv run --no-project --cache-dir <任务独立缓存>/uv-cache --python <当前捆绑Python绝对路径> --with PyYAML python -X utf8 -B C:/Users/jacky/.codex/skills/.system/skill-creator/scripts/quick_validate.py .agents/skills/yuanqi-vfx-preview`。捆绑 Python 当前未包含 PyYAML，临时 uv 环境提供此依赖；校验不启动 Unity，结束后按 workbook 规则清理本任务缓存。
 - 后续特效观看、联动测试和视觉验收默认走此界面（用户2026-10-07要求）；新增或修订特效时维护对应预览案例，自动准备所需元气与双方招式，无需手动蓄气或逐步输入。元气消耗与战斗规则另做逻辑回归。
-- 用户入口：启动页点击“特效预览”；或双击仓库根目录 `PreviewEffects.cmd`。启动文件优先运行本次已验收的完整Player副本（下方持久证据目录中的Player），不存在时使用 `Builds/SingleGunSlice.exe -vfxPreview`，避免并发构建覆盖观看中的程序。
-- 左侧“交互组合”可自动播放单枪/Duang、单枪/陷阱、单枪/嵚、黑暗/嵚、黑暗/陷阱、龙爪/龙盾、闪电/Duang、霹雳/Duang、光明/黑暗。“招式特效”按维护中的目录查看单招，包含嵚和闪电龙爪，当前共22个单招/交互条目。点选自动补足元气并播放准备/出招；重播和连续播放均重建独立舞台。
+- 用户入口：启动页点击“特效预览”；或双击仓库根目录 `PreviewEffects.cmd`。启动文件优先运行本页“陷阱暗幕”所列已验收完整Player副本，依次保留历史固定版本回退，不存在时使用 `Builds/SingleGunSlice.exe -vfxPreview`，避免并发构建覆盖观看中的程序。
+- 左侧“交互组合”可自动播放单枪/Duang、单枪/陷阱、三枪/陷阱、单枪/嵚、黑暗/嵚、黑暗/陷阱、龙爪/龙盾、闪电/Duang、霹雳/Duang、光明/黑暗。“招式特效”按维护中的目录查看单招，包含嵚和闪电龙爪，当前共23个单招/交互条目。点选自动补足元气并播放准备/出招；重播和连续播放均重建独立舞台。
 - 底部控制重播、暂停/继续、连续播放与0.25/0.5/1倍速度；上方切换双方全景/侧面/施法者近景/目标近景。返回首页恢复进入时的时间和声音暂停状态。慢放改变演出时间，音频保留原音色；这是观看界面，不保存练习进度。
 - 入口源码 `Unity/Assets/Game/Preview/VfxPreviewController.cs`，目录 `VfxPreviewCatalog.cs`，UI `VfxPreviewUi.cs`。仅通过 Flow 的 `InitializePresentation` 配置接口复用原 BattlePresentationPlayer、角色及资源；正常战斗控制器在预览舞台启动前停用。独立 SliceBattle 不读写 GameSession。边界见 `Design/VFX_PREVIEW.md`。
 - 定向运行 `Generated/Validation/vfx-preview-20261007/helpers/check_preview.py PlayMode "VfxPreviewTests;DuangTests;TrapSkillVfxTests;DarkSkillVfxTests;SliceFlowTests"`，使用本页下方 FIFO wrapper；然后标准 `validate.py build`。

@@ -1,5 +1,6 @@
 *.md whitespace=cr-at-eol
 *.json whitespace=cr-at-eol
+Unity/Assets/Game/Battle/DarkTrap*.cs whitespace=cr-at-eol
 *.unity whitespace=-blank-at-eol
 *.prefab whitespace=-blank-at-eol
 *.mat whitespace=-blank-at-eol
