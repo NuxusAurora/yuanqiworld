@@ -6,6 +6,8 @@
 
 新 Agent 随后读 `RUNBOOK.md`，直接取得唯一 Unity 工程入口、当前环境的验证与构建命令、Windows Player 路径、结果位置和常见启动限制；更细的验收步骤再查 `Tools/Validation/README.md`。
 
+特效验收默认入口（用户 2026-10-07 明确要求）：后续特效观看、联动测试和视觉验收使用启动页“特效预览”或 `PreviewEffects.cmd`，由独立预览配方自动准备所需元气与双方招式，不要求用户在正常战斗中逐回合蓄气或手打操作。新增或修订特效时维护对应预览案例，并从本次构建的 Player 完成实际验收，更新启动文件指向新验收的固定副本并保留旧证据；自动化入口为 `-acceptanceCapture -vfxPreviewReview`，具体命令见 RUNBOOK“一键特效预览”。元气消耗和战斗规则仍按各自逻辑测试验证。
+
 并发验证默认约定（用户 2026-09-28 明确要求）：本项目停用“源码摘要改变就退出、拒绝回执或强制重建”的规则。构建期间或构建完成后源码变化，继续验证已有产物，仅记录差异并在最终人类报告中简短说明；不得把该结果称为后续源码已通过。构建期间变化时，产物的精确源码对应关系标为未确认。真实编译失败、缺少产物、崩溃和测试断言失败仍正常报错，Unity 队列规则继续执行。共享输出可能被覆盖时使用完整独立 Player 副本；用户明确要求验证最新源码时再构建。个人技能 `C:/Users/jacky/.codex/skills/continue-testing-on-source-change/SKILL.md` 提供执行细节，本段即项目默认规则，无须显式调用技能。
 
 对 `Unity/` 运行 Unity Editor 批处理测试、配置或构建时，默认先使用个人 skill `unity-test-queue` 的 `queue.py run --project Unity -- <原命令>` 领号；`Tools/Validation/validate.py` 的 `test`、`configure`、`build`、`all` 都遵守此规则。即使当前没有 `UnityLockfile` 也先入队，确保并发任务按号执行。完整命令、查号和异常恢复见 `RUNBOOK.md`。

@@ -1,5 +1,13 @@
 # 验证与构建
 
+## 一键特效预览验收
+
+后续特效联动与视觉验收默认使用此入口；新增或修订特效时补充对应预览案例。配方自动准备元气、角色和双方招式，不经过手动蓄气流程。
+
+正常用户入口为启动页“特效预览”或仓库 `PreviewEffects.cmd`。直接运行正式Player可传 `-vfxPreview`；完整UI验收使用 `-acceptanceCapture -vfxPreviewReview -acceptanceOutput <全新绝对目录>`，不要同时传直接入口参数。驱动用Input System虚拟鼠标点击实际按钮，核对单枪/Duang实际接触、单枪和黑暗/陷阱返程/倒地、两个目录、镜头/速度、暂停、循环、重播、返回及会话/时钟保留。要求退出0和 `VFX_PREVIEW_PASS`，再查看11张PNG及日志；虚拟鼠标不能代替真人操作节奏评审。
+
+定向测试 `VfxPreviewTests;DuangTests;TrapSkillVfxTests;DarkSkillVfxTests;SliceFlowTests`，由RUNBOOK中的FIFO wrapper调用 `Generated/Validation/vfx-preview-20261007/helpers/check_preview.py`。之后标准构建并在可见窗口运行，持久证据归 `Generated/Acceptance/vfx-preview-20261007/`。预览场景使用独立SliceBattle，合法蓄气/确认，不重置GameSession或改技能数值。实现边界见 `Design/VFX_PREVIEW.md`。
+
 本工具固定使用仓库内 `Unity/` 工程，不受当前工作目录影响。根目录不是 Unity 项目入口。Python 仅使用标准库；Unity 版本从 `Unity/ProjectSettings/ProjectVersion.txt` 读取。
 
 当前 Codex 隔离终端的 Python/FFmpeg 路径见项目 `RUNBOOK.md`，可直接复制其中的验证命令；下列命令适用于 Python 与 FFmpeg 已正常配置在环境中的终端。

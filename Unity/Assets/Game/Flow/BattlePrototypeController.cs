@@ -72,6 +72,15 @@ namespace YuanQi3D.Battle
             projectileMaterial = projectile;
         }
 
+        // Reuse the scene's authored actor/audio/material configuration without starting a game session.
+        public void InitializePresentation(BattlePresentationPlayer target)
+        {
+            target.Initialize(playerActor, enemyActor, audioLibrary, projectileMaterial);
+            target.SetActors(new[] { playerActor.transform, enemyActor.transform });
+        }
+
+        public IReadOnlyList<Transform> SceneActors => new[] { playerActor.transform, enemyActor.transform };
+
         private void Start()
         {
             if (!IsInPlace)
@@ -81,7 +90,7 @@ namespace YuanQi3D.Battle
                 battle = new SliceBattle(2, IsDuel, entry.Seed);
             }
             presentation = gameObject.AddComponent<BattlePresentationPlayer>();
-            presentation.Initialize(playerActor, enemyActor, audioLibrary, projectileMaterial);
+            InitializePresentation(presentation);
             presentation.UseUnscaledTime = IsInPlace;
             orbit = gameObject.AddComponent<BattleOrbitView>();
             var angles = IsInPlace ? fixedAngles : entry.CameraAngles;

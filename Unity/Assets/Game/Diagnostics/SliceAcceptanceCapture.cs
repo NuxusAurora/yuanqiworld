@@ -76,6 +76,13 @@ namespace YuanQi3D.Diagnostics
         private IEnumerator Run()
         {
             yield return new WaitForSecondsRealtime(.7f);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-vfxPreviewReview") >= 0)
+            {
+                deadline = Time.realtimeSinceStartup + 150f;
+                yield return VfxPreviewAcceptance.Run(directory);
+                Application.Quit(0);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-lightningDuangReview") >= 0)
             {
                 deadline = Time.realtimeSinceStartup + 100f;

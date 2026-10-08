@@ -1,5 +1,15 @@
 # 新 Agent 运行指南
 
+## 一键特效预览
+
+- 后续特效观看、联动测试和视觉验收默认走此界面（用户2026-10-07要求）；新增或修订特效时维护对应预览案例，自动准备所需元气与双方招式，无需手动蓄气或逐步输入。元气消耗与战斗规则另做逻辑回归。
+- 用户入口：启动页点击“特效预览”；或双击仓库根目录 `PreviewEffects.cmd`。启动文件优先运行本次已验收的完整Player副本（下方持久证据目录中的Player），不存在时使用 `Builds/SingleGunSlice.exe -vfxPreview`，避免并发构建覆盖观看中的程序。
+- 左侧“交互组合”可自动播放单枪/Duang、单枪/陷阱、黑暗/陷阱、龙爪/龙盾、闪电/Duang、霹雳/Duang、光明/黑暗。“招式特效”可查看单枪与本次目录中的十种专属技能。点选自动补足元气并播放准备/出招；重播和连续播放均重建独立舞台。
+- 底部控制重播、暂停/继续、连续播放与0.25/0.5/1倍速度；上方切换双方全景/侧面/施法者近景/目标近景。返回首页恢复进入时的时间和声音暂停状态。慢放改变演出时间，音频保留原音色；这是观看界面，不保存练习进度。
+- 入口源码 `Unity/Assets/Game/Preview/VfxPreviewController.cs`，目录 `VfxPreviewCatalog.cs`，UI `VfxPreviewUi.cs`。仅通过 Flow 的 `InitializePresentation` 配置接口复用原 BattlePresentationPlayer、角色及资源；正常战斗控制器在预览舞台启动前停用。独立 SliceBattle 不读写 GameSession。边界见 `Design/VFX_PREVIEW.md`。
+- 定向运行 `Generated/Validation/vfx-preview-20261007/helpers/check_preview.py PlayMode "VfxPreviewTests;DuangTests;TrapSkillVfxTests;DarkSkillVfxTests;SliceFlowTests"`，使用本页下方 FIFO wrapper；然后标准 `validate.py build`。
+- 实机复验：正式Player传 `-acceptanceCapture -vfxPreviewReview -acceptanceOutput <全新绝对目录> -screen-width 1600 -screen-height 900 -screen-fullscreen 0`。驱动通过虚拟鼠标实际点击UI，核对格挡/两种反杀、慢放/镜头、暂停/连续播放/重播/退出，保存11张PNG及 `VFX_PREVIEW_PASS`。另须查看所有PNG和Player日志，输入验收不代替真人手感评审。
+
 ## 闪电举过头顶投掷与 Duang 单格预览（2026-10-07）
 
 - 闪电在第3局元素 → 初级元素选中后，右手握住独立蓝紫分叉闪电举过头顶；确认合法目标后前挥，0.48秒从实际握持点投出，飞行0.48秒。取消/切换释放预览，海滩冻结使用席位非缩放时钟。原元气、伤害、格挡和空目标行为保持。

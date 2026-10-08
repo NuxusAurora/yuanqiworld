@@ -1,0 +1,59 @@
+using System;
+using System.Collections.Generic;
+using YuanQi3D.Battle;
+
+namespace YuanQi3D.Preview
+{
+    public sealed class VfxPreviewRecipe
+    {
+        public string Id { get; }
+        public string Title { get; }
+        public string Description { get; }
+        public bool Interaction { get; }
+        public string Skill { get; }
+        public string OpponentSkill { get; }
+        public int Target { get; }
+        public int OpponentTarget { get; }
+        public VfxPreviewRecipe(string id, string title, string description, bool interaction,
+            string skill, int target, string opponentSkill = "Energy", int opponentTarget = 0)
+        { Id = id; Title = title; Description = description; Interaction = interaction;
+            Skill = skill; Target = target; OpponentSkill = opponentSkill; OpponentTarget = opponentTarget; }
+
+        public SliceBattle PrepareBattle()
+        {
+            var battle = new SliceBattle();
+            for (int round = 0; round < 16; round++)
+            {
+                if (battle.CanConfirm(1, Skill, Target).IsValid &&
+                    battle.CanConfirm(2, OpponentSkill, OpponentTarget).IsValid) return battle;
+                battle.Confirm(1, "Energy", 0); battle.Confirm(2, "Energy", 0); battle.Advance();
+            }
+            throw new InvalidOperationException("预览组合无法按现有规则准备：" + Title);
+        }
+    }
+
+    public static class VfxPreviewCatalog
+    {
+        public static IReadOnlyList<VfxPreviewRecipe> All { get; } = Array.AsReadOnly(new[]
+        {
+            new VfxPreviewRecipe("gun-duang", "单枪 / Duang 格挡", "子弹撞盾 · 涟漪与火花 · 弹头掉落", true, "SingleGun", 2, "Duang"),
+            new VfxPreviewRecipe("gun-trap", "单枪 / 陷阱反杀", "子弹进入裂口，再折返枪手", true, "SingleGun", 2, "Trap"),
+            new VfxPreviewRecipe("dark-trap", "黑暗 / 陷阱反杀", "黑暗射线进入裂口，再折返施法者", true, "Dark", 2, "Trap"),
+            new VfxPreviewRecipe("claw-shield", "龙爪 / 龙盾格挡", "爪尖接触头部前上方的盾面，再回弹散尘", true, "DragonClaw", 2, "DragonShield"),
+            new VfxPreviewRecipe("lightning-duang", "闪电 / Duang 格挡", "头顶握持与投掷 · 盾面电流", true, "Lightning", 2, "Duang"),
+            new VfxPreviewRecipe("thunder-duang", "霹雳 / Duang 穿透", "强攻击穿透护盾，目标受击", true, "Thunderbolt", 2, "Duang"),
+            new VfxPreviewRecipe("light-dark", "光明 / 黑暗净化", "光墙扩散 · 黑球碎裂净化 · 倒地", true, "Light", 0, "Dark", 1),
+            new VfxPreviewRecipe("gun", "单枪", "拔枪、拉栓、瞄准与实弹命中", false, "SingleGun", 2),
+            new VfxPreviewRecipe("duang", "Duang", "中央单格预览 · 五圈展开 · 向内收起", false, "Duang", 0),
+            new VfxPreviewRecipe("trap", "陷阱", "小裂纹准备 · 双掌撕开空间裂口", false, "Trap", 0),
+            new VfxPreviewRecipe("dark", "黑暗", "双手聚球 · 黑暗射线 · 地面侵蚀", false, "Dark", 2),
+            new VfxPreviewRecipe("light", "光明", "双手画圈 · 脚下法阵 · 光墙扩散", false, "Light", 0),
+            new VfxPreviewRecipe("lightning", "闪电", "握持举过头顶 · 前挥投掷", false, "Lightning", 2),
+            new VfxPreviewRecipe("thunder", "霹雳", "抬手蓄势 · 合十 · 目标雷击", false, "Thunderbolt", 2),
+            new VfxPreviewRecipe("ice", "寒冰", "头顶冰晶 · 坠击 · 大冰块包裹", false, "Ice", 2),
+            new VfxPreviewRecipe("fire", "烈焰", "掌心火球 · 推掌 · 爆裂", false, "Fire", 2),
+            new VfxPreviewRecipe("claw", "龙爪", "张掌蓄势 · 目标旁挥爪 · 爪痕散尘", false, "DragonClaw", 2),
+            new VfxPreviewRecipe("shield", "龙盾", "头部前上方龙鳞护盾 · 扫描与消散", false, "DragonShield", 0)
+        });
+    }
+}
