@@ -17,6 +17,8 @@ namespace YuanQi3D.Diagnostics
     {
         public static IEnumerator Run(string directory)
         {
+            if (Environment.GetCommandLineArgs().Contains("-steelClawFocus"))
+            { yield return RunSteel(directory); yield break; }
             if (Environment.GetCommandLineArgs().Contains("-darkTrapFocus"))
             { yield return RunTrap(directory); yield break; }
             var session = GameSession.Shared;
@@ -176,6 +178,87 @@ namespace YuanQi3D.Diagnostics
             Debug.Log("YHRS_DARK_TRAP_PREVIEW_PASS");
         }
 
+        static IEnumerator RunSteel(string directory)
+        {
+            var session = GameSession.Shared;
+            var mouse = InputSystem.AddDevice<Mouse>("Steel claw acceptance mouse");
+            yield return Capture(directory, "01-home"); yield return Click(mouse, "特效预览");
+            var preview = UnityEngine.Object.FindFirstObjectByType<VfxPreviewController>();
+            Require(preview != null, "Steel preview entry failed."); yield return Until(() => preview.Ready);
+            yield return Capture(directory, "02-interaction-catalog");
+            yield return Click(mouse, "招式特效"); yield return Click(mouse, "0.25×"); yield return Click(mouse, "双方侧面");
+            yield return Click(mouse, "钢铁龙爪"); yield return Until(() => preview.Ready);
+            var effect = preview.Actors[0].GetComponentInChildren<SteelDragonClawSkillVfx>();
+            Require(effect != null && !effect.IsCasting, "Steel selection already attacked.");
+            yield return Capture(directory, "03-prepare-catalog");
+            yield return Until(() => effect.IsCasting && effect.Strike.CurrentTime >= .4f, 15f);
+            var forward = (preview.Actors[1].position - preview.Actors[0].position).normalized;
+            var right = Vector3.Cross(Vector3.up, forward);
+            var a = effect.Strike.RightFist.position - preview.Actors[0].position;
+            var b = effect.Strike.LeftFist.position - preview.Actors[0].position;
+            Require(Vector3.Dot(a, forward) > .5f && Mathf.Abs(Vector3.Dot(a - b, forward)) < .03f &&
+                Vector3.Dot(a, right) > .25f && Vector3.Dot(b, right) < -.25f, "Steel pair is not left/right in front of the caster.");
+            yield return Capture(directory, "04-fists-windup");
+            yield return Click(mouse, "暂停"); yield return Click(mouse, "施法者近景");
+            yield return Capture(directory, "04b-left-right-windup-close");
+            yield return Click(mouse, "双方侧面"); yield return Click(mouse, "继续");
+            yield return Until(() => effect.Strike.CurrentTime >= .61f); yield return Capture(directory, "05-metal-clash");
+            yield return Click(mouse, "暂停"); yield return Click(mouse, "施法者近景");
+            yield return Capture(directory, "05b-left-right-clash-close");
+            yield return Click(mouse, "双方侧面"); yield return Click(mouse, "继续");
+            yield return Until(() => effect.Strike.CurrentTime >= 1.36f); yield return Capture(directory, "06-six-claws-extended");
+            yield return Click(mouse, "施法者近景"); yield return Capture(directory, "06b-metal-claws-close");
+            yield return Click(mouse, "双方侧面");
+            yield return Click(mouse, "暂停"); float elapsed = effect.Strike.Elapsed;
+            yield return new WaitForSecondsRealtime(.2f);
+            Require(effect.Strike.Elapsed == elapsed, "Steel advanced while paused.");
+            yield return Capture(directory, "07-paused"); yield return Click(mouse, "继续");
+            yield return Until(() => effect.Strike.CurrentTime >= 1.87f); yield return Capture(directory, "08-first-slash");
+            yield return Click(mouse, "目标近景"); yield return Capture(directory, "08b-slash-close");
+            yield return Until(() => effect.Strike.CurrentTime >= 2.08f); yield return Capture(directory, "09-cross-slash");
+            yield return Until(() => effect.Strike.CurrentTime >= 2.17f);
+            Require(effect.HasStruck && effect.Strike.HasImpacted, "Steel did not reach real target contact.");
+            yield return Capture(directory, "10-impact-defeat");
+            yield return Click(mouse, "目标近景"); yield return Click(mouse, "0.5×");
+            yield return Until(() => effect.Strike.CurrentTime >= 2.82f); yield return Capture(directory, "11-retract");
+            yield return Until(() => effect.Strike.CurrentTime >= 3.65f); yield return Capture(directory, "12-residual-gashes");
+            yield return Until(() => effect == null && GameObject.Find("Steel claw world resources") == null, 12f);
+            yield return Capture(directory, "13-cleared");
+
+            yield return Click(mouse, "交互组合"); yield return Click(mouse, "双方侧面"); yield return Click(mouse, "0.25×");
+            yield return Click(mouse, "钢铁龙爪 / 双爪格挡"); yield return Until(() => preview.Ready);
+            yield return Until(() => preview.Actors[0].GetComponentInChildren<SteelDragonClawSkillVfx>()?.HasStruck == true, 18f);
+            var strikes = UnityEngine.Object.FindObjectsByType<SteelDragonClaw>(FindObjectsSortMode.None);
+            Require(strikes.Length == 2 && strikes.All(s => !s.HasImpacted && !s.PlayedSounds.Contains("hit1") && !s.PlayedSounds.Contains("hit2")), "Equal steel invented damage.");
+            Require(preview.CurrentBattle.Health(1) > 0 && preview.CurrentBattle.Health(2) > 0, "Equal steel block changed rules.");
+            yield return Capture(directory, "14-equal-claws-block");
+
+            yield return Click(mouse, "1×"); yield return Click(mouse, "钢铁龙爪 / 撕裂镜像"); yield return Until(() => preview.Ready);
+            yield return Until(() => preview.Actors[1].GetComponent<CombatantPresentation>().IsDefeated, 12f);
+            Require(preview.CurrentBattle.Health(1) > 0 && preview.CurrentBattle.Health(2) == 0, "Steel invented a mirror return.");
+            yield return Capture(directory, "15-mirror-torn");
+            yield return Until(() => GameObject.Find("Steel claw world resources") == null, 10f);
+            yield return Click(mouse, "招式特效"); yield return Click(mouse, "钢铁龙爪"); yield return Until(() => preview.Ready);
+            yield return Until(() => preview.Actors[0].GetComponentInChildren<SteelDragonClawSkillVfx>()?.IsCasting == true, 10f);
+            yield return new WaitForSeconds(.7f); yield return Capture(directory, "16-normal-speed-replay");
+            int before = preview.PlaybackCount; yield return Click(mouse, "重播");
+            yield return Until(() => preview.Ready && preview.PlaybackCount > before, 12f, "Steel normal replay");
+            // Playback refreshes the controls in this frame; wait for the new canvas layout before pointing at its loop button.
+            yield return new WaitForEndOfFrame();
+            yield return Click(mouse, "连续播放：关");
+            Require(preview.Loop, "Steel loop button did not receive the real pointer click.");
+            before = preview.PlaybackCount; yield return Until(() => preview.PlaybackCount > before, 15f, "Steel loop restart");
+            yield return new WaitForEndOfFrame(); yield return Click(mouse, "连续播放：开");
+            Require(!preview.Loop, "Steel loop button did not turn off.");
+            yield return Click(mouse, "暂停"); yield return Click(mouse, "返回首页");
+            yield return Until(() => preview == null && GameObject.Find("Steel claw world resources") == null);
+            Require(GameSession.Shared == session && session.Request == null && Time.timeScale == 1f && !AudioListener.pause, "Steel exit changed session or clock.");
+            yield return Capture(directory, "17-home-after-cancel"); InputSystem.RemoveDevice(mouse);
+            File.WriteAllText(Path.Combine(directory, "result.txt"), "STEEL_CLAW_PREVIEW_PASS: real UI home/selection/confirmation, left/right pair in front of caster, inward clash/six claws/X slashes/hit/retract/residue/clear, equal block/mirror tear, pause/speed/replay/loop/exit, session preservation.");
+            Debug.Log("YHRS_STEEL_CLAW_PREVIEW_PASS");
+        }
+
+
         static IEnumerator Click(Mouse mouse, string label)
         {
             var button = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None)
@@ -187,11 +270,11 @@ namespace YuanQi3D.Diagnostics
             InputSystem.QueueStateEvent(mouse, new MouseState { position = point });
             yield return new WaitForSecondsRealtime(.08f);
         }
-        static IEnumerator Until(Func<bool> predicate, float seconds = 8f)
+        static IEnumerator Until(Func<bool> predicate, float seconds = 8f, string phase = null)
         {
             float end = Time.realtimeSinceStartup + seconds;
             while (!predicate() && Time.realtimeSinceStartup < end) yield return null;
-            Require(predicate(), "VFX preview acceptance timed out.");
+            Require(predicate(), "VFX preview acceptance timed out." + (phase == null ? "" : " Phase: " + phase));
         }
         static IEnumerator Capture(string directory, string name)
         {

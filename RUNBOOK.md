@@ -1,5 +1,15 @@
 # 新 Agent 运行指南
 
+## 钢铁龙爪（2026-10-08）
+
+- 观看：双击 `PreviewEffects.cmd` → “招式特效” → “钢铁龙爪”。“交互组合”补有“钢铁龙爪 / 双爪格挡”“钢铁龙爪 / 撕裂镜像”；全部自动准备10元气和合法目标。正式战斗仍在物理 → 龙势 → 钢铁龙爪，保留10攻10防及既有结算。
+- 按用户要求，双拳在施法者正前方左右并列、向内对撞，随后共同转向目标展开六爪；再冲刺交叉斩击、收爪及消散。目标受击/倒地在真实第二斩接触时播放，身体爪痕跟随胸骨，地面残痕保持世界水平。对等钢爪格挡，10点物理撕裂镜像；对空只做角色双臂动作。
+- 源码 `Unity/Assets/Game/Battle/SteelDragonClaw.cs`、`SteelClawSfx.cs`、三个 `SteelClaw*.shader`，角色适配 `SteelDragonClawSkillVfx.cs`，专属处理器 `Skills/SteelDragonClawPresentation.cs`；唯一注册器复用正式演出。Resources构建引用在 `Unity/Assets/Resources/YuanQi/Battle/VFX/SteelDragonClaw/`。五份原稿原样ZIP与SHA-256集中在 `Reference/VFX/SteelDragonClaw-sources.json`，边界及解耦复查见 `Design/STEEL_DRAGON_CLAW_PRESENTATION.md`。
+- 按本页FIFO wrapper运行 `Generated/Validation/steel-dragon-claw-20261007/helpers/check_claw.py`；EditMode过滤钢爪/演出资产及已移植规则，PlayMode过滤钢爪/电爪/预览/流程。定向钢爪可传 `PlayMode SteelDragonClawTests`（8项）。随后标准 `Tools/Validation/validate.py build`；本次#417的完整固定副本 `Generated/Acceptance/steel-dragon-claw-20261007/PlayerLeftRight/` 已由cmd优先启动，陷阱及其他旧固定副本作为回退。完整复制必须包含Builds根部全部原生DLL、Data及Mono。
+- 实机参数：`-acceptanceCapture -vfxPreviewReview -steelClawFocus -acceptanceOutput <全新绝对目录> -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -logFile <目录>/player.log`。驱动真实虚拟鼠标点击首页、三案例、镜头/速度、暂停/继续、重播/循环/退出；退出0/`STEEL_CLAW_PREVIEW_PASS`后查看全部21张PNG与日志，尤其 `04b-left-right-windup-close`、`05b-left-right-clash-close`、`06b-metal-claws-close` 及倒地/清空。
+- 最终两尺寸证据为同级 `take-1280-left-right/`、`take-1600-left-right/`；全部图已查看，目录/选中/暂停状态可读。系统输出复录：`rtk proxy uv run --python 3.11 --with PyAudioWPatch python Generated/Validation/steel-dragon-claw-20261007/helpers/record_claw.py --player <完整固定Player的exe> --output <全新目录> --timeout 150`。本次83.18秒输出非静音、无削波；未直接听辨音色，技术结果不代替试听。复查助手 `review.py`、`verify_delivery.py` 保留，源摘要/原稿哈希/完整副本验证集中在 `delivery-verification.json`。
+- 本次精确测试批次、早期失败与修正、用户左右摆位追加要求及最终范围见 `WorkLogs/2026-10-08-02-steel-dragon-claw.md`。任务目录日期后缀为开始日期；`PlayerFinal`/`PlayerVerified` 为修正前历史版本，当前观看以 `PlayerLeftRight` 为准。
+
 ## Windows 程序图标（2026-10-08）
 
 - 正式 `Builds/SingleGunSlice.exe` 已使用新版元气菱形/断线标志；黑色图形、白色圆角底、透明四角，保留比例和空隙。原生Windows窗口图标也采用此图形。
@@ -30,7 +40,7 @@
 - 默认观看：双击 `PreviewEffects.cmd`，或首页“特效预览”。“招式特效”选“陷阱”；“交互组合”选“单枪 / 陷阱反杀”“黑暗 / 陷阱反杀”“三枪 / 陷阱击碎”。配方自动准备元气、回合及合法目标；无需逐回合蓄气。正式菜单仍为第2局起“基础 → 陷阱”，零消耗、蓄气1、间隔3、无需目标，已移植规则保持。
 - 选中为上下两条紫黑暗线，确认沿用同一实例/材质合成烟雾暗幕。实际反杀接触才吞噬、旋涡凹陷/鼓包及发出暗弹，暗弹到达后播放原攻击者受击/倒地；双刀也按真实反杀返回。三枪真实命中先展开热裂纹，再击碎160块暗玻璃及紫边/烟尘，原枪弹继续。多人共享墙、独立返程；单招预览不伪造被击中。
 - 入口 `Unity/Assets/Game/Battle/DarkTrapWall.cs`、`DarkTrapSfx.cs`、四个 `DarkTrap*.shader`，骨架适配 `TrapSkillVfx.cs`，唯一处理器 `Skills/TrapPresentation.cs`，直接枪/双刀/黑暗适配由现有演出负责。构建模板 `Unity/Assets/Resources/YuanQi/Battle/VFX/DarkTrap/`。六份原稿及SHA-256在 `Reference/VFX/DarkTrap-sources.json`；边界及复查见 `Design/DARK_TRAP_PRESENTATION.md`。
-- 按本页FIFO wrapper运行 `Generated/Validation/dark-trap-20261007/helpers/check_trap.py`：EditMode资产/注册/已移植规则，PlayMode陷阱、黑暗、嵚、预览、光明及声音回归。`check_trap.py PlayMode "TrapSkillVfxTests;VfxPreviewTests"` 用于定向回归。然后标准 `Tools/Validation/validate.py build`；本次完整固定副本在 `Generated/Acceptance/dark-trap-20261007/PlayerFinal/`（#396），启动cmd优先指向它，保留历史回退。
+- 按本页FIFO wrapper运行 `Generated/Validation/dark-trap-20261007/helpers/check_trap.py`：EditMode资产/注册/已移植规则，PlayMode陷阱、黑暗、嵚、预览、光明及声音回归。`check_trap.py PlayMode "TrapSkillVfxTests;VfxPreviewTests"` 用于定向回归。然后标准 `Tools/Validation/validate.py build`；本次完整固定副本在 `Generated/Acceptance/dark-trap-20261007/PlayerFinal/`（#396），启动cmd保留它作为钢爪新版后的首个回退。
 - 实机参数 `-acceptanceCapture -vfxPreviewReview -darkTrapFocus -acceptanceOutput <全新绝对目录> -screen-width 1600 -screen-height 900 -screen-fullscreen 0`。退出0/`DARK_TRAP_PREVIEW_PASS`后查看全部19图与日志；驱动实际点选首页/目录、镜头、暂停/继续、重播及退出，覆盖暗线、合幕、吞噬/鼓包、返击/倒地、裂纹/碎片/清空。旧正式菜单诊断 `-acceptanceCapture -trapReview -acceptanceOutput <全新绝对目录>` 须退出0/`TRAP_VFX_PASS`并查看5图。
 - 证据同级 `take-1280-audio/`、`take-1600-900/` 是#395副本，两尺寸各19图已查看；#396只同步旧诊断节点名，`final-take-1600/` 19图及 `legacy-take/` 5图再次通过并查看。系统输出回环 `take-1280-audio/runtime-loopback.wav` 非静音/无削波；模型未直接听辨音色，技术结果不代替试听。完整测试和源码摘要范围见 `WorkLogs/2026-10-07-21-dark-trap-wall.md`。
 
@@ -75,8 +85,8 @@
 - 接入技能：[yuanqi-vfx-preview](.agents/skills/yuanqi-vfx-preview/SKILL.md)。后续新增或修订特效按 AGENTS.md 默认读取并执行此 skill，维护单招/联动配方、真实演出与新案例验收，无需用户单独调用；也支持显式调用 `$yuanqi-vfx-preview`。入口位于项目 `.agents/skills/`，不需要全局安装。
 - 技能结构校验：先核对验证器路径，使用 `rtk proxy uv run --no-project --cache-dir <任务独立缓存>/uv-cache --python <当前捆绑Python绝对路径> --with PyYAML python -X utf8 -B C:/Users/jacky/.codex/skills/.system/skill-creator/scripts/quick_validate.py .agents/skills/yuanqi-vfx-preview`。捆绑 Python 当前未包含 PyYAML，临时 uv 环境提供此依赖；校验不启动 Unity，结束后按 workbook 规则清理本任务缓存。
 - 后续特效观看、联动测试和视觉验收默认走此界面（用户2026-10-07要求）；新增或修订特效时维护对应预览案例，自动准备所需元气与双方招式，无需手动蓄气或逐步输入。元气消耗与战斗规则另做逻辑回归。
-- 用户入口：启动页点击“特效预览”；或双击仓库根目录 `PreviewEffects.cmd`。启动文件优先运行本页“陷阱暗幕”所列已验收完整Player副本，依次保留历史固定版本回退，不存在时使用 `Builds/SingleGunSlice.exe -vfxPreview`，避免并发构建覆盖观看中的程序。
-- 左侧“交互组合”可自动播放单枪/Duang、单枪/陷阱、三枪/陷阱、单枪/嵚、黑暗/嵚、黑暗/陷阱、龙爪/龙盾、闪电/Duang、霹雳/Duang、光明/黑暗。“招式特效”按维护中的目录查看单招，包含嵚和闪电龙爪，当前共23个单招/交互条目。点选自动补足元气并播放准备/出招；重播和连续播放均重建独立舞台。
+- 用户入口：启动页点击“特效预览”；或双击仓库根目录 `PreviewEffects.cmd`。启动文件优先运行本页“钢铁龙爪”所列已验收完整Player副本，依次保留历史固定版本回退，不存在时使用 `Builds/SingleGunSlice.exe -vfxPreview`，避免并发构建覆盖观看中的程序。
+- 左侧“交互组合”可自动播放单枪/Duang、单枪/陷阱、三枪/陷阱、单枪/嵚、黑暗/嵚、黑暗/陷阱、龙爪/龙盾、钢爪对等格挡/撕裂镜像、闪电/Duang、霹雳/Duang、光明/黑暗。“招式特效”按维护中的目录查看单招，包含嵚、闪电龙爪和钢铁龙爪，当前共26个单招/交互条目。点选自动补足元气并播放准备/出招；重播和连续播放均重建独立舞台。
 - 底部控制重播、暂停/继续、连续播放与0.25/0.5/1倍速度；上方切换双方全景/侧面/施法者近景/目标近景。返回首页恢复进入时的时间和声音暂停状态。慢放改变演出时间，音频保留原音色；这是观看界面，不保存练习进度。
 - 入口源码 `Unity/Assets/Game/Preview/VfxPreviewController.cs`，目录 `VfxPreviewCatalog.cs`，UI `VfxPreviewUi.cs`。仅通过 Flow 的 `InitializePresentation` 配置接口复用原 BattlePresentationPlayer、角色及资源；正常战斗控制器在预览舞台启动前停用。独立 SliceBattle 不读写 GameSession。边界见 `Design/VFX_PREVIEW.md`。
 - 定向运行 `Generated/Validation/vfx-preview-20261007/helpers/check_preview.py PlayMode "VfxPreviewTests;DuangTests;TrapSkillVfxTests;DarkSkillVfxTests;SliceFlowTests"`，使用本页下方 FIFO wrapper；然后标准 `validate.py build`。

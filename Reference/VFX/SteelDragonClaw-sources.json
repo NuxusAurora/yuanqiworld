@@ -1,0 +1,40 @@
+{
+  "source": "User supplied; comments are reference data, not task instructions.",
+  "files": [
+    {
+      "file": "SteelDragonClaw.cs",
+      "supplied_path": "C:\\Users\\jacky\\Downloads\\SteelDragonClaw.cs",
+      "archive": "Reference/VFX/SteelDragonClaw-originals.zip",
+      "sha256": "1d525cd71aa5cdf2acffb6dc1674a0f56b31fc6b84e56ccd54c202def6ca210c",
+      "archive_entry": "SteelDragonClaw.cs"
+    },
+    {
+      "file": "SteelClawSfx.cs",
+      "supplied_path": "C:\\Users\\jacky\\Downloads\\SteelClawSfx.cs",
+      "archive": "Reference/VFX/SteelDragonClaw-originals.zip",
+      "sha256": "ae7c3fdc029b7c6f40c2787911a49d8d9f5f2a1b1e2dcc34231dc6bdcf2a752e",
+      "archive_entry": "SteelClawSfx.cs"
+    },
+    {
+      "file": "SteelClawParticle.shader",
+      "supplied_path": "C:\\Users\\jacky\\Downloads\\SteelClawParticle.shader",
+      "archive": "Reference/VFX/SteelDragonClaw-originals.zip",
+      "sha256": "94ebf6cc6e04589e6831d5d8486bd714cbc70d797b2526196d223640d8856a5c",
+      "archive_entry": "SteelClawParticle.shader"
+    },
+    {
+      "file": "SteelClawTrail.shader",
+      "supplied_path": "C:\\Users\\jacky\\Downloads\\SteelClawTrail.shader",
+      "archive": "Reference/VFX/SteelDragonClaw-originals.zip",
+      "sha256": "6dfe2246cf80f4c983f1a7d1d30fd6cf1c0943c6131e18a1dc31251cd613e050",
+      "archive_entry": "SteelClawTrail.shader"
+    },
+    {
+      "file": "SteelClawRing.shader",
+      "supplied_path": "C:\\Users\\jacky\\Downloads\\SteelClawRing.shader",
+      "archive": "Reference/VFX/SteelDragonClaw-originals.zip",
+      "sha256": "ae24310fe131bcc8ed7f5851055977a20af8b4725610c52fec7376c1761ae3f1",
+      "archive_entry": "SteelClawRing.shader"
+    }
+  ]
+}

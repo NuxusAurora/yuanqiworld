@@ -43,6 +43,8 @@ namespace YuanQi3D.Preview
             new VfxPreviewRecipe("dark-qing", "黑暗 / 嵚反杀", "黑暗到幕 · 黑球压扁 · 倒飞爆散", true, "Dark", 2, "Qing"),
             new VfxPreviewRecipe("dark-trap", "黑暗 / 陷阱反杀", "黑暗进入旋涡 · 暗弹反击 · 紫黑爆散", true, "Dark", 2, "Trap"),
             new VfxPreviewRecipe("claw-shield", "龙爪 / 龙盾格挡", "爪尖接触头部前上方的盾面，再回弹散尘", true, "DragonClaw", 2, "DragonShield"),
+            new VfxPreviewRecipe("steel-claw-block", "钢铁龙爪 / 双爪格挡", "双拳对撞 · 对等钢爪交锋 · 收爪", true, "SteelDragonClaw", 2, "SteelDragonClaw", 1),
+            new VfxPreviewRecipe("steel-claw-mirror", "钢铁龙爪 / 撕裂镜像", "十点物理攻击撕裂镜像 · X 字斩击", true, "SteelDragonClaw", 2, "Mirror"),
             new VfxPreviewRecipe("lightning-duang", "闪电 / Duang 格挡", "头顶握持与投掷 · 盾面电流", true, "Lightning", 2, "Duang"),
             new VfxPreviewRecipe("thunder-duang", "霹雳 / Duang 穿透", "强攻击穿透护盾，目标受击", true, "Thunderbolt", 2, "Duang"),
             new VfxPreviewRecipe("light-dark", "光明 / 黑暗净化", "光墙扩散 · 黑球碎裂净化 · 倒地", true, "Light", 0, "Dark", 1),
@@ -58,6 +60,7 @@ namespace YuanQi3D.Preview
             new VfxPreviewRecipe("fire", "烈焰", "掌心火球 · 推掌 · 爆裂", false, "Fire", 2),
             new VfxPreviewRecipe("claw", "龙爪", "张掌蓄势 · 目标旁挥爪 · 爪痕散尘", false, "DragonClaw", 2),
             new VfxPreviewRecipe("lightning-claw", "闪电龙爪", "天雷凝爪 · 电弧挥击 · 焦痕与残电", false, "LightningDragonClaw", 2),
+            new VfxPreviewRecipe("steel-claw", "钢铁龙爪", "双拳对撞 · 六爪弹出 · X 字斩击 · 收爪", false, "SteelDragonClaw", 2),
             new VfxPreviewRecipe("shield", "龙盾", "头部前上方龙鳞护盾 · 扫描与消散", false, "DragonShield", 0)
         });
     }
