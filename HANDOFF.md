@@ -2,11 +2,11 @@
 
 ## 最新：项目特效预览接入 skill（2026-10-07）
 
-已新增 [yuanqi-vfx-preview](.agents/skills/yuanqi-vfx-preview/SKILL.md)，并在 AGENTS 与 RUNBOOK 登记默认使用入口。后续新增/修订战斗特效按它复用正式演出、维护单招/联动配方、自动备气，覆盖取消/重播/时钟，再验收新案例的实际 Player 并更新 PreviewEffects 固定副本。源码位置和非普通双人配方的适配边界均按当前代码核对。
+已新增 [yuanqi-vfx-preview](.agents/skills/yuanqi-vfx-preview/SKILL.md)，核心接入要求已直接写入 AGENTS.md“特效演示接入（默认执行）”，RUNBOOK 同步说明自动读取，无需用户另行点名。后续新增/修订战斗特效按它复用正式演出、维护单招/联动配方、自动备气，覆盖取消/重播/时钟，再验收新案例的实际 Player 并更新 PreviewEffects 固定副本。源码位置和非普通双人配方的适配边界均按当前代码核对。
 
 结构验证通过，14 个技能内链接、2 个项目入口链接和调用元数据检查通过；单招/联动/授权边界/并发产物的静态情景走查完成。本次仅新增技能与文档，没有运行 Unity 或 Player，不构成新的特效视觉/声音验收；纯文档不涉及运行依赖变更。临时验证环境已清理，其他闪电龙爪任务的源码与协作记录保留。详见 [本次记录](WorkLogs/2026-10-07-17-vfx-preview-skill.md)。
 
-下一步：后续接入特效时调用 `$yuanqi-vfx-preview`，从现有“特效预览”入口按新案例完成验收；本次 skill 交付无必需未完成项。
+下一步：后续接入特效时 Agent 按 AGENTS.md 自动执行 skill，从现有“特效预览”入口按新案例完成验收；本次 skill 及默认规则交付无必需未完成项。直接接入记录见 [本次追加记录](WorkLogs/2026-10-07-18-vfx-preview-agent-rule.md)。
 
 ## 最新：嵚两条光线选择、确认合幕（2026-10-07）
 
