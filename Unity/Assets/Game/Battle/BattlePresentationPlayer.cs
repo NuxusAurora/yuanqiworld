@@ -38,6 +38,7 @@ namespace YuanQi3D.Battle
         private float resolutionAudioEndsAt;
         public bool IsPlaying { get; private set; }
         public event Action<string, AudioClip> AudioPlayed;
+        public event Action<int> ActionStarted;
 
         public void Initialize(CombatantPresentation playerActor, CombatantPresentation enemyActor,
             BattleAudioLibrary library, Material shotMaterial)
@@ -128,7 +129,20 @@ namespace YuanQi3D.Battle
         }
 
         public void Play(SliceBattle battle, Action completed)
+            => Play(battle, completed, null);
+
+        // Optional presentation timing. Copy input; rules have already settled this round.
+        public void Play(SliceBattle battle, Action completed, IReadOnlyDictionary<int, float> startDelays)
         {
+            var delays = new Dictionary<int, float>();
+            if (startDelays != null)
+                foreach (var pair in startDelays)
+                {
+                    if (pair.Key < 1 || pair.Key > battle.ParticipantCount || float.IsNaN(pair.Value) ||
+                        float.IsInfinity(pair.Value) || pair.Value < 0 || pair.Value > 120)
+                        throw new ArgumentException("Presentation delay must be finite, 0–120 seconds, and belong to a participant.");
+                    delays.Add(pair.Key, pair.Value);
+                }
             // The roster's list can grow or shrink after SetActors (practice mode).
             SetActors(actors);
             // Preserve an in-flight selection preparation when the user
@@ -156,7 +170,7 @@ namespace YuanQi3D.Battle
             if (!IsPreparingGun && !IsGunReady && !playerCastsElement) player.CancelEffects();
             enemy.CancelEffects();
             IsPlaying = true;
-            resolution = StartCoroutine(PlaySnapshot(results, defeated, defeatedActors, completed));
+            resolution = StartCoroutine(PlaySnapshot(results, defeated, defeatedActors, completed, delays));
         }
 
         public void PlayInheritedAudioOnly(SliceBattle battle, Action completed)
@@ -210,25 +224,16 @@ namespace YuanQi3D.Battle
             SkillPresentationRegistry.Supports(skill);
 
         private IEnumerator PlaySnapshot(SliceResolution[] results, bool[] defeated,
-            bool[] defeatedActors, Action completed)
+            bool[] defeatedActors, Action completed, IReadOnlyDictionary<int, float> delays)
         {
-            foreach (var result in results)
-                if (HasInheritedResolutionAudio(result.SkillId))
-                    PlayOptionalSkillAudio(result.SkillId, "release");
-            foreach (var result in results)
-                if (result.Skill == SliceSkill.Energy)
-                {
-                    PlayResolutionAudio(generatedAudio.Resolve(result.SkillId.ToString(), "charge", "battle.charge") ?? clips.Charge, "charge");
-                    Actor(result.CasterId).PlayCharge();
-                }
             int remaining = results.Length;
             for (int i = 0; i < results.Length; i++)
             {
                 int index = i;
                 bool trapCounter = IsTrapCounter(results[index], results);
                 actionCoroutines.Add(StartCoroutine(PlayActionAndComplete(
-                    PlayAction(results[index], defeated[index], trapCounter,
-                        defeatedActors[results[index].CasterId]), () => remaining--)));
+                    PlayTimedAction(results[index], defeated[index], trapCounter,
+                        defeatedActors[results[index].CasterId], delays.TryGetValue(results[index].CasterId, out float delay) ? delay : 0), () => remaining--)));
             }
             yield return new WaitUntil(() => remaining == 0);
             actionCoroutines.Clear();
@@ -245,6 +250,19 @@ namespace YuanQi3D.Battle
             IsGunReady = false;
             resolution = null;
             completed?.Invoke();
+        }
+
+        private IEnumerator PlayTimedAction(SliceResolution result, bool defeated, bool trapCounter, bool counterDefeated, float delay)
+        {
+            for (float elapsed = 0; elapsed < delay; elapsed += FrameDelta) yield return null;
+            ActionStarted?.Invoke(result.CasterId);
+            if (HasInheritedResolutionAudio(result.SkillId)) PlayOptionalSkillAudio(result.SkillId, "release");
+            if (result.Skill == SliceSkill.Energy)
+            {
+                PlayResolutionAudio(generatedAudio.Resolve(result.SkillId.ToString(), "charge", "battle.charge") ?? clips.Charge, "charge");
+                Actor(result.CasterId).PlayCharge();
+            }
+            yield return PlayAction(result, defeated, trapCounter, counterDefeated);
         }
 
         private static IEnumerator PlayActionAndComplete(IEnumerator action, Action completed)

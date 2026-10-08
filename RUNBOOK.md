@@ -1,5 +1,19 @@
 # 新 Agent 运行指南
 
+## 录制台与 AI 剧本
+
+- 首页点击“录制台”，或运行 Player 时传 `-recordingDesk`。根目录 `RecordingDesk.cmd` 指向本任务验收的完整固定 Player；正式 `Builds/SingleGunSlice.exe` 同样包含入口。
+- “复制 AI 剧本提示”取得当前卡牌数据、JSON v1 契约与示例；在 Codex 粘贴并描述宣传片，生成后在“JSON 导入 / 导出设置”粘贴导入或填写 JSON 文件路径。先按独立战斗预检元气、回合、目标，失败保留原剧本。样例与契约见 `RecordingScripts/three-round-promo.json`、`Design/RECORDING_DESK.md`。
+- 左侧选择片段，修改时长、双方招式（中文名或真实 ID）、目标（0 对空/1 左/2 右）与段内出招秒，点击“应用片段”；“本段卡片”设置该段全息显示。at 为整个演出开始时间，内部拔枪/蓄势/命中仍由正式演出控制；片段不足以播完时停止并提示增加时长。
+- 镜头轨道用全剧本绝对秒数，可跨回合连续移动。填写底部“镜头秒”、点“定位”，自由调整或选预设机位，再“保存镜头”；更多位置、朝向、FOV 与 linear/smooth/cut 插值可直接编辑 JSON。定位只预览机位，不倒放战斗。
+- “插入自由段”在选中片段后插入 3 秒 free，时长可改。按住右键转向并用 WASD/QE 移动、Shift 加速、滚轮变焦；播放中的 free 自动采样路径，Enter 可提前进入下一段。完成后“固化自由段”转为镜头轨道并保存 JSON，用于同一镜头重拍。成片目录自动保存可重播的 `script-recorded.json`，其 free 已转成 hold。
+- “录制 MP4”从头录制；Space 暂停/继续（同时排除暂停的画面与声音）、H 全息卡片、Esc 停止并编码。拍摄中自动隐藏全部录制台 UI，导出完成后恢复。输出默认 Windows Videos/YuanQi，可在设置修改目录；每条 take 使用新文件夹，保存 movie.mp4、原始 JPG、时间表、audio.wav 和剧本。
+- 导出使用 PATH 中 FFmpeg，当前为 `C:/Users/jacky/.local/bin/ffmpeg.exe`；其他机器可填写完整路径。真实采样按实测时间编码到 H.264/yuv420p/BT.709有限范围/30fps + AAC/fast-start；浮点游戏混音经限幅及输出余量后编码。30fps 输出不表示实际捕获一定达到 30fps。编码失败保留原始数据与 ffmpeg.log；不覆写旧成片。退出录制台前等待当前编码完成。
+- 源码 `Unity/Assets/Game/Recording/`：剧本验证、控制器、镜头、UI、实帧导出及最终混音采集。BattlePresentationPlayer 仅新增可选、复制的每席位演出延迟，不依赖 Recording；正式会话与规则不改。
+- 定向 PlayMode `RecordingDeskTests;VfxPreviewTests;SliceFlowTests`，按本文件 FIFO 队列运行。实际可见 Player 验收：`-recordingDeskReview <全新绝对目录> -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -logFile <目录>/Player.log`；结果须为退出 0 / RECORDING_DESK_PASS，再查看 PNG、解码 MP4 并检查音轨。驱动为 `Diagnostics/RecordingDeskAcceptance.cs`，不依赖旧 SliceAcceptanceCapture 参数。
+- v1 支持普通双人已有正式演出；神秘二次选择、新月、多目标分配暂不支持。剧本最多 600 秒/64 段/4096 镜头帧/1 MiB；联动镜头应让防守者先开始准备，时间差只影响表现，不改变统一规则结果。
+- 已验证固定完整 Player 在 `Generated/Acceptance/recording-desk-20261007/PlayerExportFinal/`（FIFO #394），最终操作/PNG/MP4/解码及音轨结果在同级 `take-04-final/`。复查帮助脚本在 `Generated/Validation/recording-desk-20261007/helpers/`，完整证据见 `WorkLogs/2026-10-07-20-recording-desk.md`。提前结束自由段时剧本跳到原段末，固化 JSON 保留原时长；需要同等节奏重拍时完整播放自由段。
+
 ## 闪电龙爪（2026-10-07）
 
 - 观看入口：启动页“特效预览” → “招式特效” → “闪电龙爪”，或双击 `PreviewEffects.cmd`。配方 `lightning-claw` 自动准备6元气和目标；支持原速度/暂停/重播/镜头控件。普通游戏入口仍为物理 → 龙势 → 闪电龙爪，现有6元气、6攻6防与格挡/镜像/避雷规则保持。
