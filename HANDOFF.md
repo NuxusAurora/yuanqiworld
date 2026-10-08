@@ -1,5 +1,13 @@
 # 当前交接（2026-10-07）
 
+## 最新：Windows EXE 元气图标（2026-10-08）
+
+正式 `Builds/SingleGunSlice.exe` 已换成同一新版标志的黑白圆角图标。唯一品牌轮廓确定性导出ICO与多尺寸PNG；Unity默认/Standalone图标持久绑定，正式及战斗预览构建自动配置。按ios-hig-design的对比/留白和avoid-ai-design的品牌优先原则保持原形，没有新增装饰或游戏UI。运行入口与复验集中在RUNBOOK“Windows程序图标”。
+
+FIFO #408配置/标准构建成功，固定完整副本 `Generated/Acceptance/yuanqi-exe-icon-20261007/Player/`。EXE九档16–256px资源及实际窗口64px HICON均提取检查，六个可配置原生尺寸像素一致；实际Player `take-02`退出0/ARENA_PLAYER_PASS。深浅背景多尺寸和原生窗口图标已查看，品牌清楚；16px时短断线更细，原比例保持。
+
+解耦复查通过JSON→派生资产→纯Editor配置/构建→PE资源范围，无运行领域/会话状态。构建前后摘要Matched；随后并发钢铁龙爪修改保留且未由此固定Player验证，元数据收尾仅去掉行尾空格。独立记录 [Windows图标工作记录](WorkLogs/2026-10-08-01-yuanqi-exe-icon.md)。下一步直接启动正式EXE查看图标；历史固定Player仍保留原版本。
+
 ## 最新：新版元气标志（2026-10-07）
 
 用户最终提供的菱形双折角/断线图形已制作成透明SVG及可编辑Blender/FBX，替换单人海崖岛中央罗盘。深色哑光嵌片约3.30×4米，顶面高9毫米、无碰撞；原石台与边圈保留。正式 `Builds/SingleGunSlice.exe` 的单人对战可见新版；联网庭院保持罗盘。资产及重建入口集中在RUNBOOK“元气标志”与Design/Brand/README.md。

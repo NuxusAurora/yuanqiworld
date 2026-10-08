@@ -12,3 +12,11 @@
 重建、定向迁移与实机检查命令集中在 `../../RUNBOOK.md` 的“元气标志”章节。旧Compass源及FBX保留。生成器不调用图像或AI模型生成服务：用户已给出完整平面轮廓，直接描线并在Blender浅挤出可保持标志形状。
 
 边界约定：输入轮廓/Blender/FBX只承载静态外观；Editor装配器单向引用资产，既有海崖Prefab负责实例共享及场景卸载。安装入口先验证新资产再保存；只更新该Prefab，不重建手工场景。正常Battle/Flow/GameSession无反向引用、共享状态或新增回调。完成后的实际复查与功能证据见独立WorkLog。
+
+## Windows 程序图标
+
+`YuanQi.ico` 与 `Unity/Assets/Art/Branding/YuanQiIcon-*.png` 复用同一个 `yuanqi-logo.json`，不截取截图外框。图形高度占图标84%，保留原比例和两组断线；黑色标志配白色圆角底，四角透明，在深浅桌面背景均保持对比。PNG包含16/24/32/48/64/128/256/512/1024像素，ICO包含16至256的七档。
+
+确定性导出入口 `Tools/Branding/export_player_icon.py`（Pillow）；Unity默认128px及Standalone八档绑定由纯Editor `PlayerBranding.Configure` 管理。正式与战斗预览构建入口均调用它，未来构建沿用同一品牌资产。配置和实机验证命令集中在RUNBOOK“Windows程序图标”；Windows自动生成的24/96/192px EXE资源有缩放差异，不是额外的Unity图标槽。
+
+图标资产只进入PlayerSettings/打包资源；不引用战斗、场景或GameSession，不创建运行时状态。原生窗口HICON与EXE资源的提取预览已检查；独立验证、并发源码范围及解耦复查见 `WorkLogs/2026-10-08-01-yuanqi-exe-icon.md`。

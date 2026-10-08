@@ -1,5 +1,14 @@
 # 新 Agent 运行指南
 
+## Windows 程序图标（2026-10-08）
+
+- 正式 `Builds/SingleGunSlice.exe` 已使用新版元气菱形/断线标志；黑色图形、白色圆角底、透明四角，保留比例和空隙。原生Windows窗口图标也采用此图形。
+- 唯一输入 `Design/Brand/yuanqi-logo.json`，导出 `rtk proxy python -X utf8 Tools/Branding/export_player_icon.py`（Pillow）。结果为 `Design/Brand/YuanQi.ico` 和 `Unity/Assets/Art/Branding/YuanQiIcon-*.png`；各自独立抗锯齿，不重新设计轮廓。
+- 配置入口 `Unity/Assets/Editor/PlayerBranding.cs` 的 `YuanQi3D.Editor.PlayerBranding.Configure`，按本页FIFO规则运行Unity批处理或使用Editor菜单 `YuanQi3D > Branding > Configure Player Icons`。先验证图片与尺寸，再设置默认128px和Standalone的1024/512/256/128/64/48/32/16px槽。设置持久保存在 `ProjectSettings/ProjectSettings.asset`；正式与战斗预览构建自动调用此入口。
+- 按本页FIFO规则运行标准 `Tools/Validation/validate.py build` 更新正式EXE。本次FIFO #408配置/构建成功，固定完整副本 `Generated/Acceptance/yuanqi-exe-icon-20261007/Player/`；日志 `Generated/Validation/20261008T065421687137Z/build.log`，助手 `Generated/Validation/yuanqi-exe-icon-20261007/helpers/`。日期后缀为任务开始日期。
+- PE资源检查器 `verify_icon.py` 提取RT_GROUP_ICON/RT_ICON并对比品牌源：16/32/48/64/128/256px六档像素一致，自动生成24/96/192px按相邻大图缩放检查，已查看深浅背景原生尺寸。显式Player `-arenaReview <全新目录> -yuanQiLogoReview` 启动后读取实际窗口HICON，按其原生64px提取并查看；`take-02`退出0/ARENA_PLAYER_PASS。证据为 `icon-verification.json`、`exe-icon-sizes.png`、`runtime-window-icon.png`，复验前在助手中更换新的take目录。
+- 历史固定Player保持原构建图标；本次入口查看新版。构建后其他钢铁龙爪源码正在修改，图标结果对应本次固定副本，不代表后续特效源码已验证；范围见 `WorkLogs/2026-10-08-01-yuanqi-exe-icon.md`。
+
 ## 元气标志（2026-10-07）
 
 - 正式入口 `Builds/SingleGunSlice.exe` → 进入游戏 → 单人对战。海崖岛中央原罗盘换为用户新版菱形双折角、断线标志；联网庭院保持原罗盘。中央石面上的深色哑光嵌片约3.30×4米，无碰撞。

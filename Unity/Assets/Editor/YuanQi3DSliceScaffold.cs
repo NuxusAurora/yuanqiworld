@@ -31,6 +31,7 @@ namespace YuanQi3D.Editor
 
         public static void BuildPlayer()
         {
+            PlayerBranding.Configure();
             RequireAdventureScene();
             string output = Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds/SingleGunSlice.exe"));
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(output));
@@ -59,6 +60,7 @@ namespace YuanQi3D.Editor
 
         public static void BuildBattlePreviewPlayer()
         {
+            PlayerBranding.Configure();
             RequireAdventureScene();
             string output = Path.GetFullPath(Path.Combine(Application.dataPath, "../../Builds/Preview/SingleGunBattlePreview.exe"));
             System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(output));
