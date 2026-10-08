@@ -25,7 +25,8 @@ namespace YuanQi3D.Battle
                 {SkillId.Fire, new Definition(actor => new FirePresentation(actor))},
                 {SkillId.DragonClaw, new Definition(actor => new DragonClawPresentation(actor))},
                 {SkillId.DragonShield, new Definition(actor => new DragonShieldPresentation(actor))},
-                {SkillId.Duang, new Definition(actor => new DuangPresentation(actor))}
+                {SkillId.Duang, new Definition(actor => new DuangPresentation(actor))},
+                {SkillId.Qing, new Definition(actor => new QingPresentation(actor))}
             };
         public static bool Supports(SkillId skill) => Factories.ContainsKey(skill);
         public static bool UsesInheritedAudio(SkillId skill) =>

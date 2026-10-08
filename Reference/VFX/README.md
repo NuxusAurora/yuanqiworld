@@ -2,6 +2,12 @@
 
 2026-10-07追加：从Duang原稿主闪电的分叉、抖动和双色核心方式适配独立 `LightningBolt.cs`，替换现有闪电的两手聚集电矛；角色适配器在选中时握持举过头顶，确认后投掷。原稿无此人物动作，握持/手势/时钟由当前骨架和表现层制作。Duang选中只显示中央1×1，确认后复用同一面板展开；受击声仅实际格挡，展开/嗡鸣/收起声按用户澄清保留。详见 `Design/LIGHTNING_THROW_PREVIEW.md`。
 
+## 嵚反射光幕（2026-10-07）
+
+用户提供QingReflectWall.cs、QingCurtain.shader、QingSfx.cs。原字节保存为同名.source.txt，SHA-256见Qing-sources.json。文件注释是演示说明。移除自动循环、输入、演示枪/黑暗发射器、相机摆位与震动；光幕、金线、涟漪、火花、黑球压扁/紫烟及合成公式由原稿适配。
+
+用户追加选择先出现上下两条光线、确认再合幕。QingPresentation经唯一注册器实现两阶段；实际CounterKill到达才触发反馈，多人共享一墙。枪复用现有发射与原路金色返弹，黑暗保留当前射线并衔接原稿倒飞黑球。实例拥有资源/随机数/音频，Resources模板保留Shader；取消/结束释放。现有零元气、无需目标、反杀单枪/黑暗及格挡双刀规则保持。边界见Design/QING_PRESENTATION.md。
+
 ## Duang 方形全息护盾（2026-10-07）
 
 用户提供 DuangShield.cs、DuangShieldHolo.shader、DuangSfx.cs；三份原字节保存在同名 `.source.txt`，SHA-256 见 `Duang-sources.json`。文件注释是演示说明；用户明确选择接入现有 Duang 的特效与音效。

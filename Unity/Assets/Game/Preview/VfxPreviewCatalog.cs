@@ -38,6 +38,8 @@ namespace YuanQi3D.Preview
         {
             new VfxPreviewRecipe("gun-duang", "单枪 / Duang 格挡", "子弹撞盾 · 涟漪与火花 · 弹头掉落", true, "SingleGun", 2, "Duang"),
             new VfxPreviewRecipe("gun-trap", "单枪 / 陷阱反杀", "子弹进入裂口，再折返枪手", true, "SingleGun", 2, "Trap"),
+            new VfxPreviewRecipe("gun-qing", "单枪 / 嵚反杀", "金幕合拢 · 子弹涟漪 · 原路返弹", true, "SingleGun", 2, "Qing"),
+            new VfxPreviewRecipe("dark-qing", "黑暗 / 嵚反杀", "黑暗到幕 · 黑球压扁 · 倒飞爆散", true, "Dark", 2, "Qing"),
             new VfxPreviewRecipe("dark-trap", "黑暗 / 陷阱反杀", "黑暗射线进入裂口，再折返施法者", true, "Dark", 2, "Trap"),
             new VfxPreviewRecipe("claw-shield", "龙爪 / 龙盾格挡", "爪尖接触头部前上方的盾面，再回弹散尘", true, "DragonClaw", 2, "DragonShield"),
             new VfxPreviewRecipe("lightning-duang", "闪电 / Duang 格挡", "头顶握持与投掷 · 盾面电流", true, "Lightning", 2, "Duang"),
@@ -45,6 +47,7 @@ namespace YuanQi3D.Preview
             new VfxPreviewRecipe("light-dark", "光明 / 黑暗净化", "光墙扩散 · 黑球碎裂净化 · 倒地", true, "Light", 0, "Dark", 1),
             new VfxPreviewRecipe("gun", "单枪", "拔枪、拉栓、瞄准与实弹命中", false, "SingleGun", 2),
             new VfxPreviewRecipe("duang", "Duang", "中央单格预览 · 五圈展开 · 向内收起", false, "Duang", 0),
+            new VfxPreviewRecipe("qing", "嵚", "上下两条金线预览 · 确认合幕 · 收回光线", false, "Qing", 0),
             new VfxPreviewRecipe("trap", "陷阱", "小裂纹准备 · 双掌撕开空间裂口", false, "Trap", 0),
             new VfxPreviewRecipe("dark", "黑暗", "双手聚球 · 黑暗射线 · 地面侵蚀", false, "Dark", 2),
             new VfxPreviewRecipe("light", "光明", "双手画圈 · 脚下法阵 · 光墙扩散", false, "Light", 0),

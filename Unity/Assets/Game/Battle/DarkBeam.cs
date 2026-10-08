@@ -46,10 +46,13 @@ public sealed class DarkBeam : MonoBehaviour
     public Vector3 Origin => transform.position;
     public Transform Orb { get; private set; }
 
-    public static DarkBeam Spawn(Transform owner)
+    bool useUnscaledTime;
+    float FrameDelta => useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
+
+    public static DarkBeam Spawn(Transform owner, bool unscaledTime = false)
     {
         var go = new GameObject("DarkBeam"); go.transform.SetParent(owner, false);
-        var effect = go.AddComponent<DarkBeam>();
+        var effect = go.AddComponent<DarkBeam>(); effect.useUnscaledTime = unscaledTime;
         effect.StartCoroutine(effect.Routine());
         return effect;
     }
@@ -70,7 +73,7 @@ public sealed class DarkBeam : MonoBehaviour
         if (groundRoot != null && usingEffect) groundRoot.SetPositionAndRotation(GroundPoint, Quaternion.identity);
     }
     void LateUpdate() => UpdateAnchors();
-    void Update() { scroll += Time.deltaTime; if (usingEffect) useAge += Time.deltaTime; }
+    void Update() { scroll += FrameDelta; if (usingEffect) useAge += FrameDelta; }
     void OnDestroy() => fx.Dispose();
 
     void Awake()
@@ -151,10 +154,12 @@ public sealed class DarkBeam : MonoBehaviour
         var rStain = stain.GetComponent<Renderer>(); stain.gameObject.SetActive(false);
 
         // 3) 时间线
+        foreach (var particles in GetComponentsInChildren<ParticleSystem>(true))
+        { var main = particles.main; main.useUnscaledTime = useUnscaledTime; }
         float t = 0f, orbScale = .02f; bool fired = false, hitting = false;
         while (!usingEffect || t < tEnd)
         {
-            t = usingEffect ? t + Time.deltaTime : Mathf.Min(growTime, t + Time.deltaTime);
+            t = usingEffect ? t + FrameDelta : Mathf.Min(growTime, t + FrameDelta);
             preparationAge = Mathf.Min(t, growTime);
             origin = Origin; dir = AimPoint - origin; len = dir.magnitude; dir /= Mathf.Max(.001f, len);
             UpdateAnchors();
@@ -173,7 +178,7 @@ public sealed class DarkBeam : MonoBehaviour
             for (int i = 0; i < 3; i++)
             {
                 rings[i].transform.localScale = Vector3.one * orbScale * (1.5f + i * .25f);
-                rings[i].transform.Rotate(ringSpin[i] * Time.deltaTime, Space.Self);
+                rings[i].transform.Rotate(ringSpin[i] * FrameDelta, Space.Self);
                 rings[i].widthMultiplier = .012f + orbScale * .05f;
                 fx.LineColor(rings[i], fx.C(.05f, .02f, .07f, Mathf.Min(.8f, t) * orbScale / R));
             }
@@ -234,7 +239,7 @@ public sealed class DarkBeam : MonoBehaviour
         }
         // 地面痕迹再留一会儿后淡出
         float ft = 0f;
-        while (ft < 1.2f) { ft += Time.deltaTime; fx.SetColor(rStain, mpb, new Color(1f, 1f, 1f, Mathf.Max(0f, .8f - ft))); yield return null; }
+        while (ft < 1.2f) { ft += FrameDelta; fx.SetColor(rStain, mpb, new Color(1f, 1f, 1f, Mathf.Max(0f, .8f - ft))); yield return null; }
         Destroy(gameObject);
     }
 

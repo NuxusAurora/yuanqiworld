@@ -13,7 +13,8 @@ namespace YuanQi3D.Battle
         readonly Transform[] virtualHands = new Transform[2];
         float preparationAge, castAge, delay;
         float leftSide, rightSide;
-        bool casting, fireRay;
+        bool casting, fireRay, useUnscaledTime;
+        float FrameDelta => useUnscaledTime ? Time.unscaledDeltaTime : Time.deltaTime;
         Vector3 target;
 
         public DarkBeam Beam { get; private set; }
@@ -25,11 +26,11 @@ namespace YuanQi3D.Battle
         public Vector3 SphereCenter => actor.TransformPoint(new Vector3(0f, 1.28f, .34f));
         public float PlannedUseDuration => Beam.PlannedUseDuration;
 
-        public static DarkSkillVfx Spawn(Transform caster, Material particleMaterial)
+        public static DarkSkillVfx Spawn(Transform caster, Material particleMaterial, bool unscaledTime = false)
         {
             if (caster == null) throw new ArgumentNullException(nameof(caster));
             var root = new GameObject("Dark skill VFX"); root.transform.SetParent(caster, false);
-            var effect = root.AddComponent<DarkSkillVfx>(); effect.Build(caster);
+            var effect = root.AddComponent<DarkSkillVfx>(); effect.useUnscaledTime = unscaledTime; effect.Build(caster);
             return effect;
         }
 
@@ -55,7 +56,7 @@ namespace YuanQi3D.Battle
             rightSide = Mathf.Sign(actor.InverseTransformPoint(rightArm.position).x);
             if (leftHand == null) { leftForearm = null; leftHand = virtualHands[0] = VirtualHand(leftArm, leftSide); }
             if (rightHand == null) { rightForearm = null; rightHand = virtualHands[1] = VirtualHand(rightArm, rightSide); }
-            Beam = DarkBeam.Spawn(transform);
+            Beam = DarkBeam.Spawn(transform, useUnscaledTime);
             Beam.transform.position = SphereCenter;
         }
 
@@ -67,9 +68,9 @@ namespace YuanQi3D.Battle
 
         void Update()
         {
-            preparationAge += Time.deltaTime;
+            preparationAge += FrameDelta;
             if (!casting) return;
-            castAge += Time.deltaTime;
+            castAge += FrameDelta;
             if (Beam == null) Destroy(gameObject);
         }
 

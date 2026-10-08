@@ -1,0 +1,761 @@
+// QingReflectWall.cs —— 嵚（qing）：反射光墙，反弹「单枪」弹丸与「黑暗」能量球（Unity 6 / URP 17）
+// 按网页版 qing-reflect.html（qing-reflect.src.js）移植，时间线、颜色、音效一致。
+//
+// 需要同目录的：QingCurtain.shader（光幕）、QingSfx.cs（程序化音效）。不依赖其他特效的任何文件。
+// 用法：建一个空物体放在地面上（位置 = 墙脚中点），挂上本脚本，运行即可。
+//   来袭方（枪、黑暗源）在该物体的 +X 方向（红轴），光墙立在本地 x = 0 的竖直平面里、朝 +X；转动物体的 Y 轴即可改朝向。
+//   placeCamera 勾选时，开始运行会把主相机摆到网页版的同一视角（墙在左、来袭方在右）。
+//   空格：在默认点释放    鼠标左键单击地面：在点击处释放（有 Collider 用射线，否则用脚本所在高度的水平面）
+//   T：慢放开关    M：音效开关    Inspector 右键脚本标题 →「释放 Cast」（运行模式下）
+//   代码调用：Cast() / Cast(Vector3 worldPoint) / Play(Vector3 worldPoint)（同 Cast）
+// 全部网格、贴图、材质都在运行时生成，不需要任何资源文件；音效在运行时合成，不需要音频文件。
+// URP 说明：光幕用自带的 "Hark/QingCurtain"（加色、双面、不写深度），其余用 "Universal Render Pipeline/Particles/Unlit"
+//   和 "Universal Render Pipeline/Lit"（枪身）。不依赖 Bloom / 后处理，开不开 HDR 都能看；开了后处理 Tonemapping 也没问题。
+//   打包时请确保这三个 Shader 被包含（在 Inspector 里直接指定三个 Shader 最省事，或加入 Graphics Settings → Always Included Shaders）。
+// 坐标：与网页版相同，只是 Z 取反（Unity 左手坐标系），这样在同一视角下画面与网页版一致：
+//   墙宽 3.0 m（本地 z ∈ [-1.5, 1.5]），上线 y = 2.6，下线 y = 0.03（贴地），合缝 y ≈ 1.315。
+//   枪：(4.4, 1.05, -0.45) 朝 -X；黑暗源：(4.4, 1.6, 0.45)。均可在 Inspector 调。
+//
+// ---------------- 时间线（秒，×1 速；可在 Inspector「时间线」里改） ----------------
+//   0.00–0.35  上下两条淡金光线同时从中点向两端画出（端点火星）            音：光线微光颤音 lineDraw
+//   0.35–0.95  上幕向下、下幕向上生长（前沿高亮 + 沿前沿的光点）            音：上扬扫频 grow
+//   0.95       两幕在中间合拢：合缝白闪 + 整面脉冲 + 光线脉冲 + 轻震屏      音：合缝钟鸣 / 金属铛 seam
+//   0.95–1.40  光墙稳定（竖向流光纹、边缘亮框、零星光点飘出）
+//   1.40       单枪开火（枪口焰、橙色弹道，弹速 30 m/s）                    音：枪声 gunshot
+//   ≈1.52      弹丸击中光墙：墙面涟漪 + 冲击闪光 + 火花，弹丸原路反弹（36 m/s）音：叮 + 回飞呼啸 ricochet
+//   ≈1.62      反弹弹丸打回枪身：火花、枪后坐抖动                            音：金属磕碰 clink
+//   2.20–2.50  黑暗源凝聚（暗紫旋涡、黑球长大、暗烟内吸）                    音：低沉呼啸 darkCharge
+//   2.50       黑球射出（6 m/s，拖黑紫烟）                                   音：darkLaunch
+//   ≈3.20      黑球撞墙：强烈涟漪 + 整墙闪烁 + 震屏，黑球压扁、暗烟四溅，被反推回（8 m/s）音：重击闷响 + 墙面低鸣 darkReflect
+//   ≈3.69      黑球倒飞回黑暗源附近爆散成烟                                  音：darkPop
+//   4.20–4.80  光幕收回各自的光线（前沿高亮）                                音：收束下行扫频 close
+//   4.80–5.10  两条光线向中点收缩并淡出
+//   5.40       结束（autoLoop 时自动循环）
+//   注：带 ≈ 的时刻由距离 / 速度算出（与网页版公式相同），改了位置或速度会自动跟着变。
+
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+public class QingReflectWall : MonoBehaviour
+{
+    [System.Serializable]
+    public class Timeline
+    {
+        [Tooltip("光线画出完成")] public float drawEnd = .35f;
+        [Tooltip("两幕合拢")] public float growEnd = .95f;
+        [Tooltip("单枪开火")] public float fire = 1.40f;
+        [Tooltip("黑暗源开始凝聚")] public float charge = 2.2f;
+        [Tooltip("黑球射出")] public float launch = 2.5f;
+        [Tooltip("光幕开始收回")] public float retractStart = 4.2f;
+        [Tooltip("光幕收回完成 / 光线开始收缩")] public float retractEnd = 4.8f;
+        [Tooltip("光线收缩淡出完成")] public float fadeEnd = 5.1f;
+        [Tooltip("整段结束")] public float end = 5.4f;
+        [Tooltip("弹丸速度 m/s")] public float bulletSpeed = 30;
+        [Tooltip("弹丸反弹速度 m/s")] public float bulletBackSpeed = 36;
+        [Tooltip("黑球速度 m/s")] public float orbSpeed = 6;
+        [Tooltip("黑球被弹回速度 m/s")] public float orbBackSpeed = 8;
+    }
+
+    [Header("触发")]
+    public bool playOnStart = true;
+    public bool autoLoop = true;
+    public float loopDelay = .6f;
+    public bool clickGroundToCast = true;
+    public LayerMask groundMask = ~0;
+
+    [Header("整体")]
+    [Min(.05f)] public float effectScale = 1f;
+    [Range(.05f, 2f)] public float timeScale = 1f;
+    public bool slowMotion = false;
+    public Camera targetCamera;
+    [Tooltip("开始运行时把相机摆到网页版视角（墙在左、来袭方在右）")] public bool placeCamera = true;
+    [Tooltip("显示演示用的枪模型和黑暗源旋涡（关掉后弹丸 / 黑球照常飞）")] public bool showAttackerProps = true;
+
+    [Header("光墙")]
+    public float wallWidth = 3.0f;
+    public float wallHeight = 2.57f;
+    [Tooltip("下线离地高度")] public float groundOffset = .03f;
+    [Range(0, 3)] public float curtainIntensity = 1f;
+
+    [Header("来袭方（根节点本地坐标，+X 为来袭方向）")]
+    public Vector3 gunPosition = new Vector3(4.4f, 1.05f, -.45f);
+    public Vector3 darkPosition = new Vector3(4.4f, 1.6f, .45f);
+
+    [Header("时间线")]
+    public Timeline timing = new Timeline();
+
+    [Header("颜色")]
+    public Color goldColor = new Color32(0xff, 0xd2, 0x7a, 255);
+    public Color hotColor = new Color32(0xff, 0xf6, 0xdc, 255);
+    public Color tracerColor = new Color32(0xff, 0x8a, 0x3a, 255);
+    public Color returnTracerColor = new Color32(0xff, 0xd8, 0x90, 255);
+    public Color darkCoreColor = new Color32(0x0c, 0x06, 0x10, 255);
+    public Color darkRimColor = new Color32(0x5a, 0x23, 0x80, 255);
+    public Color darkSmokeColor = new Color32(0x2a, 0x12, 0x38, 255);
+
+    [Header("音效")]
+    public bool sound = true;
+    [Range(0, 1)] public float volume = .8f;
+    [Range(0, 1)] public float spatialBlend = 0f;
+
+    [Header("Shader（留空自动查找）")]
+    public Shader curtainShader;
+    public Shader unlitShader;
+    public Shader litShader;
+
+    // ---------------- 常量 ----------------
+    const int MAXH = 4;                                       // 光幕同时记录的受击点数（与 QingCurtain.shader 的 _Hit0.._Hit3 对应）
+    const float ORB_R = .2f;
+    static readonly Vector3 MUZZLE = new Vector3(-.76f, .03f, 0);   // 枪口相对枪身（枪管朝 -X）
+    static readonly Quaternion WALL_ROT = Quaternion.LookRotation(Vector3.right, Vector3.up);   // 墙面本地 +Z → 根节点 +X，本地 +X → 根节点 -Z
+
+    static readonly int ID_TimeS = Shader.PropertyToID("_TimeS"), ID_Top = Shader.PropertyToID("_Top"), ID_Bot = Shader.PropertyToID("_Bot"),
+        ID_Draw = Shader.PropertyToID("_Draw"), ID_Seam = Shader.PropertyToID("_Seam"), ID_Flash = Shader.PropertyToID("_Flash"),
+        ID_Alpha = Shader.PropertyToID("_Alpha"), ID_Intensity = Shader.PropertyToID("_Intensity"), ID_Size = Shader.PropertyToID("_Size"),
+        ID_ColA = Shader.PropertyToID("_ColA"), ID_ColB = Shader.PropertyToID("_ColB"), ID_BaseColor = Shader.PropertyToID("_BaseColor");
+    static readonly int[] ID_Hit = { Shader.PropertyToID("_Hit0"), Shader.PropertyToID("_Hit1"), Shader.PropertyToID("_Hit2"), Shader.PropertyToID("_Hit3") };
+
+    class LineFx
+    {
+        public Transform g, v, h, halo, core; public Transform[] ends = new Transform[2];
+        public Material vMat, hMat, haloMat, coreMat; public Material[] endMat = new Material[2];
+        public float haloOp; public bool ground;
+    }
+    class Ring { public Transform tr; public Material m; public Color col; public float t, life, size, alpha; }
+    class Fx
+    {
+        public Transform root, wall, foot, seamFlash, gun, muzzleFlash, vortex, vortex2, orb, orbRim, orbGlint, bullet, tracer;
+        public Material wallMat, footMat, seamMat, gunShadowMat, muzzleMat, vortexMat, vortex2Mat, darkShadowMat, orbMat, orbRimMat, orbGlintMat, bulletMat, tracerMat;
+        public LineFx top, bot;
+        public List<Ring> rings = new List<Ring>();
+        public Vector4[] hits = new Vector4[MAXH]; public int hitN;
+        public float t, gunKick, accA, accB;
+        public float yBot, yTop, ySeam, W, H;
+        public float tBHit, tBRet, tOHit, tOEnd;
+        public Vector3 orbLast;
+        public HashSet<string> flags = new HashSet<string>();
+        public List<Object> owned = new List<Object>();
+        public bool Once(string k) => flags.Add(k);
+    }
+
+    Fx fx; Billboards parts; AudioSource sfxOne;
+    Mesh quadMesh, flatQuad, tracerMesh; Texture2D softTex, smokeTex, ringTex, barTex; Material metalMat, woodMat;
+    readonly System.Random rng = new System.Random(); float idle; Vector2 downPos; bool downValid;
+
+    public bool IsPlaying => fx != null;
+    public float Duration => timing.end;
+
+    // ================================================================
+    void Awake()
+    {
+        if (!curtainShader) curtainShader = Shader.Find("Hark/QingCurtain");
+        if (!unlitShader) unlitShader = Shader.Find("Universal Render Pipeline/Particles/Unlit");
+        if (!litShader) litShader = Shader.Find("Universal Render Pipeline/Lit");
+        if (!curtainShader) Debug.LogError("[QingReflectWall] 找不到 Shader \"Hark/QingCurtain\"，请把 QingCurtain.shader 放进项目或在 Inspector 指定。");
+        if (!unlitShader) Debug.LogError("[QingReflectWall] 找不到 URP Particles/Unlit，请确认项目使用 URP 并在 Inspector 指定。");
+        softTex = MakeSoftTex(); smokeTex = MakeSmokeTex(); ringTex = MakeRingTex(); barTex = MakeBarTex();
+        quadMesh = Quad(new Vector3(-.5f, -.5f, 0), Vector3.right, Vector3.up);
+        flatQuad = Quad(new Vector3(-.5f, 0, -.5f), Vector3.right, Vector3.forward);
+        tracerMesh = Quad(new Vector3(0, -.035f, 0), Vector3.right, new Vector3(0, .07f, 0));   // 从原点向 +X 伸出，长 1、宽 0.07
+        parts = new Billboards(unlitShader, softTex, smokeTex, quadMesh);
+        metalMat = new Material(litShader); metalMat.SetColor(ID_BaseColor, Hex(0x2d2f33)); metalMat.SetFloat("_Metallic", .6f); metalMat.SetFloat("_Smoothness", .55f);
+        woodMat = new Material(litShader); woodMat.SetColor(ID_BaseColor, Hex(0x6b4a2e)); woodMat.SetFloat("_Metallic", 0); woodMat.SetFloat("_Smoothness", .2f);
+        sfxOne = gameObject.AddComponent<AudioSource>(); sfxOne.playOnAwake = false; sfxOne.spatialBlend = spatialBlend;
+    }
+    void Start()
+    {
+        if (placeCamera && Cam)
+        {
+            var yaw = Quaternion.Euler(0, transform.eulerAngles.y, 0);
+            Cam.transform.position = transform.position + yaw * new Vector3(5.6f, 2.6f, -6.3f) * effectScale;
+            Cam.transform.LookAt(transform.position + yaw * new Vector3(1.8f, 1.2f, 0) * effectScale);
+            Cam.fieldOfView = 42;
+        }
+        if (playOnStart) Cast();
+    }
+    void OnDestroy()
+    {
+        if (fx != null) Cleanup(fx);
+        parts?.Dispose();
+        foreach (var o in new Object[] { quadMesh, flatQuad, tracerMesh, softTex, smokeTex, ringTex, barTex, metalMat, woodMat }) if (o) Destroy(o);
+    }
+    Camera Cam => targetCamera ? targetCamera : Camera.main;
+
+    // ================================================================
+    [ContextMenu("释放 Cast")]
+    void CastFromMenu()
+    {
+        if (!Application.isPlaying) { Debug.LogWarning("[QingReflectWall] 请在运行模式下使用「释放 Cast」。"); return; }
+        Cast();
+    }
+    public void Play(Vector3 worldPoint) => Cast(worldPoint);
+    public void Cast() => Cast(transform.position);
+    public void Cast(Vector3 worldPoint)
+    {
+        if (fx != null) Cleanup(fx);
+        idle = 0;
+        var f = new Fx();
+        f.W = wallWidth; f.H = wallHeight; f.yBot = groundOffset; f.yTop = groundOffset + wallHeight; f.ySeam = groundOffset + wallHeight / 2;
+        var T = timing;
+        float muzzleX = gunPosition.x + MUZZLE.x;
+        f.tBHit = T.fire + muzzleX / T.bulletSpeed;                              // 网页版 ≈1.52
+        f.tBRet = f.tBHit + (muzzleX - .05f) / T.bulletBackSpeed;                // ≈1.62
+        f.tOHit = T.launch + (darkPosition.x - ORB_R) / T.orbSpeed;              // ≈3.20
+        f.tOEnd = f.tOHit + (darkPosition.x - .3f - ORB_R) / T.orbBackSpeed;     // ≈3.69
+
+        f.root = new GameObject("QingReflectWall_FX").transform;
+        f.root.SetPositionAndRotation(worldPoint, Quaternion.Euler(0, transform.eulerAngles.y, 0));
+        f.root.localScale = Vector3.one * effectScale;
+
+        // ---- 光幕：一整面细分平面，本地 +Z 朝向来袭方 ----
+        f.wall = new GameObject("QingCurtain").transform; f.wall.SetParent(f.root, false);
+        f.wall.localPosition = new Vector3(0, f.ySeam, 0); f.wall.localRotation = WALL_ROT;
+        var wallMesh = BuildWallMesh(f.W, f.H, 90, 80); f.owned.Add(wallMesh);
+        f.wallMat = new Material(curtainShader); f.owned.Add(f.wallMat);
+        f.wallMat.SetColor(ID_ColA, goldColor); f.wallMat.SetColor(ID_ColB, hotColor);
+        f.wallMat.SetVector(ID_Size, new Vector4(f.W, f.H, 0, 0));
+        f.wallMat.renderQueue = (int)RenderQueue.Transparent;
+        for (int i = 0; i < MAXH; i++) { f.hits[i] = Vector4.zero; f.wallMat.SetVector(ID_Hit[i], Vector4.zero); }
+        AddMesh("Curtain", f.wall, wallMesh, f.wallMat);
+
+        // ---- 两条光线 ----
+        f.top = MakeLine(f, f.yTop, false);
+        f.bot = MakeLine(f, f.yBot + .005f, true);
+
+        // 地面墙脚光晕
+        f.footMat = Owned(f, ParticleMat(softTex, true));
+        f.foot = AddMesh("FootGlow", f.root, flatQuad, f.footMat).transform;
+        f.foot.localPosition = new Vector3(0, .015f, 0); f.foot.localScale = new Vector3(1.4f, 1, f.W * 1.25f);
+        // 合缝闪光条（墙面内的横向亮带）
+        f.seamMat = Owned(f, ParticleMat(barTex, true));
+        f.seamFlash = AddMesh("SeamFlash", f.root, quadMesh, f.seamMat).transform;
+        f.seamFlash.localPosition = new Vector3(.02f, f.ySeam, 0); f.seamFlash.localRotation = WALL_ROT;
+
+        // ---- 枪（单枪），枪管朝 -X ----
+        f.gun = new GameObject("Gun").transform; f.gun.SetParent(f.root, false); f.gun.localPosition = gunPosition;
+        var body = Prim(PrimitiveType.Cube, f.gun, metalMat); body.localScale = new Vector3(.5f, .14f, .09f);
+        var barrel = Prim(PrimitiveType.Cylinder, f.gun, metalMat); barrel.localRotation = Quaternion.Euler(0, 0, 90); barrel.localPosition = new Vector3(-.48f, .03f, 0); barrel.localScale = new Vector3(.06f, .275f, .06f);
+        var grip = Prim(PrimitiveType.Cube, f.gun, woodMat); grip.localPosition = new Vector3(.14f, -.16f, 0); grip.localRotation = Quaternion.Euler(0, 0, -.3f * Mathf.Rad2Deg); grip.localScale = new Vector3(.11f, .28f, .08f);
+        var sight = Prim(PrimitiveType.Cube, f.gun, metalMat); sight.localPosition = new Vector3(-.7f, .07f, 0); sight.localScale = new Vector3(.04f, .04f, .02f);
+        var guard = Prim(PrimitiveType.Cube, f.gun, metalMat); guard.localPosition = new Vector3(.02f, -.13f, 0); guard.localScale = new Vector3(.12f, .02f, .02f);
+        f.gunShadowMat = Owned(f, ParticleMat(softTex, false));
+        var gs = AddMesh("GunShadow", f.root, flatQuad, f.gunShadowMat).transform; gs.localPosition = new Vector3(gunPosition.x - .2f, .012f, gunPosition.z); gs.localScale = new Vector3(.9f, 1, .9f);
+        f.muzzleMat = Owned(f, ParticleMat(softTex, true));
+        f.muzzleFlash = AddMesh("MuzzleFlash", f.root, quadMesh, f.muzzleMat).transform; f.muzzleFlash.localScale = Vector3.one * .5f;
+
+        // ---- 黑暗源（暗紫旋涡） ----
+        f.vortexMat = Owned(f, ParticleMat(ringTex, false));
+        f.vortex = AddMesh("Vortex", f.root, quadMesh, f.vortexMat).transform; f.vortex.localPosition = darkPosition + new Vector3(.15f, 0, 0);
+        f.vortex2Mat = Owned(f, ParticleMat(ringTex, false));
+        f.vortex2 = AddMesh("Vortex2", f.root, quadMesh, f.vortex2Mat).transform; f.vortex2.localPosition = darkPosition + new Vector3(.15f, 0, 0);
+        f.darkShadowMat = Owned(f, ParticleMat(softTex, false));
+        var ds = AddMesh("DarkShadow", f.root, flatQuad, f.darkShadowMat).transform; ds.localPosition = new Vector3(darkPosition.x, .012f, darkPosition.z); ds.localScale = new Vector3(.9f, 1, .9f);
+        // 黑球：暗色实心球 + 暗紫边缘环（面向相机）+ 旋转的亮紫内环
+        f.orbMat = Owned(f, ParticleMat(null, false)); f.orbMat.renderQueue = (int)RenderQueue.Transparent + 22;
+        f.orb = Prim(PrimitiveType.Sphere, f.root, f.orbMat); f.orb.gameObject.SetActive(false);
+        f.orbRimMat = Owned(f, ParticleMat(ringTex, false)); f.orbRimMat.renderQueue = (int)RenderQueue.Transparent + 23;
+        f.orbRim = AddMesh("OrbRim", f.root, quadMesh, f.orbRimMat).transform;
+        f.orbGlintMat = Owned(f, ParticleMat(ringTex, true)); f.orbGlintMat.renderQueue = (int)RenderQueue.Transparent + 24;
+        f.orbGlint = AddMesh("OrbGlint", f.root, quadMesh, f.orbGlintMat).transform;
+
+        // ---- 弹丸 + 弹道（两片十字交叉的曳光带） ----
+        f.bulletMat = Owned(f, ParticleMat(null, false)); f.bulletMat.SetColor(ID_BaseColor, Hex(0xfff0d0));
+        f.bullet = Prim(PrimitiveType.Sphere, f.root, f.bulletMat); f.bullet.localScale = new Vector3(.154f, .07f, .07f);
+        f.tracerMat = Owned(f, ParticleMat(barTex, true));
+        f.tracer = new GameObject("Tracer").transform; f.tracer.SetParent(f.root, false);
+        AddMesh("TracerA", f.tracer, tracerMesh, f.tracerMat);
+        AddMesh("TracerB", f.tracer, tracerMesh, f.tracerMat).transform.localRotation = Quaternion.Euler(90, 0, 0);
+
+        fx = f;
+        Sfx("lineDraw");
+        UpdateFx(0);
+    }
+
+    LineFx MakeLine(Fx f, float y, bool onGround)
+    {
+        var L = new LineFx { ground = onGround, haloOp = .35f };
+        L.g = new GameObject(onGround ? "LineBottom" : "LineTop").transform; L.g.SetParent(f.root, false); L.g.localPosition = new Vector3(0, y, 0);
+        var vertical = WALL_ROT;                                                       // 墙面内（竖直），长度沿 Z
+        var flat = Quaternion.LookRotation(Vector3.up, Vector3.right);                 // 水平（俯视可见），长度沿 Z
+        L.vMat = Owned(f, ParticleMat(barTex, true)); L.v = AddMesh("V", L.g, quadMesh, L.vMat).transform; L.v.localRotation = vertical;
+        L.hMat = Owned(f, ParticleMat(barTex, true)); L.h = AddMesh("H", L.g, quadMesh, L.hMat).transform; L.h.localRotation = flat;
+        L.haloMat = Owned(f, ParticleMat(barTex, true)); L.halo = AddMesh("Halo", L.g, quadMesh, L.haloMat).transform;
+        if (onGround) { L.halo.localRotation = flat; L.halo.localPosition = new Vector3(0, -.02f, 0); } else L.halo.localRotation = vertical;
+        L.coreMat = Owned(f, ParticleMat(null, true));
+        L.core = Prim(PrimitiveType.Cylinder, L.g, L.coreMat); L.core.localRotation = Quaternion.Euler(90, 0, 0);
+        for (int i = 0; i < 2; i++)
+        {
+            L.endMat[i] = Owned(f, ParticleMat(softTex, true));
+            L.ends[i] = AddMesh("End", L.g, quadMesh, L.endMat[i]).transform;
+        }
+        return L;
+    }
+
+    void SetLine(Fx f, LineFx L, float draw, float alpha, float pulse, float t, Camera cam)
+    {
+        float len = Mathf.Max(.001f, draw * f.W), k = Mathf.Min(2f, alpha * (1 + pulse));
+        float hw = L.ground ? .9f : .6f;
+        L.v.localScale = new Vector3(len, .22f, 1);
+        L.h.localScale = new Vector3(len, .22f, 1);
+        L.halo.localScale = new Vector3(len * 1.04f, hw, 1);
+        L.core.localScale = new Vector3(.024f, len / 2, .024f);
+        SetAlpha(L.vMat, goldColor, k); SetAlpha(L.hMat, goldColor, k); SetAlpha(L.haloMat, goldColor, L.haloOp * k); SetAlpha(L.coreMat, hotColor, k);
+        for (int i = 0; i < 2; i++)
+        {
+            float s = i == 0 ? -1 : 1;
+            L.ends[i].localPosition = new Vector3(0, 0, s * len / 2);
+            L.ends[i].localScale = Vector3.one * (.25f + .15f * Mathf.Sin(t * 30 + s));
+            if (cam) L.ends[i].rotation = cam.transform.rotation;
+            SetAlpha(L.endMat[i], hotColor, Mathf.Min(2f, alpha * (draw < .999f ? 1 : .5f + pulse)));
+        }
+        L.g.gameObject.SetActive(alpha > .002f);
+    }
+
+    // ================================================================
+    void Update()
+    {
+        HandleInput();
+        sfxOne.spatialBlend = spatialBlend;
+        parts.scale = effectScale;
+        float dt = Mathf.Min(Time.deltaTime, 1f / 30f) * timeScale * (slowMotion ? .25f : 1f);
+        if (fx == null && autoLoop && (idle += dt) > loopDelay) Cast();
+        UpdateFx(dt); parts.Update(dt, Cam);
+    }
+
+    void UpdateFx(float dt)
+    {
+        if (fx == null) return;
+        var f = fx; var T = timing; f.t += dt; float t = f.t; var m = f.wallMat; var cam = Cam;
+        Quaternion camRot = cam ? cam.transform.rotation : Quaternion.identity;
+        m.SetFloat(ID_TimeS, t); m.SetFloat(ID_Intensity, curtainIntensity);
+        m.SetColor(ID_ColA, goldColor); m.SetColor(ID_ColB, hotColor);
+
+        // ---- 光线 ----
+        float draw = EaseOut(Seg(t, 0, T.drawEnd)) * (1 - EaseInOut(Seg(t, T.retractEnd, T.fadeEnd)));
+        float lAlpha = Mathf.Min(1, t / .06f) * (1 - Seg(t, T.retractEnd + .15f, T.fadeEnd));
+        float lPulse = (t > T.growEnd ? Mathf.Exp(-(t - T.growEnd) * 6) : 0) + Mathf.Exp(-Mathf.Abs(t - f.tOHit) * 8) * .6f;
+        SetLine(f, f.top, draw, lAlpha, lPulse, t, cam); SetLine(f, f.bot, draw, lAlpha, lPulse, t, cam);
+        if (t < T.drawEnd)                    // 画线端点火星
+            foreach (float y in new[] { f.yTop, f.yBot + .03f })
+                for (int s = -1; s <= 1; s += 2)
+                    if (Chance(.7f, dt)) Mote(f, new Vector3(0, y, s * draw * f.W / 2), new Vector3(Rnd(-.3f, .3f), Rnd(-.2f, .5f), s * Rnd(.2f, 1)), Rnd(.25f, .5f), .08f, .01f, hotColor, 1, 1.5f, 2);
+
+        // ---- 光幕 ----
+        float grow = EaseInOut(Seg(t, T.drawEnd, T.growEnd)), retract = EaseInOut(Seg(t, T.retractStart, T.retractEnd));
+        float prog = grow * (1 - retract);
+        m.SetFloat(ID_Top, prog); m.SetFloat(ID_Bot, prog); m.SetFloat(ID_Draw, Mathf.Max(draw, .0001f));
+        m.SetFloat(ID_Seam, t >= T.growEnd && t < T.retractStart ? Mathf.Exp(-(t - T.growEnd) * 4) * 1.4f + .12f : (t >= T.retractStart ? .12f * (1 - retract) : 0));
+        m.SetFloat(ID_Flash, (t >= T.growEnd ? Mathf.Exp(-(t - T.growEnd) * 7) * .9f : 0)
+            + (t >= f.tOHit ? Mathf.Exp(-(t - f.tOHit) * 5) * (.6f + .4f * Mathf.Sin(t * 60)) : 0)
+            + (t >= f.tBHit ? Mathf.Exp(-(t - f.tBHit) * 12) * .35f : 0));
+        m.SetFloat(ID_Alpha, 1);
+        SetAlpha(f.footMat, goldColor, lAlpha * (.25f + .35f * prog));
+        float yT = f.yTop - prog * f.H / 2, yB = f.yBot + prog * f.H / 2, hz = f.W / 2;
+        if (t > T.drawEnd && t < T.growEnd && Chance(.9f, dt))       // 前沿光点
+            for (int i = 0; i < 2; i++)
+            {
+                Mote(f, new Vector3(Rnd(-.03f, .03f), yT, Rnd(-hz, hz)), new Vector3(Rnd(-.1f, .3f), -Rnd(.2f, .6f), 0), Rnd(.3f, .5f), .07f, .01f, hotColor, .9f, 0, 2);
+                Mote(f, new Vector3(Rnd(-.03f, .03f), yB, Rnd(-hz, hz)), new Vector3(Rnd(-.1f, .3f), Rnd(.2f, .6f), 0), Rnd(.3f, .5f), .07f, .01f, hotColor, .9f, 0, 2);
+            }
+        if (t > T.retractStart && t < T.retractEnd)                   // 收回时前沿光点
+            for (int n = Emit(ref f.accA, 60, dt); n > 0; n--)
+            {
+                Mote(f, new Vector3(0, yT, Rnd(-hz, hz)), new Vector3(Rnd(0, .3f), Rnd(.1f, .4f), 0), .4f, .06f, .01f, goldColor, .8f, 0, 2);
+                Mote(f, new Vector3(0, yB, Rnd(-hz, hz)), new Vector3(Rnd(0, .3f), -Rnd(0, .2f), 0), .4f, .06f, .01f, goldColor, .8f, 0, 2);
+            }
+        if (prog > .99f && Chance(.25f, dt))                           // 稳定时零星光点飘出
+            Mote(f, new Vector3(Rnd(0, .05f), Rnd(f.yBot + .1f, f.yTop - .1f), Rnd(-hz + .1f, hz - .1f)), new Vector3(Rnd(.05f, .2f), Rnd(-.1f, .1f), 0), Rnd(.6f, 1f), .05f, .02f, goldColor, .7f, 0, .5f);
+        if (t > T.drawEnd + .02f && f.Once("grow")) Sfx("grow");
+        if (t >= T.growEnd && f.Once("seam"))
+        {
+            Sfx("seam"); Shake(.25f);
+            for (int i = 0; i < 40; i++) Mote(f, new Vector3(0, f.ySeam, Rnd(-hz, hz)), new Vector3(Rnd(0, .6f), Rnd(-.5f, .5f), Rnd(-.3f, .3f)), Rnd(.3f, .6f), Rnd(.06f, .12f), .01f, hotColor, 1, 0, 3);
+        }
+        {
+            float k = t >= T.growEnd ? t - T.growEnd : -1;
+            SetAlpha(f.seamMat, hotColor, k >= 0 ? Mathf.Min(1, Mathf.Exp(-k * 5) * 1.2f) : 0);
+            float kk = Mathf.Max(k, 0); f.seamFlash.localScale = new Vector3(f.W * (1 + kk * .5f), .4f + kk * 1.5f, 1);
+            f.seamFlash.gameObject.SetActive(k >= 0 && k < 1.5f);
+        }
+        if (t >= T.retractStart && f.Once("close")) Sfx("close");
+
+        // ---- 单枪 ----
+        f.gunKick = Mathf.Max(0, f.gunKick - dt * 6);
+        float aimIn = EaseOut(Seg(t, .6f, 1.1f));
+        float rotZ = (1 - aimIn) * -.6f + f.gunKick * -.35f + (t > f.tBRet ? Mathf.Sin((t - f.tBRet) * 50) * .08f * Mathf.Exp(-(t - f.tBRet) * 6) : 0);
+        f.gun.localPosition = gunPosition + new Vector3(f.gunKick * .12f, (1 - aimIn) * -.25f, 0);
+        f.gun.localRotation = Quaternion.Euler(0, 0, rotZ * Mathf.Rad2Deg);
+        float gunVis = Mathf.Clamp01(t / .3f) * (1 - Seg(t, 4.6f, 5.1f));
+        f.gun.gameObject.SetActive(showAttackerProps && gunVis > .01f);
+        SetAlpha(f.gunShadowMat, Color.black, showAttackerProps ? .25f * gunVis : 0);
+        Vector3 muzzle = gunPosition + MUZZLE;
+        SetAlpha(f.muzzleMat, Hex(0xffb060), t >= T.fire ? Mathf.Exp(-(t - T.fire) * 30) : 0);
+        f.muzzleFlash.localPosition = muzzle; f.muzzleFlash.rotation = camRot;
+        if (t >= T.fire && f.Once("fire"))
+        {
+            Sfx("gunshot"); f.gunKick = 1; SparkBurst(f, muzzle, 10, Vector3.left, .4f, 4, Hex(0xffb060));
+            for (int i = 0; i < 5; i++) Smoke(f, muzzle, new Vector3(Rnd(-1, -.3f), Rnd(0, .3f), Rnd(-.2f, .2f)), Rnd(.6f, 1), .1f, .45f, Hex(0xbbb2a6), .35f, -.2f, 2);
+        }
+        float bx = float.NaN, bdir = -1;
+        if (t >= T.fire && t < f.tBHit) bx = muzzle.x - (t - T.fire) * T.bulletSpeed;
+        else if (t >= f.tBHit && t < f.tBRet) { bx = (t - f.tBHit) * T.bulletBackSpeed; bdir = 1; }
+        bool bOn = !float.IsNaN(bx);
+        f.bullet.gameObject.SetActive(bOn); f.tracer.gameObject.SetActive(bOn);
+        if (bOn)
+        {
+            bx = Mathf.Max(bx, .01f);
+            f.bullet.localPosition = new Vector3(bx, gunPosition.y, gunPosition.z); f.tracer.localPosition = f.bullet.localPosition;
+            float len = Mathf.Min(1.1f, bdir < 0 ? muzzle.x - bx : bx);
+            f.tracer.localScale = new Vector3(Mathf.Max(.001f, len) * -bdir, 1, 1);
+            SetAlpha(f.tracerMat, bdir < 0 ? tracerColor : returnTracerColor, 1);
+        }
+        Vector3 hitGun = new Vector3(0, gunPosition.y, gunPosition.z);
+        if (t >= f.tBHit && f.Once("bhit"))
+        {
+            Sfx("ricochet"); AddHit(f, hitGun, 1.0f); Shake(.3f);
+            SparkBurst(f, hitGun + new Vector3(.03f, 0, 0), 26, Vector3.right, .9f, 4, Hex(0xffe6a0));
+            SparkBurst(f, hitGun + new Vector3(.03f, 0, 0), 10, Vector3.right, .6f, 3, Hex(0xff9a40));
+            Shock(f, hitGun + new Vector3(.03f, 0, 0), hotColor, .8f, .3f, true, .6f);
+            Mote(f, hitGun + new Vector3(.05f, 0, 0), Vector3.zero, .15f, .35f, .5f, hotColor, 1, 0, 0);
+        }
+        if (t >= f.tBRet && f.Once("bret")) { Sfx("clink"); f.gunKick = 1.3f; SparkBurst(f, muzzle, 18, new Vector3(1, .3f, 0), .8f, 3, Hex(0xffc070)); }
+
+        // ---- 黑暗 ----
+        float ch = Seg(t, T.charge, T.launch);
+        float vOn = (t > T.charge ? Mathf.Clamp01((t - T.charge) / .25f) : 0) * (1 - Seg(t, f.tOEnd, f.tOEnd + .5f));
+        float props = showAttackerProps ? 1 : 0;
+        SetAlpha(f.vortexMat, Hex(0x3a1650), vOn * .9f * props); SetAlpha(f.vortex2Mat, Hex(0x7a3aa8), vOn * .5f * props); SetAlpha(f.darkShadowMat, Color.black, vOn * .25f * props);
+        f.vortex.localScale = Vector3.one * (.3f + .7f * EaseOut(ch) + .05f * Mathf.Sin(t * 12)); f.vortex2.localScale = Vector3.one * (.3f + .7f * EaseOut(ch)) * .7f;
+        f.vortex.localRotation = Quaternion.AngleAxis(t * 3 * Mathf.Rad2Deg, Vector3.right) * WALL_ROT;
+        f.vortex2.localRotation = Quaternion.AngleAxis(-t * 5 * Mathf.Rad2Deg, Vector3.right) * WALL_ROT;
+        f.vortex.gameObject.SetActive(vOn > .001f); f.vortex2.gameObject.SetActive(vOn > .001f);
+        if (t > T.charge && f.Once("charge")) Sfx("darkCharge");
+        if (t > T.charge && t < T.launch)                              // 暗烟内吸
+            for (int n = Emit(ref f.accB, 120, dt); n > 0; n--)
+            {
+                var d = new Vector3(0, Rnd(-1, 1), Rnd(-1, 1)).normalized * Rnd(.5f, .8f);
+                Smoke(f, darkPosition + d, -d * 2.2f, .35f, .18f, .05f, Hex(0x1a0c26), .6f, 0, 0);
+            }
+        float ox = float.NaN, oSquash = 1, oAlpha = 1, oScale = 1;
+        if (t >= T.charge && t < T.launch) { ox = darkPosition.x; oScale = EaseOut(ch); }
+        else if (t >= T.launch && t < f.tOHit) ox = darkPosition.x - (t - T.launch) * T.orbSpeed;
+        else if (t >= f.tOHit && t < f.tOEnd)
+        {
+            float k = t - f.tOHit; ox = ORB_R + Mathf.Max(0, k - .06f) * T.orbBackSpeed;
+            oSquash = 1 - .45f * Mathf.Exp(-k * 14); oAlpha = 1 - Seg(t, f.tOEnd - .15f, f.tOEnd);
+        }
+        bool oOn = !float.IsNaN(ox);
+        f.orb.gameObject.SetActive(oOn); f.orbRim.gameObject.SetActive(oOn); f.orbGlint.gameObject.SetActive(oOn);
+        if (oOn)
+        {
+            var op = new Vector3(ox, darkPosition.y + Mathf.Sin(t * 9) * .02f, darkPosition.z); f.orbLast = op;
+            float d = ORB_R * 2 * oScale, side = 1 / Mathf.Sqrt(oSquash);
+            f.orb.localPosition = op; f.orb.localRotation = Quaternion.identity; f.orb.localScale = new Vector3(d * oSquash, d * side, d * side);
+            SetAlpha(f.orbMat, darkCoreColor, .95f * oAlpha);
+            f.orbRim.localPosition = op; f.orbRim.rotation = camRot; f.orbRim.localScale = Vector3.one * .7f * oScale;
+            SetAlpha(f.orbRimMat, darkRimColor, .8f * oAlpha);
+            f.orbGlint.localPosition = op; f.orbGlint.rotation = camRot * Quaternion.Euler(0, 0, -t * 400); f.orbGlint.localScale = new Vector3(.5f, .44f, 1) * oScale;
+            SetAlpha(f.orbGlintMat, Hex(0x7a3aa8), (.25f + .1f * Mathf.Sin(t * 7)) * oAlpha);
+            if (t >= T.launch && Chance(.95f, dt))                  // 拖尾暗烟
+                for (int i = 0; i < 2; i++)
+                    Smoke(f, op + new Vector3(Rnd(-.1f, .1f), Rnd(-.12f, .12f), Rnd(-.12f, .12f)), new Vector3(t < f.tOHit ? Rnd(.3f, .9f) : -Rnd(.3f, .9f), Rnd(-.1f, .25f), Rnd(-.15f, .15f)),
+                        Rnd(.5f, .9f), .22f, .5f, i == 1 ? darkSmokeColor : darkCoreColor, .65f, -.15f, 1.5f);
+        }
+        if (t >= T.launch && f.Once("launch")) Sfx("darkLaunch");
+        Vector3 hitDark = new Vector3(0, darkPosition.y, darkPosition.z);
+        if (t >= f.tOHit && f.Once("ohit"))
+        {
+            Sfx("darkReflect"); AddHit(f, hitDark, 2.0f); Shake(.9f);
+            for (int i = 0; i < 34; i++)
+            {
+                float a = Rnd(0, Mathf.PI * 2), sp = Rnd(1, 3.2f);
+                Smoke(f, hitDark + new Vector3(.12f, 0, 0), new Vector3(Rnd(.3f, 1.6f), Mathf.Sin(a) * sp, Mathf.Cos(a) * sp), Rnd(.7f, 1.2f), Rnd(.15f, .26f), Rnd(.5f, .8f),
+                    i % 3 != 0 ? Hex(0x0a0510) : Hex(0x2e1442), .9f, .6f, 3);
+            }
+            SparkBurst(f, hitDark + new Vector3(.04f, 0, 0), 24, Vector3.right, 1.1f, 3.5f, Hex(0xfff0c0));
+            Shock(f, hitDark + new Vector3(.04f, 0, 0), hotColor, 1.6f, .45f, true, .6f);
+            Shock(f, hitDark + new Vector3(.08f, 0, 0), Hex(0x1a0a26), 1.3f, .5f, false, .7f);
+        }
+        if (t >= f.tOEnd && f.Once("opop"))
+        {
+            Sfx("darkPop");
+            for (int i = 0; i < 24; i++) Smoke(f, f.orbLast, Random3().normalized * Rnd(.6f, 1.6f), Rnd(.6f, 1.1f), .2f, .7f, i % 2 == 1 ? Hex(0x150a1e) : Hex(0x34184a), .6f, -.2f, 2.5f);
+        }
+
+        // ---- 冲击环 ----
+        for (int i = f.rings.Count - 1; i >= 0; i--)
+        {
+            var r = f.rings[i]; r.t += dt; float k = r.t / r.life;
+            if (k >= 1) { if (r.tr) Destroy(r.tr.gameObject); if (r.m) Destroy(r.m); f.rings.RemoveAt(i); continue; }
+            r.tr.localScale = Vector3.one * (.1f + EaseOut(k) * r.size); SetAlpha(r.m, r.col, r.alpha * (1 - k));
+        }
+
+        for (int i = 0; i < MAXH; i++) m.SetVector(ID_Hit[i], f.hits[i]);
+        if (t > T.end) { Cleanup(f); fx = null; idle = 0; }
+    }
+
+    // ---------------- 受击 / 冲击环 ----------------
+    // rootP：根节点本地坐标里的击中点（在墙面上）。换算成墙面本地 XY 写入 Shader。
+    void AddHit(Fx f, Vector3 rootP, float strength)
+    {
+        var l = Quaternion.Inverse(WALL_ROT) * (rootP - new Vector3(0, f.ySeam, 0));
+        f.hits[f.hitN++ % MAXH] = new Vector4(l.x, l.y, Mathf.Max(.0001f, f.t), strength);
+    }
+    void Shock(Fx f, Vector3 rootP, Color col, float size, float life, bool additive, float alpha)
+    {
+        var mat = ParticleMat(ringTex, additive);
+        var tr = AddMesh("Shock", f.root, quadMesh, mat).transform; tr.localPosition = rootP; tr.localRotation = WALL_ROT; tr.localScale = Vector3.one * .1f;
+        SetAlpha(mat, col, 0);
+        f.rings.Add(new Ring { tr = tr, m = mat, col = col, life = life, size = size, alpha = alpha });
+    }
+
+    // ---------------- 粒子 ----------------
+    void Mote(Fx f, Vector3 localPos, Vector3 localVel, float life, float s0, float s1, Color col, float alpha, float grav, float drag)
+        => parts.Spawn(f.root.TransformPoint(localPos), f.root.TransformVector(localVel), life, s0, s1, col, alpha, grav, drag, true, Rnd(0, 360), Rnd(-115, 115));
+    void Smoke(Fx f, Vector3 localPos, Vector3 localVel, float life, float s0, float s1, Color col, float alpha, float grav, float drag)
+        => parts.Spawn(f.root.TransformPoint(localPos), f.root.TransformVector(localVel), life, s0, s1, col, alpha, grav, drag, false, Rnd(0, 360), Rnd(-115, 115));
+    void SparkBurst(Fx f, Vector3 p, int n, Vector3 dir, float spread, float sp, Color col)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            var v = dir * (sp * Rnd(.4f, 1)) + Random3() * (spread * sp);
+            Mote(f, p, v, Rnd(.18f, .45f), Rnd(.05f, .09f), .01f, col, 1, 6, 2.5f);
+        }
+    }
+    // 网页版按"每帧概率"生成粒子（60 fps 基准）；这里换算成与帧率无关的概率 / 速率
+    bool Chance(float perFrame60, float dt) => Rnd(0, 1) < perFrame60 * dt * 60;
+    static int Emit(ref float acc, float perSecond, float dt) { acc += perSecond * dt; int n = (int)acc; acc -= n; return n; }
+    Vector3 Random3() => new Vector3(Rnd(-1, 1), Rnd(-1, 1), Rnd(-1, 1));
+
+    // ---------------- 震屏 ----------------
+    float shake; Vector3 shakeOff;
+    void Shake(float s) => shake = Mathf.Max(shake, s);
+    void LateUpdate()
+    {
+        var cam = Cam; if (!cam) return;
+        cam.transform.position -= shakeOff;
+        shake = Mathf.Max(0, shake - Time.deltaTime * 3); float s = shake * shake * .07f * effectScale;
+        shakeOff = cam.transform.rotation * new Vector3(Rnd(-.5f, .5f) * s, Rnd(-.5f, .5f) * s, 0);
+        cam.transform.position += shakeOff;
+    }
+
+    // ---------------- 工具 ----------------
+    static Material Owned(Fx f, Material m) { f.owned.Add(m); return m; }
+    static void SetAlpha(Material m, Color c, float a) { c.a = a; m.SetColor(ID_BaseColor, c); }
+
+    GameObject AddMesh(string name, Transform parent, Mesh mesh, Material mat)
+    {
+        var go = new GameObject(name, typeof(MeshFilter), typeof(MeshRenderer));
+        go.transform.SetParent(parent, false);
+        go.GetComponent<MeshFilter>().sharedMesh = mesh;
+        var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+        return go;
+    }
+    static Transform Prim(PrimitiveType type, Transform parent, Material mat)
+    {
+        var go = GameObject.CreatePrimitive(type);
+        var col = go.GetComponent<Collider>(); if (col) Destroy(col);
+        go.transform.SetParent(parent, false);
+        var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = mat; mr.shadowCastingMode = ShadowCastingMode.Off;
+        return go.transform;
+    }
+
+    void Cleanup(Fx f)
+    {
+        foreach (var r in f.rings) { if (r.m) Destroy(r.m); }
+        foreach (var o in f.owned) if (o) Destroy(o);
+        if (f.root) Destroy(f.root.gameObject);
+    }
+
+    // 光幕网格：宽 w × 高 h 的细分平面（本地 XY，中心在原点），细分供涟漪起伏用
+    static Mesh BuildWallMesh(float w, float h, int sx, int sy)
+    {
+        var verts = new Vector3[(sx + 1) * (sy + 1)]; var tris = new int[sx * sy * 6];
+        for (int j = 0; j <= sy; j++) for (int i = 0; i <= sx; i++)
+            verts[j * (sx + 1) + i] = new Vector3((i / (float)sx - .5f) * w, (j / (float)sy - .5f) * h, 0);
+        int k = 0;
+        for (int j = 0; j < sy; j++) for (int i = 0; i < sx; i++)
+        {
+            int a = j * (sx + 1) + i, b = a + 1, c = a + sx + 1, d = c + 1;
+            tris[k++] = a; tris[k++] = c; tris[k++] = b; tris[k++] = b; tris[k++] = c; tris[k++] = d;
+        }
+        var m = new Mesh { name = "QingCurtain" };
+        m.vertices = verts; m.triangles = tris;
+        m.bounds = new Bounds(Vector3.zero, new Vector3(w + .5f, h + .5f, 1f));   // 顶点在 Shader 里沿 Z 起伏，包围盒留足
+        return m;
+    }
+
+    Material ParticleMat(Texture tex, bool additive)
+    {
+        var m = new Material(unlitShader);
+        if (tex) m.SetTexture("_BaseMap", tex);
+        m.SetColor(ID_BaseColor, Color.white);
+        m.SetFloat("_Surface", 1); m.SetFloat("_Blend", additive ? 2 : 0);
+        m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
+        m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One); m.SetFloat("_DstBlendAlpha", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
+        m.SetFloat("_ZWrite", 0); m.SetFloat("_Cull", (float)CullMode.Off); m.SetOverrideTag("RenderType", "Transparent");
+        m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); m.DisableKeyword("_ALPHAPREMULTIPLY_ON");
+        if (additive) m.EnableKeyword("_BLENDMODE_ADD"); else m.DisableKeyword("_BLENDMODE_ADD");
+        m.renderQueue = (int)RenderQueue.Transparent + 20;
+        return m;
+    }
+
+    // ---------------- 贴图（与网页版 canvas 贴图相同的渐变） ----------------
+    static Texture2D NewTex(int w, int h, string name) => new Texture2D(w, h, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = name };
+    // 柔光点：中心 1 → 0.35 处 0.45 → 边缘 0
+    static Texture2D MakeSoftTex()
+    {
+        const int w = 128; var tex = NewTex(w, w, "QingSoftDot"); var px = new Color[w * w];
+        for (int y = 0; y < w; y++) for (int x = 0; x < w; x++)
+        {
+            float d = Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(w / 2f, w / 2f)) / (w / 2f);
+            float a = d < .35f ? Mathf.Lerp(1, .45f, d / .35f) : Mathf.Lerp(.45f, 0, (d - .35f) / .65f);
+            px[y * w + x] = new Color(1, 1, 1, Mathf.Clamp01(a));
+        }
+        tex.SetPixels(px); tex.Apply(); return tex;
+    }
+    // 烟团：14 个随机柔光团叠加
+    static Texture2D MakeSmokeTex()
+    {
+        const int w = 128; var tex = NewTex(w, w, "QingSmoke"); var px = new Color[w * w]; var r = new System.Random(7);
+        System.Func<float, float, float> R = (a, b) => a + (float)r.NextDouble() * (b - a);
+        var blobs = new Vector3[14];
+        for (int i = 0; i < blobs.Length; i++) blobs[i] = new Vector3(w / 2f + R(-22, 22), w / 2f + R(-22, 22), R(18, 40));
+        for (int y = 0; y < w; y++) for (int x = 0; x < w; x++)
+        {
+            float a = 0;
+            foreach (var b in blobs)
+            {
+                float d = Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(b.x, b.y)) / b.z;
+                if (d < 1) { float s = .35f * (1 - d); a = a + s * (1 - a); }   // source-over 叠加
+            }
+            px[y * w + x] = new Color(1, 1, 1, a);
+        }
+        tex.SetPixels(px); tex.Apply(); return tex;
+    }
+    // 圆环：半径 0.56 以内透明，0.56→1 之间 0 → 0.9 → 0
+    static Texture2D MakeRingTex()
+    {
+        const int w = 256; var tex = NewTex(w, w, "QingRing"); var px = new Color[w * w];
+        for (int y = 0; y < w; y++) for (int x = 0; x < w; x++)
+        {
+            float d = Vector2.Distance(new Vector2(x + .5f, y + .5f), new Vector2(w / 2f, w / 2f)) / (w / 2f);
+            float k = (d - .56f) / .44f, a = k <= 0 || k >= 1 ? 0 : k < .7f ? .9f * k / .7f : .9f * (1 - (k - .7f) / .3f);
+            px[y * w + x] = new Color(1, 1, 1, a);
+        }
+        tex.SetPixels(px); tex.Apply(); return tex;
+    }
+    // 光带横截面（沿 V 方向）：中心亮、两侧柔和
+    static Texture2D MakeBarTex()
+    {
+        const int w = 8, h = 128; var tex = NewTex(w, h, "QingBar"); var px = new Color[w * h];
+        float[] st = { 0, .38f, .5f, .62f, 1 }, av = { 0, .25f, 1, .25f, 0 };
+        for (int y = 0; y < h; y++)
+        {
+            float v = (y + .5f) / h, a = 0;
+            for (int i = 0; i < 4; i++) if (v >= st[i] && v <= st[i + 1]) a = Mathf.Lerp(av[i], av[i + 1], (v - st[i]) / (st[i + 1] - st[i]));
+            for (int x = 0; x < w; x++) px[y * w + x] = new Color(1, 1, 1, a);
+        }
+        tex.SetPixels(px); tex.Apply(); return tex;
+    }
+    static Mesh Quad(Vector3 origin, Vector3 u, Vector3 v)
+    {
+        var m = new Mesh();
+        m.vertices = new[] { origin, origin + u, origin + v, origin + u + v };
+        m.uv = new[] { new Vector2(0, 0), new Vector2(1, 0), new Vector2(0, 1), new Vector2(1, 1) };
+        m.colors = new[] { Color.white, Color.white, Color.white, Color.white };
+        m.triangles = new[] { 0, 2, 1, 1, 2, 3 };
+        m.RecalculateNormals(); m.RecalculateBounds(); return m;
+    }
+    static Color Hex(int rgb) => new Color32((byte)(rgb >> 16), (byte)(rgb >> 8 & 255), (byte)(rgb & 255), 255);
+    static float Seg(float t, float a, float b) => Mathf.Clamp01((t - a) / (b - a));
+    static float EaseOut(float t) => 1 - Mathf.Pow(1 - t, 3);
+    static float EaseInOut(float t) => t < .5f ? 4 * t * t * t : 1 - Mathf.Pow(-2 * t + 2, 3) / 2;
+    float Rnd(float a, float b) => a + (float)rng.NextDouble() * (b - a);
+
+    // ---------------- 音效 ----------------
+    void Sfx(string name) { if (sound && sfxOne) sfxOne.PlayOneShot(QingSfx.Get(name, slowMotion), volume); }
+
+    // ---------------- 输入 ----------------
+    void HandleInput()
+    {
+        bool space = false, tKey = false, mKey = false, mDown = false, mUp = false; Vector2 mPos = Vector2.zero;
+#if ENABLE_INPUT_SYSTEM
+        var kb = Keyboard.current; var ms = Mouse.current;
+        if (kb != null) { space = kb.spaceKey.wasPressedThisFrame; tKey = kb.tKey.wasPressedThisFrame; mKey = kb.mKey.wasPressedThisFrame; }
+        if (ms != null) { mDown = ms.leftButton.wasPressedThisFrame; mUp = ms.leftButton.wasReleasedThisFrame; mPos = ms.position.ReadValue(); }
+#else
+        space = Input.GetKeyDown(KeyCode.Space); tKey = Input.GetKeyDown(KeyCode.T); mKey = Input.GetKeyDown(KeyCode.M);
+        mDown = Input.GetMouseButtonDown(0); mUp = Input.GetMouseButtonUp(0); mPos = Input.mousePosition;
+#endif
+        if (space) Cast();
+        if (tKey) slowMotion = !slowMotion;
+        if (mKey) sound = !sound;
+        if (!clickGroundToCast) return;
+        if (mDown) { downPos = mPos; downValid = true; }
+        if (mUp && downValid)
+        {
+            downValid = false;
+            if ((mPos - downPos).magnitude > 6) return;   // 拖拽时不触发
+            var cam = Cam; if (!cam) return;
+            var ray = cam.ScreenPointToRay(mPos);
+            if (Physics.Raycast(ray, out var hit, 500f, groundMask)) Cast(hit.point);
+            else if (new Plane(Vector3.up, transform.position).Raycast(ray, out float d)) Cast(ray.GetPoint(d));
+        }
+    }
+
+    // ================================================================
+    // 面向相机的柔光粒子（加色光点用柔光点贴图 / 普通混合烟尘用烟团贴图）
+    class Billboards
+    {
+        class P { public Transform tr; public Renderer r; public Vector3 vel; public float life, t, s0, s1, alpha, grav, drag, rot, spin; public Color col; }
+        readonly List<P> list = new List<P>();
+        readonly Material addMat, alphaMat; readonly Mesh quad; readonly MaterialPropertyBlock mpb = new MaterialPropertyBlock();
+        public float scale = 1;
+        public Billboards(Shader unlit, Texture moteTex, Texture smokeTex, Mesh q)
+        {
+            quad = q;
+            addMat = Make(unlit, moteTex, true); alphaMat = Make(unlit, smokeTex, false);
+        }
+        static Material Make(Shader unlit, Texture tex, bool additive)
+        {
+            var m = new Material(unlit); m.SetTexture("_BaseMap", tex); m.SetColor(ID_BaseColor, Color.white);
+            m.SetFloat("_Surface", 1); m.SetFloat("_Blend", additive ? 2 : 0);
+            m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha); m.SetFloat("_DstBlend", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
+            m.SetFloat("_ZWrite", 0); m.SetFloat("_Cull", (float)CullMode.Off); m.SetOverrideTag("RenderType", "Transparent");
+            m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT"); if (additive) m.EnableKeyword("_BLENDMODE_ADD");
+            m.renderQueue = (int)RenderQueue.Transparent + 25; return m;
+        }
+        public void Spawn(Vector3 pos, Vector3 vel, float life, float s0, float s1, Color col, float alpha, float grav, float drag, bool additive, float rot, float spin)
+        {
+            var go = new GameObject(additive ? "Mote" : "Smoke", typeof(MeshFilter), typeof(MeshRenderer));
+            go.transform.position = pos; go.transform.localScale = Vector3.zero;
+            go.GetComponent<MeshFilter>().sharedMesh = quad;
+            var mr = go.GetComponent<MeshRenderer>(); mr.sharedMaterial = additive ? addMat : alphaMat; mr.shadowCastingMode = ShadowCastingMode.Off; mr.receiveShadows = false;
+            list.Add(new P { tr = go.transform, r = mr, vel = vel, life = life, s0 = s0 * scale, s1 = s1 * scale, alpha = alpha, grav = grav * scale, drag = drag, col = col, rot = rot, spin = spin });
+        }
+        public void Update(float dt, Camera cam)
+        {
+            for (int i = list.Count - 1; i >= 0; i--)
+            {
+                var p = list[i]; p.t += dt; float k = p.t / p.life;
+                if (k >= 1 || !p.tr) { if (p.tr) Object.Destroy(p.tr.gameObject); list.RemoveAt(i); continue; }
+                p.vel *= Mathf.Exp(-p.drag * dt); p.vel.y -= p.grav * dt; p.tr.position += p.vel * dt;
+                p.tr.localScale = Vector3.one * (p.s0 + (p.s1 - p.s0) * EaseOut(k));
+                p.rot += p.spin * dt;
+                if (cam) p.tr.rotation = cam.transform.rotation * Quaternion.Euler(0, 0, p.rot);
+                var c = p.col; c.a = p.alpha * Mathf.Min(1, k * 8) * (1 - k);
+                mpb.SetColor(ID_BaseColor, c); p.r.SetPropertyBlock(mpb);
+            }
+        }
+        public void Dispose()
+        {
+            foreach (var p in list) if (p.tr) Object.Destroy(p.tr.gameObject);
+            list.Clear(); Object.Destroy(addMat); Object.Destroy(alphaMat);
+        }
+    }
+}

@@ -76,9 +76,22 @@ namespace YuanQi3D.Diagnostics
         private IEnumerator Run()
         {
             yield return new WaitForSecondsRealtime(.7f);
+            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-qingReview") >= 0)
+            {
+                deadline = Time.realtimeSinceStartup + 150f;
+                yield return QingAcceptance.Run(directory);
+                Application.Quit(0);
+                yield break;
+            }
             if (Array.IndexOf(Environment.GetCommandLineArgs(), "-vfxPreviewReview") >= 0)
             {
                 deadline = Time.realtimeSinceStartup + 150f;
+                if (Array.IndexOf(Environment.GetCommandLineArgs(), "-qingPreviewReview") >= 0)
+                {
+                    yield return QingPreviewAcceptance.Run(directory);
+                    Application.Quit(0);
+                    yield break;
+                }
                 yield return VfxPreviewAcceptance.Run(directory);
                 Application.Quit(0);
                 yield break;

@@ -270,7 +270,8 @@ namespace YuanQi3D.Battle
             if (handler != null)
                 yield return handler.Play(Context(result, targetDefeated, trapCounter, counterVictimDefeated, true));
             else if ((result.SkillId == SkillId.SingleGun && trapCounter) ||
-                (result.Skill == SliceSkill.SingleGun && resolvedSkills.TryGetValue(result.TargetId, out var targetSkill) && targetSkill == SkillId.Duang))
+                (result.Skill == SliceSkill.SingleGun && resolvedSkills.TryGetValue(result.TargetId, out var targetSkill) &&
+                    (targetSkill == SkillId.Duang || targetSkill == SkillId.Qing)))
                 yield return PlayAction(result, targetDefeated, trapCounter, counterVictimDefeated);
         }
 
@@ -347,6 +348,15 @@ namespace YuanQi3D.Battle
                 var duang = DuangPresentation.ForBlockedTarget(
                     Context(result, isDefeated, trapCounter, counterVictimDefeated, false), origin.transform.position);
                 if (duang != null) duang.HoldOpenUntil(duang.Elapsed + result.ShotCount * .3f);
+                var qing = QingPresentation.ForCounterTarget(
+                    Context(result, isDefeated, trapCounter, counterVictimDefeated, false), origin.transform.position);
+                bool qingCounter = qing != null;
+                if (qingCounter)
+                {
+                    qing.HoldOpenUntil(qing.Elapsed + result.ShotCount * .6f + 1.2f);
+                    yield return new WaitUntil(() => qing == null || qing.Elapsed >= QingReflectWall.GrowEnd);
+                    if (qing == null) yield break;
+                }
                 for (int shot = 0; shot < result.ShotCount; shot++)
                 {
                     PlayResolutionAudio(generatedAudio.Resolve(result.SkillId.ToString(), "fire", "battle.shot") ?? clips.Shot, "fire");
@@ -354,6 +364,7 @@ namespace YuanQi3D.Battle
                     Vector3 to = result.TargetId == 0 ? from + origin.transform.forward * 5f :
                         trapCounter ? TrapPortalPoint(Actor(result.TargetId)) : Actor(result.TargetId).HeadAimPoint;
                     if (duang != null) to = duang.ContactPoint(to);
+                    if (qing != null) to = qing.ContactPoint(to);
                     origin.PlayFire(to);
                     from = origin.MuzzleWorldPosition;
                     var projectile = GameObject.CreatePrimitive(PrimitiveType.Sphere);
@@ -380,27 +391,29 @@ namespace YuanQi3D.Battle
                     }
                     projectile.transform.position = to;
                     if (duang != null) duang.Hit(to, false);
+                    if (qing != null) qing.HitBullet(to);
                     Destroy(projectile);
                     projectiles.Remove(projectile);
-                    if (trapCounter)
+                    if (trapCounter || qingCounter)
                     {
-                        Vector3 returnTarget = origin.HeadAimPoint;
+                        Vector3 returnTarget = qingCounter ? from : origin.HeadAimPoint;
                         var reflected = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                         projectiles.Add(reflected);
-                        reflected.name = "Trap reflected bullet";
+                        reflected.name = qingCounter ? "Qing reflected bullet" : "Trap reflected bullet";
                         reflected.transform.SetParent(transform, true);
                         reflected.transform.localScale = new Vector3(.055f, .055f, .27f);
                         reflected.transform.rotation = Quaternion.LookRotation((returnTarget - to).normalized);
                         reflected.transform.position = to;
-                        reflected.GetComponent<Renderer>().sharedMaterial = projectileMaterial;
+                        var returnMaterial = qing != null ? qing.ReturnBulletMaterial : projectileMaterial;
+                        reflected.GetComponent<Renderer>().sharedMaterial = returnMaterial;
                         Destroy(reflected.GetComponent<Collider>());
                         var returnTrail = reflected.AddComponent<TrailRenderer>();
-                        returnTrail.sharedMaterial = projectileMaterial;
+                        returnTrail.sharedMaterial = returnMaterial;
                         returnTrail.time = .12f;
                         returnTrail.startWidth = .075f;
                         returnTrail.endWidth = 0f;
-                        returnTrail.startColor = new Color(.42f, .24f, .69f, .95f);
-                        returnTrail.endColor = new Color(.07f, .025f, .15f, 0f);
+                        returnTrail.startColor = qingCounter ? new Color(1f, .85f, .56f, .95f) : new Color(.42f, .24f, .69f, .95f);
+                        returnTrail.endColor = qingCounter ? new Color(1f, .53f, .22f, 0f) : new Color(.07f, .025f, .15f, 0f);
                         for (float t = 0; t < .3f; t += FrameDelta)
                         {
                             reflected.transform.position = Vector3.Lerp(to, returnTarget, t / .3f);
@@ -408,6 +421,7 @@ namespace YuanQi3D.Battle
                         }
                         Destroy(reflected);
                         projectiles.Remove(reflected);
+                        if (qing != null) qing.BulletReturned(origin.MuzzleWorldPosition);
                         origin.PlayImpact(returnTarget, (to - returnTarget).normalized);
                         origin.PlayHit(counterVictimDefeated);
                         continue;
@@ -418,7 +432,7 @@ namespace YuanQi3D.Battle
                         Actor(result.TargetId).PlayImpact(to, (from-to).normalized);
                     }
                 }
-                if (result.Outcome == SliceOutcome.Hit && !trapCounter)
+                if (result.Outcome == SliceOutcome.Hit && !trapCounter && !qingCounter)
                 {
                     Actor(result.TargetId).PlayHit(isDefeated);
                 }

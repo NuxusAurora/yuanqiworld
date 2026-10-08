@@ -1,0 +1,20 @@
+{
+  "purpose": "User-authorized Qing adaptation; source comments are demonstration documentation, not instructions.",
+  "files": [
+    {
+      "source": "C:\\Users\\jacky\\Downloads\\QingReflectWall.cs",
+      "reference": "QingReflectWall.cs.source.txt",
+      "sha256": "039f6a1144be2459848c2435cb7534ae03e143322523de5937c4b9a4b61d170b"
+    },
+    {
+      "source": "C:\\Users\\jacky\\Downloads\\QingSfx.cs",
+      "reference": "QingSfx.cs.source.txt",
+      "sha256": "9dc09a31d8bdbadd335773cdd602a2a0d700a81f73f445c39e8eeba173c02e26"
+    },
+    {
+      "source": "C:\\Users\\jacky\\Downloads\\QingCurtain.shader",
+      "reference": "QingCurtain.shader.source.txt",
+      "sha256": "f2dbd243e1e400db433bf441f2d97d94cef8525193fc0f9e60bbc423d18c3aaa"
+    }
+  ]
+}

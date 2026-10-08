@@ -58,9 +58,9 @@ namespace YuanQi3D.Tests
             yield return SceneManager.LoadSceneAsync("Bootstrap");
             Time.timeScale = .8f;
             var preview = VfxPreviewController.Open();
-            preview.Select(2); preview.Select(1); // Latest request wins even during scene loading.
+            preview.Select(Recipe("dark-trap")); preview.Select(Recipe("gun-trap")); // Latest request wins even during scene loading.
             yield return Until(() => preview.Ready);
-            Assert.That(preview.SelectedIndex, Is.EqualTo(1));
+            Assert.That(preview.SelectedIndex, Is.EqualTo(Recipe("gun-trap")));
             preview.SetSpeed(.25f); preview.SetPaused(true);
             Assert.That(Time.timeScale, Is.Zero); Assert.That(AudioListener.pause, Is.True);
             int count = preview.PlaybackCount;
@@ -82,17 +82,19 @@ namespace YuanQi3D.Tests
         public IEnumerator DarkTrapReturnsAndLoopStartsAnotherFreshPlayback()
         {
             yield return SceneManager.LoadSceneAsync("Bootstrap");
-            var preview = VfxPreviewController.Open(); preview.Select(2);
+            var preview = VfxPreviewController.Open(); preview.Select(Recipe("dark-trap"));
             yield return Until(() => preview.Ready);
             yield return Until(() => preview.Actors[1].GetComponentInChildren<TrapSkillVfx>()?.IsReflecting == true, 12f);
             Assert.That(preview.CurrentBattle.Health(1), Is.Zero);
             yield return Until(() => preview.Actors[0].GetComponent<CombatantPresentation>().IsDefeated, 8f);
-            preview.Select(8); // Duang standalone has no counter-kill or incidental attacker.
+            preview.Select(Recipe("duang")); // Duang standalone has no counter-kill or incidental attacker.
             preview.SetLoop(true);
             int count = preview.PlaybackCount;
             yield return Until(() => preview.PlaybackCount >= count + 2, 22f);
             Assert.That(preview.CurrentBattle.Health(1), Is.GreaterThan(0));
         }
+
+        private static int Recipe(string id) => Enumerable.Range(0, VfxPreviewCatalog.All.Count).Single(i => VfxPreviewCatalog.All[i].Id == id);
 
         private static IEnumerator Until(Func<bool> predicate, float seconds = 8f)
         {

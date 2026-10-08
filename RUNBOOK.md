@@ -1,10 +1,20 @@
 # 新 Agent 运行指南
 
+## 嵚：两条金线预览与反射光幕（2026-10-07）
+
+- 默认观看入口：双击 `PreviewEffects.cmd` 或启动页“特效预览”，在“招式特效”选“嵚”，在“交互组合”选“单枪 / 嵚反杀”“黑暗 / 嵚反杀”。原战斗菜单“特殊” → 嵚，选中出现上下两条金色光线，确认后复用原对象上下合幕；竖向流光、合缝白闪及收回光线。零元气、无需目标及原攻防规则保持。
+- 已结算反杀的单枪实际到幕时涟漪/火花、金色弹丸原路返回枪手；黑暗保留现有射线，到幕衔接压扁黑球、暗紫烟和倒飞爆散。多人攻击共享防守者的一面墙，海滩冻结使用角色非缩放时钟；切换/取消/结束释放。
+- 来源与SHA-256：`Reference/VFX/Qing-sources.json`。入口 `Unity/Assets/Game/Battle/QingReflectWall.cs`、`QingCurtain.shader`、`QingSfx.cs`、`Skills/QingPresentation.cs`；专属Shader模板 `Unity/Assets/Resources/YuanQi/Battle/VFX/Qing/`。边界见 `Design/QING_PRESENTATION.md`。
+- 按下方FIFO wrapper运行 `Generated/Validation/qing-vfx-20261007/helpers/check_qing.py`；资产/已移植规则及Qing/Duang/黑暗/陷阱/场景流程回归。之后标准 `Tools/Validation/validate.py build`。
+- 默认实机复验：`-acceptanceCapture -vfxPreviewReview -qingPreviewReview -acceptanceOutput <全新绝对目录>`，要求退出0/QING_PREVIEW_PASS，查看8图及日志；虚拟鼠标实际点击首页入口、嵚/两个反杀配方、镜头、速度、暂停/继续和返回。固定完整副本 `Generated/Acceptance/qing-vfx-20261007/Player/` 对应FIFO #379，预览证据 `preview-take-01/`；已查看全部图片，扩展目录未压到说明/控制区。
+- 辅助战斗菜单采样：`-acceptanceCapture -qingReview -acceptanceOutput <全新绝对目录>`，退出0/QING_PASS，查看15图及日志。短动作慢放采样，最后多人回合正常速度。`PlayerInitial/` 对应#375，证据 `take-01/`；只证明该固定副本，随后新增预览由上面的最终副本验收。
+- 输出音频复录：`rtk proxy uv run --python 3.11 --with PyAudioWPatch python Generated/Validation/qing-vfx-20261007/helpers/record_qing_preview.py --player <固定Player的exe> --output <全新目录> --timeout 160`；辅助菜单录制改用同级 `record_qing.py`。仅系统输出回环，不开麦克风；PCM/事件是输出证据，音色待用户评价。FIFO #374资产58/58、运行62/62，#377预览4/4；构建及采集期间并发源码变动的边界见本页验证规则与工作记录。
+
 ## 一键特效预览
 
 - 后续特效观看、联动测试和视觉验收默认走此界面（用户2026-10-07要求）；新增或修订特效时维护对应预览案例，自动准备所需元气与双方招式，无需手动蓄气或逐步输入。元气消耗与战斗规则另做逻辑回归。
 - 用户入口：启动页点击“特效预览”；或双击仓库根目录 `PreviewEffects.cmd`。启动文件优先运行本次已验收的完整Player副本（下方持久证据目录中的Player），不存在时使用 `Builds/SingleGunSlice.exe -vfxPreview`，避免并发构建覆盖观看中的程序。
-- 左侧“交互组合”可自动播放单枪/Duang、单枪/陷阱、黑暗/陷阱、龙爪/龙盾、闪电/Duang、霹雳/Duang、光明/黑暗。“招式特效”可查看单枪与本次目录中的十种专属技能。点选自动补足元气并播放准备/出招；重播和连续播放均重建独立舞台。
+- 左侧“交互组合”可自动播放单枪/Duang、单枪/陷阱、单枪/嵚、黑暗/嵚、黑暗/陷阱、龙爪/龙盾、闪电/Duang、霹雳/Duang、光明/黑暗。“招式特效”按维护中的目录查看单招，包含嵚。点选自动补足元气并播放准备/出招；重播和连续播放均重建独立舞台。
 - 底部控制重播、暂停/继续、连续播放与0.25/0.5/1倍速度；上方切换双方全景/侧面/施法者近景/目标近景。返回首页恢复进入时的时间和声音暂停状态。慢放改变演出时间，音频保留原音色；这是观看界面，不保存练习进度。
 - 入口源码 `Unity/Assets/Game/Preview/VfxPreviewController.cs`，目录 `VfxPreviewCatalog.cs`，UI `VfxPreviewUi.cs`。仅通过 Flow 的 `InitializePresentation` 配置接口复用原 BattlePresentationPlayer、角色及资源；正常战斗控制器在预览舞台启动前停用。独立 SliceBattle 不读写 GameSession。边界见 `Design/VFX_PREVIEW.md`。
 - 定向运行 `Generated/Validation/vfx-preview-20261007/helpers/check_preview.py PlayMode "VfxPreviewTests;DuangTests;TrapSkillVfxTests;DarkSkillVfxTests;SliceFlowTests"`，使用本页下方 FIFO wrapper；然后标准 `validate.py build`。

@@ -67,11 +67,14 @@ namespace YuanQi3D.Preview
             interactionGroup = interactionsOnly;
             foreach (var choice in choices) { choice.Button.gameObject.SetActive(false); UnityEngine.Object.Destroy(choice.Button.gameObject); }
             choices.Clear();
+            int count = 0;
+            foreach (var recipe in VfxPreviewCatalog.All) if (recipe.Interaction == interactionGroup) count++;
+            float rowHeight = Mathf.Min(48f, 530f / Mathf.Max(1, count));
             for (int i = 0; i < VfxPreviewCatalog.All.Count; i++)
             {
                 if (VfxPreviewCatalog.All[i].Interaction != interactionGroup) continue;
                 int index = i;
-                choices.Add((Button(list, VfxPreviewCatalog.All[i].Title, new Vector2(0, -choices.Count * 48), new Vector2(314, 44), () => controller.Select(index)), index));
+                choices.Add((Button(list, VfxPreviewCatalog.All[i].Title, new Vector2(0, -choices.Count * rowHeight), new Vector2(314, Mathf.Min(44f, rowHeight)), () => controller.Select(index)), index));
             }
             Refresh();
         }

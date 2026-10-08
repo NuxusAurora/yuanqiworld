@@ -1,5 +1,13 @@
 # 验证与构建
 
+## 嵚反射光幕验收
+
+默认用户入口为启动页“特效预览”或 `PreviewEffects.cmd`，目录中的“嵚”“单枪 / 嵚反杀”“黑暗 / 嵚反杀”自动准备并播放。实际战斗菜单“特殊” → 嵚，选择出现上下两条金线，确认后同一墙面合拢。FIFO定向验证运行 `Generated/Validation/qing-vfx-20261007/helpers/check_qing.py`，覆盖Qing资产、已移植规则、Qing/Duang/黑暗/陷阱/场景流程；预览定向 `PlayMode VfxPreviewTests`。#374为58/58+62/62，#377为4/4；随后#379标准构建。
+
+默认Player参数 `-acceptanceCapture -vfxPreviewReview -qingPreviewReview -acceptanceOutput <全新绝对目录>` 调用QingPreviewAcceptance，虚拟鼠标点击实际首页入口、目录、近景/侧面、0.25/0.5倍、暂停/继续、返回；捕获两线、确认生长、完整墙、暂停、两个反杀及回首页，共8图。检查退出0/QING_PREVIEW_PASS、Player日志并查看全部PNG。固定完整Player/preview-take-01在 `Generated/Acceptance/qing-vfx-20261007/`，目录扩展后无控制区遮挡。
+
+显式Player参数 `-acceptanceCapture -qingReview -acceptanceOutput <全新绝对目录>` 调用独立QingAcceptance，捕获两线正侧、确认生长/合缝、完整流光墙/身体间隙、收回/清空、枪弹涟漪/金色返程、黑球压扁/紫烟/返程与三席位共享墙，共15图。检查退出0、QING_PASS及Player日志，并实际查看全部PNG；仅前半阶段放慢采样，最后多人正常速度。输出回环录制及源码/资源入口见RUNBOOK；诊断不代替真人输入节奏或用户音色评价。
+
 ## 一键特效预览验收
 
 后续特效联动与视觉验收默认使用此入口；新增或修订特效时补充对应预览案例。配方自动准备元气、角色和双方招式，不经过手动蓄气流程。
