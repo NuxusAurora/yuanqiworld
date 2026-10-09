@@ -110,12 +110,15 @@ namespace YuanQi3D.Preview
                 source.InitializePresentation(presentation);
                 var roster = source.gameObject.AddComponent<BattleRoster>();
                 roster.Initialize(actors[0], actors[1], 0f);
+                var recipe = VfxPreviewCatalog.All[SelectedIndex];
+                roster.SetParticipantCount(recipe.ParticipantCount);
+                actors = roster.Actors;
+                presentation.SetActors(actors);
                 stageCamera = Camera.main;
                 ApplyCamera();
                 Cursor.lockState = CursorLockMode.None; Cursor.visible = true;
                 yield return null; // Actor Awake/Start and the first animator evaluation.
                 if (request != revision) continue;
-                var recipe = VfxPreviewCatalog.All[SelectedIndex];
                 try { CurrentBattle = recipe.PrepareBattle(); }
                 catch (Exception exception) { Fail(exception.Message); yield break; }
                 Ready = true; Status = "准备动作"; ui.Refresh();
@@ -128,6 +131,7 @@ namespace YuanQi3D.Preview
                 if (request != revision || leaving) continue;
                 try
                 {
+                    for (int id=3; id<=recipe.ParticipantCount; id++) CurrentBattle.Confirm(id, recipe.AdditionalSkill, 0);
                     CurrentBattle.Confirm(2, recipe.OpponentSkill, recipe.OpponentTarget);
                     CurrentBattle.Confirm(1, recipe.Skill, recipe.Target);
                     presentation.Play(CurrentBattle, () => { });
@@ -155,7 +159,9 @@ namespace YuanQi3D.Preview
             if (stageCamera == null || actors == null) return;
             stageCamera.rect = new Rect(.24f, .1f, .76f, .9f);
             stageCamera.fieldOfView = 48f;
-            Vector3 center = (actors[0].position + actors[1].position) * .5f + Vector3.up;
+            Vector3 center = Vector3.zero;
+            foreach (var actor in actors) center += actor.position;
+            center = center/actors.Count + Vector3.up;
             if (CameraMode < 2)
                 stageCamera.transform.position = center + (CameraMode == 0
                     ? new Vector3(15f, 9f, -1.5f) : new Vector3(14f, 3.5f, 4f));

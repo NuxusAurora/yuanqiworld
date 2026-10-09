@@ -10,43 +10,45 @@ namespace YuanQi.Battle.Resolution.Stages
         {
             foreach (ActionResolutionContext current in context.Actions)
             {
-                if (!current.IsValid || current.IsTerminal || current.Target == null)
-                {
-                    continue;
-                }
+                EvaluateAction(context, current);
+            }
+        }
 
-                PropertyInteractionMatch? optionalMatch =
-                    context.Rules.FindBest(current.Skill, current.DefenderSkill);
-                if (!optionalMatch.HasValue)
-                {
-                    continue;
-                }
+        internal static void EvaluateAction(ResolutionContext context, ActionResolutionContext current)
+        {
+            if (!current.IsValid || current.IsTerminal || current.Target == null) return;
 
-                PropertyInteractionMatch match = optionalMatch.Value;
-                PropertyInteractionRule rule = match.Rule;
-                current.Result.AddStep(rule.Id, $"触发：{rule.Explanation}。");
+            PropertyInteractionMatch? optionalMatch =
+                context.Rules.FindBest(current.Skill, current.DefenderSkill);
+            if (!optionalMatch.HasValue)
+            {
+                return;
+            }
 
-                switch (rule.Result)
-                {
-                    case InteractionResult.Kill:
-                        ApplyKill(context, current, match, rule);
-                        break;
-                    case InteractionResult.Block:
-                    case InteractionResult.Invalidate:
-                        current.Result.Type = ResolutionType.Blocked;
-                        current.IsTerminal = true;
-                        break;
-                    case InteractionResult.Reflect:
-                        ReflectEffects(context, current, rule);
-                        break;
-                    case InteractionResult.Ignore:
-                        current.Result.Type = ResolutionType.NoEffect;
-                        current.IsTerminal = true;
-                        break;
-                    case InteractionResult.Pierce:
-                    case InteractionResult.None:
-                        break;
-                }
+            PropertyInteractionMatch match = optionalMatch.Value;
+            PropertyInteractionRule rule = match.Rule;
+            current.Result.AddStep(rule.Id, $"触发：{rule.Explanation}。");
+
+            switch (rule.Result)
+            {
+                case InteractionResult.Kill:
+                    ApplyKill(context, current, match, rule);
+                    break;
+                case InteractionResult.Block:
+                case InteractionResult.Invalidate:
+                    current.Result.Type = ResolutionType.Blocked;
+                    current.IsTerminal = true;
+                    break;
+                case InteractionResult.Reflect:
+                    ReflectEffects(context, current, rule);
+                    break;
+                case InteractionResult.Ignore:
+                    current.Result.Type = ResolutionType.NoEffect;
+                    current.IsTerminal = true;
+                    break;
+                case InteractionResult.Pierce:
+                case InteractionResult.None:
+                    break;
             }
         }
 

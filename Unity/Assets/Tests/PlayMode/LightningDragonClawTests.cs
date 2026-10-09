@@ -92,20 +92,20 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator MirrorReturnsElectricClawAndWorldAnchorStaysLevelDuringDefeat()
+        public IEnumerator MirrorSelectingOriginalCasterHasNoElectricImpactAndKeepsWorldAnchorLevel()
         {
             yield return EnterBattle();
             var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
             var caster = battle.View.Actors[0].GetComponent<CombatantPresentation>();
-            battle.CurrentBattle.Confirm(2, "Mirror", 0);
+            battle.CurrentBattle.Confirm(2, "Mirror", 1);
             Assert.That(battle.ConfirmAction("LightningDragonClaw", 2), Is.True);
             Assert.That(battle.CurrentBattle.LastResults.Single(r => r.CasterId == 1).ResolutionType, Is.EqualTo(ResolutionType.Reflected));
             var effect = caster.GetComponentInChildren<LightningDragonClawSkillVfx>();
             yield return Until(() => effect.HasReturned);
             Assert.That(effect.Strike.HasImpacted, Is.False);
-            Assert.That(effect.ReflectedStrike.HasImpacted, Is.True);
+            Assert.That(effect.ReflectedStrike.HasImpacted, Is.False, "Selecting the original attacker must produce no impact.");
             yield return new WaitForSeconds(.3f);
-            Assert.That(caster.IsDefeated, Is.True);
+            Assert.That(caster.IsDefeated, Is.False);
             Assert.That(battle.View.Actors[1].GetComponent<CombatantPresentation>().IsDefeated, Is.False);
             Assert.That(Vector3.Dot(effect.ReflectedStrike.ClawRoot.up, Vector3.up), Is.GreaterThan(.999f));
         }

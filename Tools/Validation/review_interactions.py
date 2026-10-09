@@ -15,6 +15,7 @@ def main():
     parser.add_argument("--width", type=int, default=1600)
     parser.add_argument("--height", type=int, default=900)
     parser.add_argument("--energy-block", action="store_true", help="Review the blue energy block against AbsoluteDragonClaw")
+    parser.add_argument("--mirror", action="store_true", help="Review mirror formation, reflection, real attack returns and physical tear")
     args = parser.parse_args()
     player = args.player.resolve()
     executable = player / "SingleGunSlice.exe"
@@ -33,6 +34,8 @@ def main():
                str(args.height), "-screen-fullscreen", "0", "-logFile", str(output / "player.log")]
     if args.energy_block:
         command.append("-energyBlockFocus")
+    if args.mirror:
+        command.append("-mirrorPreviewFocus")
     initial = int(user32.GetForegroundWindow() or 0)
     process = HiddenPlayer(command, player)
     samples = 0

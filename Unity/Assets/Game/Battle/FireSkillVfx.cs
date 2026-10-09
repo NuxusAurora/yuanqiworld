@@ -16,6 +16,8 @@ namespace YuanQi3D.Battle
         private Transform actor, arm, forearm, hand, virtualHand, heldBall;
         private Material coreMaterial, shellMaterial;
         private Vector3 target, groundPoint;
+        private Vector3? reflectionAim, reflectionGround;
+        private bool reflectionImpact;
         private float elapsed, previewTime, side;
         private bool casting, hasTarget, reflected, impact, launched, returnLaunched;
         public bool IsCasting => casting;
@@ -41,10 +43,12 @@ namespace YuanQi3D.Battle
             return effect;
         }
 
-        public void BeginCast(Vector3 aimPoint, Vector3 ground, bool aimedAtPerson, bool isReflected, bool showImpact)
+        public void BeginCast(Vector3 aimPoint, Vector3 ground, bool aimedAtPerson, bool isReflected, bool showImpact,
+            Vector3? reflectedAim = null, Vector3? reflectedGround = null, bool reflectedImpact = true)
         {
             target = aimPoint; groundPoint = ground; hasTarget = aimedAtPerson;
             reflected = aimedAtPerson && isReflected; impact = aimedAtPerson && showImpact;
+            reflectionAim = reflectedAim; reflectionGround = reflectedGround; reflectionImpact = reflectedImpact;
             casting = true; elapsed = 0f; launched = returnLaunched = false;
         }
 
@@ -123,7 +127,8 @@ namespace YuanQi3D.Battle
                 returnLaunched = true;
                 var head = CharacterRig.For(actor).Get(RigPoint.Head);
                 Vector3 returnTarget = head != null ? head.position - Vector3.up * .3f : actor.position + Vector3.up * 1.35f;
-                ReflectedStrike = FireStrike.Spawn(transform, target, returnTarget, actor.position, true, ReturnDuration);
+                ReflectedStrike = FireStrike.Spawn(transform, target, reflectionAim ?? returnTarget,
+                    reflectionGround ?? actor.position, reflectionImpact, ReturnDuration);
             }
         }
 

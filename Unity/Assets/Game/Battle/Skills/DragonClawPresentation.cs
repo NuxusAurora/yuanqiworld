@@ -14,9 +14,16 @@ namespace YuanQi3D.Battle
         {
             var result = context.Result;
             var origin = context.Actor(result.CasterId);
-            bool reflected = result.ResolutionType == ResolutionType.Reflected;
+            bool reflected = result.ResolutionType == ResolutionType.Reflected && context.ReflectionTargetId != 0;
             Vector3 ground = result.TargetId == 0 ? origin.transform.position + origin.transform.forward * 3f :
                 context.Actor(result.TargetId).transform.position;
+            var mirror=MirrorPresentation.ForDefendingTarget(context);
+            if (mirror!=null)
+            {
+                Preview(); mirror.Strike.HoldOpenFor(4f);
+                yield return new WaitUntil(()=>mirror==null || mirror.Strike.CurrentTime>=1.1f);
+                if (mirror==null) yield break;
+            }
             context.PlayAudio(result.SkillId, "release");
             DragonShield shield = null;
             if (result.ResolutionType == ResolutionType.Blocked && context.TargetSkill == SkillId.DragonShield)
@@ -27,7 +34,9 @@ namespace YuanQi3D.Battle
             }
             Cast((shield != null ? DragonShieldBlock.Lifetime + .12f : DragonClawSkillVfx.Duration) +
                 (reflected ? DragonClawSkillVfx.ReflectionDelay : 0f),
-                effect => effect.BeginCast(ground, result.TargetId != 0, result.Outcome == SliceOutcome.Hit, reflected, shield));
+                effect => effect.BeginCast(ground, result.TargetId != 0, result.Outcome == SliceOutcome.Hit, reflected, shield,
+                    reflected ? context.Actor(context.ReflectionTargetId).transform.position : (Vector3?)null,
+                    context.ReflectionHasEffect));
             if (result.TargetId != 0)
             {
                 yield return new WaitUntil(() => Effect == null || Effect.HasStruck);
@@ -43,8 +52,7 @@ namespace YuanQi3D.Battle
                 {
                     yield return new WaitUntil(() => Effect == null || Effect.HasReturned);
                     if (Effect == null) yield break;
-                    context.PlayAudio(result.SkillId, "impact");
-                    origin.PlayHit(context.CounterVictimDefeated);
+                    yield return MirrorPresentation.ResolveArrival(context);
                 }
             }
             yield return new WaitUntil(() => Effect == null);

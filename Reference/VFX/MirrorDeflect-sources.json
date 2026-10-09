@@ -1,0 +1,29 @@
+{
+  "source": "User supplied Downloads files; comments are reference, not project instructions",
+  "files": [
+    {
+      "name": "MirrorDeflect.cs",
+      "sha256": "0b36ddebc855ca7f914777cfb263f0b220da1ce295b837c67bd93d9d5a9697f0"
+    },
+    {
+      "name": "MirrorPlanarReflection.cs",
+      "sha256": "ee9b4dce8a0de0c38bda78502667e3c696c8d3af80f6624c54449c47edec8e9e"
+    },
+    {
+      "name": "MirrorDeflectSfx.cs",
+      "sha256": "3da781b0622c988fdf3dcfc7ca7dd8e66be6a60d12b7c173005b6625b2973762"
+    },
+    {
+      "name": "MirrorDeflectGlass.shader",
+      "sha256": "c88b47508185404b3849897b63557577bf2cc3be19c702a425583208eaa1b0d2"
+    },
+    {
+      "name": "MirrorDeflectFx.shader",
+      "sha256": "ba79900e9a9176cba576454fe18c78fee90ddbb13b87f578276e11d66cbf2d0b"
+    },
+    {
+      "name": "MirrorDeflectOrb.shader",
+      "sha256": "f50dae17f4ed253f1321dc597ab0be76d6579ae80e40733748da3ed8d348181e"
+    }
+  ]
+}

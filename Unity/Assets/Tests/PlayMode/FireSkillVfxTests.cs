@@ -72,7 +72,7 @@ namespace YuanQi3D.Tests
         }
 
         [UnityTest]
-        public IEnumerator EqualFireDefenseStopsBothBallsAndMirrorReturnsFireToCaster()
+        public IEnumerator EqualFireDefenseAndMirrorSelectingTheOriginalCasterProduceNoImpact()
         {
             yield return EnterRoundSix();
             var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
@@ -90,23 +90,21 @@ namespace YuanQi3D.Tests
             battle = Object.FindFirstObjectByType<BattlePrototypeController>();
             var caster = battle.View.Actors[0].GetComponent<CombatantPresentation>();
             var defender = battle.View.Actors[1].GetComponent<CombatantPresentation>();
-            battle.CurrentBattle.Confirm(2, "Mirror", 0);
+            battle.CurrentBattle.Confirm(2, "Mirror", 1);
             Assert.That(battle.ConfirmAction("Fire", 2), Is.True);
             Assert.That(battle.CurrentBattle.LastResults.Single(r => r.CasterId == 1).ResolutionType,
                 Is.EqualTo(ResolutionType.Reflected));
             effect = caster.GetComponentInChildren<FireSkillVfx>();
             yield return Until(() => effect.HasReturned);
             Assert.That(effect.Strike.HasImpacted, Is.False);
-            Assert.That(effect.ReflectedStrike.HasImpacted, Is.True);
+            Assert.That(effect.ReflectedStrike.HasImpacted, Is.False, "Selecting the original attacker must produce no impact.");
             Assert.That(Vector3.Distance(effect.ReflectedStrike.GroundPoint, caster.transform.position), Is.LessThan(.01f));
             Assert.That(defender.IsDefeated, Is.False);
             yield return new WaitForSeconds(.25f);
-            Assert.That(caster.IsDefeated, Is.True);
+            Assert.That(caster.IsDefeated, Is.False);
             yield return new WaitForSeconds(.4f);
-            var eruption = effect.ReflectedStrike.transform.Find("FireStrike_FX");
-            Assert.That(Vector3.Dot(eruption.up, Vector3.up), Is.GreaterThan(.999f),
-                "The reflected ground eruption must stay horizontal when the caster falls.");
-            Assert.That(Vector3.Distance(eruption.position, effect.ReflectedStrike.GroundPoint), Is.LessThan(.01f));
+            Assert.That(battle.CurrentBattle.Health(1),Is.EqualTo(1));
+            Assert.That(effect.ReflectedStrike.HasImpacted,Is.False);
         }
 
         [UnityTest]

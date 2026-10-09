@@ -23,9 +23,13 @@ namespace YuanQi3D.Battle
     public readonly struct SliceResolution
     {
         public SliceResolution(int casterId, SliceSkill skill, int targetId, SliceOutcome outcome, int damage, string code,
-            SkillId skillId = SkillId.Energy, int shotCount = 0, ResolutionType resolutionType = ResolutionType.NoEffect)
+            SkillId skillId = SkillId.Energy, int shotCount = 0, ResolutionType resolutionType = ResolutionType.NoEffect,
+            int? reflectionTargetId = null, bool reflectionTargetDefeated = false,
+            ResolutionType reflectionOutcome = ResolutionType.NoEffect, SkillId? reflectionDefenderSkill = null)
         { CasterId = casterId; Skill = skill; TargetId = targetId; Outcome = outcome; Damage = damage; Code = code;
-            SkillId = skillId; ShotCount = shotCount; ResolutionType = resolutionType; }
+            SkillId = skillId; ShotCount = shotCount; ResolutionType = resolutionType;
+            ReflectionTargetId = reflectionTargetId; ReflectionTargetDefeated = reflectionTargetDefeated;
+            ReflectionOutcome = reflectionOutcome; ReflectionDefenderSkill = reflectionDefenderSkill; }
         public int CasterId { get; }
         public SliceSkill Skill { get; }
         public int TargetId { get; }
@@ -35,6 +39,10 @@ namespace YuanQi3D.Battle
         public SkillId SkillId { get; }
         public int ShotCount { get; }
         public ResolutionType ResolutionType { get; }
+        public int? ReflectionTargetId { get; }
+        public bool ReflectionTargetDefeated { get; }
+        public ResolutionType ReflectionOutcome { get; }
+        public SkillId? ReflectionDefenderSkill { get; }
     }
 
     /// <summary>3D scene adapter for the classic battle engine and its serialized rule assets.</summary>
@@ -236,7 +244,8 @@ namespace YuanQi3D.Battle
                 result.SkillId,
                 skillDatabase.Get(result.SkillId).IsGun
                     ? result.ShotCountOverride ?? skillDatabase.Get(result.SkillId).SalvoCount : 0,
-                result.Type)).ToArray();
+                result.Type, result.ReflectionTargetPlayerId, result.ReflectionTargetKilled,
+                result.ReflectionOutcome, result.ReflectionDefenderSkill)).ToArray();
         }
 
         private static SliceValidation Invalid(string reason) => new SliceValidation(false, reason);

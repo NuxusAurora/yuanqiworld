@@ -1,5 +1,15 @@
 # 新 Agent 运行指南
 
+## 镜像（2026-10-09）
+
+- 观看：双击 `PreviewEffects.cmd` → “招式特效” → “镜像”；“交互组合”可看单枪/烈焰弹回原攻击者（无效果）、单枪/烈焰转射第三人、第三人Duang格挡及钢爪撕裂。首选完整固定 `Generated/Acceptance/mirror-deflect-20261009/PlayerContactVerified/`，旧版本保持回退。
+- 正式入口：高级元素 → 镜像，选择合法目标后确认。选中形成并保持镜面，确认复用；镜像指定弹射目的地，选来袭攻击原施法者不产生效果。第三人沿用其完整有效防御/特殊规则，反制回镜像使用者；每六局、最高来袭攻击及十点物理撕裂保持。
+- 来源及边界：原样六文件ZIP/哈希在 `Reference/VFX/MirrorDeflect-sources.json`；纯镜面 `Unity/Assets/Game/Battle/MirrorDeflect.cs`、`MirrorPlanarReflection.cs`、`MirrorDeflectSfx.cs` 和三个Shader，角色适配 `MirrorSkillVfx.cs`，唯一处理器 `Skills/MirrorPresentation.cs`。专属构建材质 `Resources/YuanQi/Battle/VFX/MirrorDeflect/`；领域 `LegacyBattle/Resolution/Stages/MirrorReflectionStage.cs` → `ResolutionResult` → `SliceResolution` 提供只读弹射快照。几何不补扣血；资源、音效、相机/RT和取消检查见 `Design/MIRROR_DEFLECT_PRESENTATION.md`。
+- 测试：按本页FIFO wrapper运行 `Generated/Validation/mirror-deflect-20261009/helpers/check_mirror.py EditMode "MirrorTargetRuleTests;MirrorDeflectAssetTests;ExtendedClassicRuleTests;TeamBattleTests;FullClassicRosterTests;PresentationAssetTests"`（86项）；PlayMode过滤 `MirrorSkillVfxTests;FireSkillVfxTests;DragonClawSkillVfxTests;LightningDragonClawTests;LightningSkillVfxTests;ThunderboltSkillVfxTests;DarkSkillVfxTests`（48项）。目录测试 `VfxPreviewTests.EveryRecipePreparesLegalActionsAndKeepsClassicBlockAndCounterResults`（1项）。标准构建仍用 `Tools/Validation/validate.py build`。
+- 实机：`rtk proxy python -X utf8 Tools/Validation/review_interactions.py --player Generated/Acceptance/mirror-deflect-20261009/PlayerContactVerified --output <全新证据目录> --width 1600 --height 900 --mirror`；另跑1280×720。私有桌面以图形Player实际虚拟点选单招/六联动、镜头、暂停、速度、重播和退出。须退出0/`BACKGROUND_INTERACTIONS_PASS`、20张PNG（含真实反射RT）及前台/输入桌面审计通过，然后实际查看全部图。
+- 最终证据 `contact-1600/`、`contact-1280/` 共40图已查看，浅色目录、中文标签及控件无裁切，新案例可直接选择。#482构建回执 `Generated/Validation/20261009T142419424891Z/summary.json` 摘要Matched，完整副本223文件清单在 `PlayerContactVerified-copy-verification.json`，最终核对在任务目录 `delivery-verification.json`。
+- 声音：`rtk proxy uv run --offline --python 3.11 --with PyAudioWPatch python Generated/Validation/mirror-deflect-20261009/helpers/record_mirror.py --player <完整Player的exe> --output <全新目录> --timeout 220`，只采集系统输出。`audio-directed/`为此前同一声音实现的PlayerDirected输出，120.34秒、非静音/无削波；未把PCM检测当试听通过，音色待实际试听。镜像音源随慢放速度播放，暂停时冻结。
+
 ## 元气蓝光格挡绝世龙爪（2026-10-09）
 
 - 观看：`PreviewEffects.cmd` → “交互组合” → “绝世龙爪 / 元气格挡”。优先完整副本`Generated/Acceptance/energy-absolute-block-20261009/PlayerFinal/`，保留上一版交互及既有回退。真实Blocked触发蓝光喷涌、头顶护障截停、回弹与消散；格挡没有挤压、压坑、犁沟或抬起石板。
@@ -101,9 +111,9 @@
 - 接入技能：[yuanqi-vfx-preview](.agents/skills/yuanqi-vfx-preview/SKILL.md)。后续新增或修订特效按 AGENTS.md 默认读取并执行此 skill，维护单招/联动配方、真实演出与新案例验收，无需用户单独调用；也支持显式调用 `$yuanqi-vfx-preview`。入口位于项目 `.agents/skills/`，不需要全局安装。
 - 技能结构校验：先核对验证器路径，使用 `rtk proxy uv run --no-project --cache-dir <任务独立缓存>/uv-cache --python <当前捆绑Python绝对路径> --with PyYAML python -X utf8 -B C:/Users/jacky/.codex/skills/.system/skill-creator/scripts/quick_validate.py .agents/skills/yuanqi-vfx-preview`。捆绑 Python 当前未包含 PyYAML，临时 uv 环境提供此依赖；校验不启动 Unity，结束后按 workbook 规则清理本任务缓存。
 - 后续特效观看、联动测试和视觉验收默认走此界面（用户2026-10-07要求）；新增或修订特效时维护对应预览案例，自动准备所需元气与双方招式，无需手动蓄气或逐步输入。元气消耗与战斗规则另做逻辑回归。
-- 用户入口：启动页点击“特效预览”；或双击仓库根目录 `PreviewEffects.cmd`。启动文件优先运行本页“钢铁龙爪”所列已验收完整Player副本，依次保留历史固定版本回退，不存在时使用 `Builds/SingleGunSlice.exe -vfxPreview`，避免并发构建覆盖观看中的程序。
-- 左侧“交互组合”可自动播放单枪/Duang、单枪/陷阱、三枪/陷阱、单枪/嵚、黑暗/嵚、黑暗/陷阱、龙爪/龙盾、钢爪对等格挡/撕裂镜像、闪电/Duang、霹雳/Duang、光明/黑暗。“招式特效”按维护中的目录查看单招，包含嵚、闪电龙爪和钢铁龙爪，当前共26个单招/交互条目。点选自动补足元气并播放准备/出招；重播和连续播放均重建独立舞台。
-- 底部控制重播、暂停/继续、连续播放与0.25/0.5/1倍速度；上方切换双方全景/侧面/施法者近景/目标近景。返回首页恢复进入时的时间和声音暂停状态。慢放改变演出时间，音频保留原音色；这是观看界面，不保存练习进度。
+- 用户入口：启动页点击“特效预览”；或双击仓库根目录 `PreviewEffects.cmd`。启动文件优先运行本页“镜像”所列已验收完整Player副本，依次保留历史固定版本回退，不存在时使用 `Builds/SingleGunSlice.exe -vfxPreview`，避免并发构建覆盖观看中的程序。
+- 左侧“交互组合”和“招式特效”按维护中的目录自动生成按钮。镜像包含单招、弹回原攻击者无效果、三人转射/Duang格挡与钢爪撕裂；其他已有案例仍按目录查看。点选自动准备元气及所有席位的合法行动；重播和连续播放重建独立舞台。
+- 底部控制重播、暂停/继续、连续播放与0.25/0.5/1倍速度；上方切换双方全景/侧面/施法者近景/目标近景。返回首页恢复进入时的时间和声音暂停状态。慢放改变演出时间，镜像专属音源随速度播放，其他音源沿用其现有策略；这是观看界面，不保存练习进度。
 - 入口源码 `Unity/Assets/Game/Preview/VfxPreviewController.cs`，目录 `VfxPreviewCatalog.cs`，UI `VfxPreviewUi.cs`。仅通过 Flow 的 `InitializePresentation` 配置接口复用原 BattlePresentationPlayer、角色及资源；正常战斗控制器在预览舞台启动前停用。独立 SliceBattle 不读写 GameSession。边界见 `Design/VFX_PREVIEW.md`。
 - 定向运行 `Generated/Validation/vfx-preview-20261007/helpers/check_preview.py PlayMode "VfxPreviewTests;DuangTests;TrapSkillVfxTests;DarkSkillVfxTests;SliceFlowTests"`，使用本页下方 FIFO wrapper；然后标准 `validate.py build`。
 - 实机复验：正式Player传 `-acceptanceCapture -vfxPreviewReview -acceptanceOutput <全新绝对目录> -screen-width 1600 -screen-height 900 -screen-fullscreen 0`。驱动通过虚拟鼠标实际点击UI，核对格挡/两种反杀、慢放/镜头、暂停/连续播放/重播/退出及闪电龙爪七个阶段，保存18张PNG及 `VFX_PREVIEW_PASS`。另须查看所有PNG和Player日志，输入验收不代替真人手感评审。

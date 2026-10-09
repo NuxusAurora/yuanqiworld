@@ -7,6 +7,8 @@ namespace YuanQi3D.Battle
     {
         public const float ReflectionDelay = .82f;
         public const float Duration = LightningDragonClaw.Lifetime + .12f;
+        private Vector3? reflectionGround;
+        private bool reflectionImpact;
         private Transform actor, view;
         private DragonClawPalmPose palm;
         private Vector3 ground, casterGround, direction;
@@ -37,9 +39,11 @@ namespace YuanQi3D.Battle
             catch { Destroy(go); throw; }
         }
 
-        public void BeginCast(Vector3 targetGround, bool hasTarget, bool showImpact, bool isReflected)
+        public void BeginCast(Vector3 targetGround, bool hasTarget, bool showImpact, bool isReflected,
+            Vector3? reflectedGround = null, bool reflectedImpact = true)
         {
             ground = targetGround; casterGround = actor.position;
+            reflectionGround = reflectedGround; reflectionImpact = reflectedImpact;
             direction = ground - casterGround; direction.y = 0;
             if (direction.sqrMagnitude < .001f) direction = actor.forward;
             direction.Normalize();
@@ -66,9 +70,13 @@ namespace YuanQi3D.Battle
                     direction, impact && !reflected, view);
             Strike.Evaluate(CastTime);
             if (!reflected || CastTime < ReflectionDelay) return;
+            Vector3 destination = reflectionGround ?? casterGround;
+            Vector3 returnDirection = (destination - ground).normalized;
+            if (returnDirection.sqrMagnitude < .001f) returnDirection = -direction;
+            Vector3 returnLateral = Vector3.Cross(returnDirection,Vector3.up);
             if (ReflectedStrike == null)
                 ReflectedStrike = LightningDragonClaw.Spawn(transform,
-                    casterGround - direction * .22f - lateral * .28f, -direction, true, view);
+                    destination + returnDirection * .22f + returnLateral * .28f, returnDirection, reflectionImpact, view);
             ReflectedStrike.Evaluate(CastTime - ReflectionDelay);
         }
 

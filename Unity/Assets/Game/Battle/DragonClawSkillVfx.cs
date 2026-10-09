@@ -8,6 +8,8 @@ namespace YuanQi3D.Battle
     {
         public const float ReflectionDelay = .82f;
         public const float Duration = DragonClawStrike.Lifetime + .12f;
+        private Vector3? reflectionGround;
+        private bool reflectionImpact;
         private Transform actor;
         private DragonClawPalmPose palm;
         private float elapsed;
@@ -34,9 +36,11 @@ namespace YuanQi3D.Battle
             return effect;
         }
 
-        public void BeginCast(Vector3 targetGround, bool hasTarget, bool showImpact, bool isReflected, DragonShield shield = null)
+        public void BeginCast(Vector3 targetGround, bool hasTarget, bool showImpact, bool isReflected, DragonShield shield = null,
+            Vector3? reflectedGround = null, bool reflectedImpact = true)
         {
             ground = targetGround; casterGround = actor.position;
+            reflectionGround = reflectedGround; reflectionImpact = reflectedImpact;
             direction = ground - actor.position; direction.y = 0;
             if (direction.sqrMagnitude < .001f) direction = actor.forward;
             direction.Normalize();
@@ -73,9 +77,13 @@ namespace YuanQi3D.Battle
                     direction, impact && !reflected);
             Strike.Evaluate(elapsed);
             if (!reflected || elapsed < ReflectionDelay) return;
+            Vector3 destination = reflectionGround ?? casterGround;
+            Vector3 returnDirection = (destination - ground).normalized;
+            if (returnDirection.sqrMagnitude < .001f) returnDirection = -direction;
+            Vector3 returnLateral = Vector3.Cross(returnDirection,Vector3.up);
             if (ReflectedStrike == null)
                 ReflectedStrike = DragonClawStrike.Spawn(transform,
-                    casterGround - direction * .22f - lateral * .28f, -direction, true);
+                    destination + returnDirection * .22f + returnLateral * .28f, returnDirection, reflectionImpact);
             ReflectedStrike.Evaluate(elapsed - ReflectionDelay);
         }
 

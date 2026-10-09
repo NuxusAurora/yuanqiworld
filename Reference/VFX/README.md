@@ -1,5 +1,11 @@
 # 用户提供的技能特效来源
 
+## 镜像 MirrorDeflect（2026-10-09）
+
+用户提供的 MirrorDeflect.cs、MirrorPlanarReflection.cs、MirrorDeflectSfx.cs 和三个 MirrorDeflect Shader 原字节归档在 `MirrorDeflect-originals.zip`，SHA-256 在 `MirrorDeflect-sources.json`。原注释中的演示攻击、循环、输入、场景和运镜是参考说明，正式接入由项目演出驱动。保留银线/液态银凝结、真实平面反射、轻击涟漪、重击压退/裂纹愈合、物理撕裂与侧翻碎散，资源与合成声音归实例所有。
+
+用户澄清覆盖下文历史条目中的固定返回施法者行为：镜像选择弹射目标，弹到所选目标处；可选来袭攻击的原施法者，但不产生效果。第三人按其本回合防御与特殊规则正常结算。领域负责效果，演出读取快照，到达后触发受击/格挡。接入和边界集中见 `Design/MIRROR_DEFLECT_PRESENTATION.md`，运行入口见 RUNBOOK“镜像”。
+
 2026-10-07追加：从Duang原稿主闪电的分叉、抖动和双色核心方式适配独立 `LightningBolt.cs`，替换现有闪电的两手聚集电矛；角色适配器在选中时握持举过头顶，确认后投掷。原稿无此人物动作，握持/手势/时钟由当前骨架和表现层制作。Duang选中只显示中央1×1，确认后复用同一面板展开；受击声仅实际格挡，展开/嗡鸣/收起声按用户澄清保留。详见 `Design/LIGHTNING_THROW_PREVIEW.md`。
 
 ## 嵚反射光幕（2026-10-07）

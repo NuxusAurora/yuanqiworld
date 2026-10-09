@@ -24,6 +24,7 @@ namespace YuanQi3D.Tests
                 var battle = recipe.PrepareBattle();
                 Assert.That(battle.CanConfirm(1, recipe.Skill, recipe.Target).IsValid, Is.True, recipe.Id);
                 Assert.That(battle.CanConfirm(2, recipe.OpponentSkill, recipe.OpponentTarget).IsValid, Is.True, recipe.Id);
+                for(int id=3;id<=recipe.ParticipantCount;id++) battle.Confirm(id,recipe.AdditionalSkill,0);
                 battle.Confirm(2, recipe.OpponentSkill, recipe.OpponentTarget);
                 battle.Confirm(1, recipe.Skill, recipe.Target);
                 Assert.That(battle.Phase, Is.EqualTo(SlicePhase.ShowingResult), recipe.Id);

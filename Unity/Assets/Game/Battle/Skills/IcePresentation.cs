@@ -22,6 +22,12 @@ namespace YuanQi3D.Battle
                 ? origin.transform.TransformPoint(new Vector3(0f, 1.2f, 1.5f))
                 : context.Actor(result.TargetId).HeadAimPoint;
             Vector3 ground = result.TargetId == 0 ? origin.transform.position : context.Actor(result.TargetId).transform.position;
+            var mirror = MirrorPresentation.ForReflectedTarget(context);
+            if (mirror != null)
+            {
+                mirror.Strike.HoldOpenFor(3f);
+                target = mirror.Strike.ContactPoint(target);
+            }
             if (blocked && result.TargetId != 0)
             {
                 target += (origin.transform.position - context.Actor(result.TargetId).transform.position).normalized * .7f;

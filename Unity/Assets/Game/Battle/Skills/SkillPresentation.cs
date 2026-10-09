@@ -26,6 +26,18 @@ namespace YuanQi3D.Battle
         public Action<SkillId, string, string> Audio { get; }
         public IReadOnlyList<SkillPurificationTarget> PurificationTargets { get; }
         public SkillId? TargetSkill { get; }
+        public int ReflectionTargetId => Result.ReflectionTargetId ?? Result.CasterId;
+        public bool ReflectionHasEffect => !Result.ReflectionTargetId.HasValue ||
+            Result.ReflectionOutcome == YuanQi.Battle.Resolution.ResolutionType.Kill ||
+            Result.ReflectionOutcome == YuanQi.Battle.Resolution.ResolutionType.FriendlyHit;
+        public bool ReflectionTargetDefeated => Result.ReflectionTargetId.HasValue
+            ? Result.ReflectionTargetDefeated : CounterVictimDefeated;
+        public void PresentReflectionHit()
+        {
+            if (ReflectionTargetId == 0 || !ReflectionHasEffect) return;
+            PlayAudio(Result.SkillId, "impact");
+            Actor(ReflectionTargetId).PlayHit(ReflectionTargetDefeated);
+        }
         private readonly Action<SkillContact> contact;
         public SkillPlaybackContext(SliceResolution result, bool targetDefeated, bool counterVictimDefeated,
             bool trapCounter, bool inherited, Func<int, CombatantPresentation> actor,
@@ -46,6 +58,17 @@ namespace YuanQi3D.Battle
         }
         public void NotifyPurification(SkillPurificationTarget victim, Vector3 point)
             => contact?.Invoke(new SkillContact(Result, victim.Skill, point, true, victim.Id));
+        public void NotifyReflectionArrival(Vector3 point)
+        {
+            if (!Result.ReflectionTargetId.HasValue || ReflectionTargetId == 0 ||
+                Result.ReflectionOutcome == YuanQi.Battle.Resolution.ResolutionType.NoEffect) return;
+            var redirected = new SliceResolution(Result.TargetId, Result.Skill, ReflectionTargetId,
+                ReflectionHasEffect ? SliceOutcome.Hit : Result.ReflectionOutcome == YuanQi.Battle.Resolution.ResolutionType.Blocked
+                    ? SliceOutcome.Blocked : SliceOutcome.NoEffect,
+                ReflectionHasEffect ? 1 : 0, "mirror-selected-target", Result.SkillId,
+                resolutionType: Result.ReflectionOutcome);
+            contact?.Invoke(new SkillContact(redirected,Result.ReflectionDefenderSkill,point,ReflectionHasEffect));
+        }
     }
     public abstract class SkillPresentation
     {

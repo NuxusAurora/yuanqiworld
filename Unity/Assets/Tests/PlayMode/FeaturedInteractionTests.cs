@@ -133,6 +133,14 @@ namespace YuanQi3D.Tests
                     Assert.That(player.IsPlaying, Is.False, a + "/" + b + " did not finish.");
                     foreach (var result in battle.LastResults)
                     {
+                        // Mirror accepts a selected target in the legacy rules, but has zero attack.
+                        // Its contact belongs to the incoming action; the defensive cast emits none.
+                        if (result.SkillId == SkillId.Mirror)
+                        {
+                            Assert.That(contacts.Any(c => c.Result.CasterId == result.CasterId && c.Result.SkillId == SkillId.Mirror), Is.False,
+                                a + "/" + b + " invented an offensive mirror contact.");
+                            continue;
+                        }
                         bool purified = (result.SkillId == SkillId.Dark || result.SkillId == SkillId.Trap) && battle.LastClassicResults.Any(r => r.CasterId == result.CasterId &&
                             r.Steps.Any(s => s.Code == "light-field-kills-dark" || s.Code == "light-field-kills-trap"));
                         if (result.TargetId != 0 && catalog.GetSkill(result.SkillId.ToString()).CanTargetOthers && !purified)

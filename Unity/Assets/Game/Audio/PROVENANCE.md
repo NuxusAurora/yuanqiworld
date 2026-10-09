@@ -1,5 +1,11 @@
 # 战斗音频来源
 
+## 镜像程序化音效（2026-10-09）
+
+`Game/Battle/MirrorDeflectSfx.cs` 适配用户提供的同名脚本；原字节归档与 SHA-256 见 `Reference/VFX/MirrorDeflect-originals.zip`、`MirrorDeflect-sources.json`。保留44.1kHz单声道振荡器、固定种子滤波噪声、包络和软限幅公式，不依赖外部采样或生成服务。正式演出播放银线、展开/凝结、循环嗡鸣、真实接触轻响/重击、裂纹愈合、撕裂和收束；原稿演示攻击不自动触发。
+
+缓存和生成 AudioClip 由每个镜像实例拥有，取消/结束停止音源并释放；时钟由角色注入，暂停冻结声音，慢放音源速度同步。原攻击者无效果时不播放其受击声，第三人受击或格挡由只读结算及弹道到达触发。来源脚本的独立许可凭据为[UNKNOWN]，按用户授权用于本项目。实际Player输出与PCM检测见本次WorkLog；音色听辨仍待试听。
+
 ## Duang 程序化音效（2026-10-07）
 
 `Game/Battle/DuangSfx.cs` 适配用户三文件中的同名脚本；原字节及SHA-256见 `Reference/VFX/DuangSfx.cs.source.txt` 和 `Duang-sources.json`。保留振荡器/滤波噪声/包络/软限幅公式，44.1kHz单声道，无外部采样或模型输出。展开五圈click、lock成型、hum循环、ping0～3枪击、drop落弹、thunder/zap雷击和fold收起由 `DuangShield` 按真实战斗时点播放。源稿gun/charge配方仍保留但不自动制造演示枪/雷球或发声。

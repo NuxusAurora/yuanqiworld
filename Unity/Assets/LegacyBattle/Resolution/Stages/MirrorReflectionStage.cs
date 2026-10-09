@@ -28,16 +28,37 @@ namespace YuanQi.Battle.Resolution.Stages
                 foreach (ActionResolutionContext current in reflectable.Where(action =>
                     action.Skill.Attack.Maximum == highestDamage))
                 {
-                    context.QueueDamage(
-                        current.Caster.PlayerId,
-                        current.Target.PlayerId,
-                        1f,
-                        "mirror-highest-damage-reflect",
-                        current.Result);
+                    var mirrorAction = context.Actions.First(action =>
+                        action.Caster.PlayerId == current.Target.PlayerId &&
+                        action.Skill.Effects.Contains(SkillEffectTag.ReflectHighestDamage));
+                    int targetId = mirrorAction.IsValid && mirrorAction.Target != null
+                        ? mirrorAction.Target.PlayerId : 0;
+                    current.Result.ReflectionTargetPlayerId = targetId;
+                    if (targetId != 0 && targetId != current.Caster.PlayerId)
+                    {
+                        // Validation already resolved the selected target's full defense and active statuses.
+                        // An allocated gun action contains only one attack portion, not its full defense.
+                        var defenderSkill = mirrorAction.DefenderSkill;
+                        current.Result.ReflectionDefenderSkill = defenderSkill.Id;
+                        var redirectedResult = new ResolutionResult(current.Target.PlayerId, current.Skill.Id, targetId);
+                        var redirected = new ActionResolutionContext(current.Action, current.Target,
+                            current.Skill, redirectedResult, false)
+                        {
+                            Target = context.State.GetPlayer(targetId),
+                            DefenderSkill = defenderSkill,
+                            IsValid = true
+                        };
+                        current.Result.ReflectionResult = redirectedResult;
+                        SpecialInteractionStage.EvaluateAction(context, redirected);
+                        NumericCombatStage.EvaluateAction(context, redirected, false);
+                        current.Result.ReflectionCombatOutcome = redirectedResult.Type;
+                    }
                     current.Result.Type = ResolutionType.Reflected;
                     current.Result.AddStep(
                         "mirror-highest-damage-reflect",
-                        $"{current.Target.DisplayName}的镜像反弹并列最高的{highestDamage}点攻击。");
+                        $"{current.Target.DisplayName}的镜像将并列最高的{highestDamage}点攻击弹向所选目标。");
+                    if (targetId == current.Caster.PlayerId)
+                        current.Result.AddStep("mirror-original-caster-no-effect", "弹向来袭攻击原施法者，不产生效果。");
                     current.IsTerminal = true;
                 }
             }

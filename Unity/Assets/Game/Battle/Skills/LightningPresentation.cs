@@ -26,10 +26,19 @@ namespace YuanQi3D.Battle
                 target = shield.ContactPoint(target);
                 shield.HoldOpenUntil(shield.Elapsed + LightningSkillVfx.ReleaseDelay + LightningSkillVfx.FlightDuration);
             }
+            var mirror=MirrorPresentation.ForDefendingTarget(context);
+            if (mirror!=null) { mirror.Strike.HoldOpenFor(3f); target=mirror.Strike.ContactPoint(target); }
             Cast(LightningSkillVfx.Duration, effect => effect.BeginCast(target, result.TargetId != 0));
             var attack = Effect;
             yield return new WaitUntil(() => attack == null || attack.Elapsed >= LightningSkillVfx.ReleaseDelay + LightningSkillVfx.FlightDuration);
             if (attack == null) yield break;
+            if (mirror!=null)
+            {
+                context.NotifyContact(target,true);
+                yield return MirrorPresentation.Redirect(context,target);
+                yield return new WaitUntil(()=>Effect==null);
+                yield break;
+            }
             context.NotifyContact(target, shield != null || result.Outcome == SliceOutcome.Hit);
             if (shield != null) shield.Hit(target, true);
             if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)

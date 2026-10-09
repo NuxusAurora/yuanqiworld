@@ -29,6 +29,17 @@ namespace YuanQi.Battle.Resolution
         public float Damage { get; internal set; }
         public bool Killed { get; internal set; }
         public bool TeamProtectionApplied { get; internal set; }
+        public int? ReflectionTargetPlayerId { get; internal set; }
+        public SkillId? ReflectionDefenderSkill { get; internal set; }
+        internal ResolutionResult ReflectionResult { get; set; }
+        internal ResolutionType ReflectionCombatOutcome { get; set; }
+        // Team protection may classify damage as FriendlyHit; preserve the counter's destination.
+        public ResolutionType ReflectionOutcome =>
+            ReflectionCombatOutcome == ResolutionType.CounterKill || ReflectionCombatOutcome == ResolutionType.Reflected
+                ? ReflectionCombatOutcome : ReflectionResult?.Type ?? ResolutionType.NoEffect;
+        public float ReflectionDamage => ReflectionResult?.Damage ?? 0f;
+        public bool ReflectionTargetKilled => ReflectionResult != null && ReflectionResult.Killed &&
+            (ReflectionResult.Type == ResolutionType.Kill || ReflectionResult.Type == ResolutionType.FriendlyHit);
         public IReadOnlyList<ResolutionStep> Steps => steps;
 
         internal void AddStep(string code, string message) =>

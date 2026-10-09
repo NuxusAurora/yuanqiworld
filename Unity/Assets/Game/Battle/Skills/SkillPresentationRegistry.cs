@@ -28,6 +28,7 @@ namespace YuanQi3D.Battle
                 {SkillId.SteelDragonClaw, new Definition(actor => new SteelDragonClawPresentation(actor))},
                 {SkillId.DragonShield, new Definition(actor => new DragonShieldPresentation(actor))},
                 {SkillId.Duang, new Definition(actor => new DuangPresentation(actor))},
+                {SkillId.Mirror, new Definition(actor => new MirrorPresentation(actor))},
                 {SkillId.Qing, new Definition(actor => new QingPresentation(actor))}
             };
         public static bool Supports(SkillId skill) => Factories.ContainsKey(skill);

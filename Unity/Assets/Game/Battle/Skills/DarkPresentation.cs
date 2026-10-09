@@ -32,15 +32,24 @@ namespace YuanQi3D.Battle
                 ? origin.transform.TransformPoint(new Vector3(0f, 1.24f, 12f))
                 : trapCounter ? TrapPresentation.PortalPoint(context.Actor(result.TargetId)) : context.Actor(result.TargetId).HeadAimPoint;
             Vector3 ground = result.TargetId == 0 ? origin.transform.position : context.Actor(result.TargetId).transform.position;
+            var mirror=MirrorPresentation.ForDefendingTarget(context);
+            if (mirror!=null) { mirror.Strike.HoldOpenFor(3f); target=mirror.Strike.ContactPoint(target); }
             if (qing != null) target = qing.ContactPoint(target);
             if (trap != null) target = trap.Wall.ContactPoint(target);
             Preview();
             if (Effect == null) yield break;
             if (qing != null) qing.HoldOpenUntil(qing.Elapsed + Effect.PlannedUseDuration + QingReflectWall.DarkReturnDuration + .4f);
             Cast(Effect.PlannedUseDuration, effect => effect.BeginCast(target, ground,
-                result.TargetId != 0, result.Outcome == SliceOutcome.Hit && !trapCounter));
+                result.TargetId != 0, result.Outcome == SliceOutcome.Hit && !trapCounter && mirror==null));
             yield return new WaitUntil(() => Effect == null || Effect.HasArrived);
             if (Effect == null) yield break;
+            if (mirror!=null)
+            {
+                context.NotifyContact(target,true);
+                yield return MirrorPresentation.Redirect(context,target);
+                yield return new WaitUntil(()=>Effect==null);
+                yield break;
+            }
             if (qing != null)
             {
                 context.NotifyContact(target, true);

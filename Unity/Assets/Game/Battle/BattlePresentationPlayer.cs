@@ -291,7 +291,7 @@ namespace YuanQi3D.Battle
                 yield return handler.Play(Context(result, targetDefeated, trapCounter, counterVictimDefeated, true));
             else if (((result.Skill == SliceSkill.SingleGun || result.SkillId == SkillId.DoubleBlade) && trapCounter) ||
                 (result.Skill == SliceSkill.SingleGun && resolvedSkills.TryGetValue(result.TargetId, out var targetSkill) &&
-                    (targetSkill == SkillId.Duang || targetSkill == SkillId.Qing || targetSkill == SkillId.Trap)))
+                    (targetSkill == SkillId.Duang || targetSkill == SkillId.Qing || targetSkill == SkillId.Trap || targetSkill == SkillId.Mirror)))
                 yield return PlayAction(result, targetDefeated, trapCounter, counterVictimDefeated);
         }
 
@@ -307,6 +307,15 @@ namespace YuanQi3D.Battle
             if (contact.TargetId == 0) return;
             var target = Actor(contact.TargetId);
             if (target == null) return;
+            if (contact.DefenderSkill == SkillId.Mirror)
+            {
+                var mirror = (target.Skills.Get(SkillId.Mirror) as MirrorPresentation)?.EnsureCasting();
+                var origin = Actor(contact.Result.CasterId);
+                bool reflected = contact.Result.ResolutionType == ResolutionType.Reflected;
+                mirror?.Strike.Hit(contact.Point,contact.Point-origin.HeadAimPoint,
+                    contact.Result.SkillId != SkillId.SingleGun,
+                    !reflected && contact.Result.Outcome == SliceOutcome.Hit);
+            }
             if (!contact.Authored)
             {
                 var origin = Actor(contact.Result.CasterId);
@@ -432,6 +441,13 @@ namespace YuanQi3D.Battle
                     yield return new WaitUntil(() => trap == null || trap.Wall.Elapsed >= DarkTrapWall.GrowEnd);
                     if (trap == null) yield break;
                 }
+                var mirror = MirrorPresentation.ForDefendingTarget(Context(result,isDefeated,trapCounter,counterVictimDefeated,false));
+                if (mirror != null)
+                {
+                    mirror.Strike.HoldOpenFor(result.ShotCount*.7f+2f);
+                    yield return new WaitUntil(() => mirror == null || mirror.Strike.CurrentTime >= 1.1f);
+                    if (mirror == null) yield break;
+                }
                 bool qingCounter = qing != null;
                 if (qingCounter)
                 {
@@ -445,6 +461,7 @@ namespace YuanQi3D.Battle
                     Vector3 from = origin.MuzzleWorldPosition;
                     Vector3 to = result.TargetId == 0 ? from + origin.transform.forward * 5f :
                         trapCounter ? TrapPortalPoint(Actor(result.TargetId)) : Actor(result.TargetId).HeadAimPoint;
+                    if (mirror != null) to = mirror.Strike.ContactPoint(to);
                     if (duang != null) to = duang.ContactPoint(to);
                     if (qing != null) to = qing.ContactPoint(to);
                     if (trap != null) to = trap.Wall.ContactPoint(to);
@@ -475,7 +492,7 @@ namespace YuanQi3D.Battle
                     projectile.transform.position = to;
                     PresentContact(new SkillContact(result,
                         resolvedSkills.TryGetValue(result.TargetId, out var defendedBy) ? defendedBy : (SkillId?)null,
-                        to, duang != null || qing != null || trap != null || result.Outcome == SliceOutcome.Hit));
+                        to, duang != null || qing != null || trap != null || mirror != null || result.Outcome == SliceOutcome.Hit));
                     if (duang != null) duang.Hit(to, false);
                     if (qing != null) qing.HitBullet(to);
                     Destroy(projectile);
@@ -496,17 +513,19 @@ namespace YuanQi3D.Battle
                         yield return new WaitUntil(() => trap == null || trap.Wall.HasShattered);
                         if (trap == null) yield break;
                     }
-                    if (qingCounter)
+                    if (qingCounter || (mirror != null && result.ResolutionType == ResolutionType.Reflected))
                     {
-                        Vector3 returnTarget = from;
+                        int returnId = mirror != null ? result.ReflectionTargetId ?? 0 : result.CasterId;
+                        if (returnId == 0) continue;
+                        Vector3 returnTarget = mirror != null ? MirrorPresentation.ReflectionAim(Context(result,isDefeated,trapCounter,counterVictimDefeated,false)) : from;
                         var reflected = GameObject.CreatePrimitive(PrimitiveType.Sphere);
                         projectiles.Add(reflected);
-                        reflected.name = "Qing reflected bullet";
+                        reflected.name = mirror != null ? "Mirror reflected bullet" : "Qing reflected bullet";
                         reflected.transform.SetParent(transform, true);
                         reflected.transform.localScale = new Vector3(.055f, .055f, .27f);
                         reflected.transform.rotation = Quaternion.LookRotation((returnTarget - to).normalized);
                         reflected.transform.position = to;
-                        var returnMaterial = qing.ReturnBulletMaterial;
+                        var returnMaterial = qing != null ? qing.ReturnBulletMaterial : projectileMaterial;
                         reflected.GetComponent<Renderer>().sharedMaterial = returnMaterial;
                         Destroy(reflected.GetComponent<Collider>());
                         var returnTrail = reflected.AddComponent<TrailRenderer>();
@@ -524,8 +543,13 @@ namespace YuanQi3D.Battle
                         Destroy(reflected);
                         projectiles.Remove(reflected);
                         if (qing != null) qing.BulletReturned(origin.MuzzleWorldPosition);
-                        origin.PlayImpact(returnTarget, (to - returnTarget).normalized);
-                        origin.PlayHit(counterVictimDefeated);
+                        if (mirror == null || result.ReflectionOutcome == ResolutionType.Kill || result.ReflectionOutcome == ResolutionType.FriendlyHit)
+                        {
+                            Actor(returnId).PlayImpact(returnTarget, (to - returnTarget).normalized);
+                            if (mirror==null) Actor(returnId).PlayHit(counterVictimDefeated);
+                        }
+                        if (mirror!=null) yield return MirrorPresentation.ResolveArrival(
+                            Context(result,isDefeated,trapCounter,counterVictimDefeated,false));
                         continue;
                     }
                     if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
@@ -534,7 +558,7 @@ namespace YuanQi3D.Battle
                         Actor(result.TargetId).PlayImpact(to, (from-to).normalized);
                     }
                 }
-                if (result.Outcome == SliceOutcome.Hit && !trapCounter && !qingCounter)
+                if (result.Outcome == SliceOutcome.Hit && !trapCounter && !qingCounter && mirror == null)
                 {
                     Actor(result.TargetId).PlayHit(isDefeated);
                 }

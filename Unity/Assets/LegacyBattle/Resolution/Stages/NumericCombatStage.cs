@@ -12,20 +12,18 @@ namespace YuanQi.Battle.Resolution.Stages
         {
             foreach (ActionResolutionContext current in context.Actions)
             {
-                if (!current.IsValid)
-                {
-                    continue;
-                }
-
-                ApplySelfEffects(context, current);
-                if (current.IsTerminal || current.Target == null)
-                {
-                    continue;
-                }
-
-                ApplyDataEffects(context, current);
-                ResolveNumericCombat(context, current);
+                EvaluateAction(context, current);
             }
+        }
+
+        internal static void EvaluateAction(ResolutionContext context, ActionResolutionContext current,
+            bool applySelfEffects = true)
+        {
+            if (!current.IsValid) return;
+            if (applySelfEffects) ApplySelfEffects(context, current);
+            if (current.IsTerminal || current.Target == null) return;
+            ApplyDataEffects(context, current);
+            ResolveNumericCombat(context, current);
         }
 
         private static void ApplySelfEffects(ResolutionContext context, ActionResolutionContext current)

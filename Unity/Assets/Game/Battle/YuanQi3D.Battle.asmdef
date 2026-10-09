@@ -5,7 +5,8 @@
     "YuanQi3D.Common",
     "YuanQi3D.Audio",
     "YuanQi.Battle",
-    "Unity.InputSystem"
+    "Unity.InputSystem",
+    "Unity.RenderPipelines.Universal.Runtime"
   ],
   "autoReferenced": true
 }

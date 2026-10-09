@@ -53,6 +53,8 @@ namespace YuanQi3D.Diagnostics
             Require(preview != null, "Home entry did not open preview.");
             yield return Until(() => preview.Ready);
             Capture("01-catalog");
+            if (Environment.GetCommandLineArgs().Contains("-mirrorPreviewFocus"))
+            { yield return ReviewMirror(preview, session); yield break; }
             if (Environment.GetCommandLineArgs().Contains("-energyBlockFocus"))
             { yield return ReviewEnergyBlock(preview, session); yield break; }
             yield return Click("0.25×");
@@ -119,6 +121,116 @@ namespace YuanQi3D.Diagnostics
             InputSystem.RemoveDevice(mouse); mouse = null;
             File.WriteAllText(Path.Combine(directory, "result.txt"), "BACKGROUND_INTERACTIONS_PASS: virtual pointer selected home, three new interactions, claw/shield and Qing counter, camera, speed, pause/resume, replay and exit; contacts, trap purification, real shield impact, surviving reflection defense, cleanup and session verified. Render requests captured production cameras and UI without a foreground window.");
             Debug.Log("BACKGROUND_INTERACTIONS_PASS");
+            Application.Quit(0);
+        }
+
+        private IEnumerator ReviewMirror(VfxPreviewController preview, GameSession session)
+        {
+            yield return Click("0.25×");
+            yield return Click("招式特效");
+            yield return Click("镜像");
+            yield return Until(() => preview.Ready);
+            yield return Until(() => preview.Actors[0].GetComponentInChildren<MirrorSkillVfx>() != null);
+            var mirror = preview.Actors[0].GetComponentInChildren<MirrorSkillVfx>();
+            yield return Until(() => mirror.Strike.CurrentTime >= .14f);
+            Capture("02-mirror-silver-line");
+            yield return Until(() => mirror.Strike.CurrentTime >= .4f);
+            Capture("03-mirror-liquid");
+            yield return Until(() => mirror.Strike.CurrentTime >= 1.05f);
+            yield return Click("暂停");
+            Capture("04-mirror-formed");
+            Require(mirror.Strike.ImpactCount == 0, "Standalone mirror played the demo attacks.");
+            var reflection = mirror.Strike.Reflection;
+            Require(reflection.Texture != null && mirror.Strike.GlassMaterial.GetFloat("_UsePlanar") == 1,
+                "Real planar reflection was not rendered.");
+            var active = RenderTexture.active;
+            var image = Read(reflection.Texture);
+            File.WriteAllBytes(Path.Combine(directory,"05-planar-reflection.png"),image.EncodeToPNG());
+            Destroy(image); RenderTexture.active = active;
+            float age = mirror.Strike.CurrentTime;
+            yield return new WaitForSecondsRealtime(.2f);
+            Require(Mathf.Approximately(age,mirror.Strike.CurrentTime),"Mirror advanced while paused.");
+            yield return Click("继续");
+            yield return Click("1×");
+            yield return Until(() => mirror == null);
+            Capture("06-mirror-clean");
+
+            yield return Click("0.25×");
+            yield return Click("交互组合");
+            yield return Click("单枪 / 镜像反弹");
+            yield return Until(() => preview.Ready);
+            yield return Until(() => preview.Actors[1].GetComponentInChildren<MirrorSkillVfx>()?.Strike.ImpactCount == 1);
+            yield return Click("暂停");
+            mirror = preview.Actors[1].GetComponentInChildren<MirrorSkillVfx>();
+            Require(!preview.Actors[0].GetComponent<CombatantPresentation>().IsDefeated &&
+                GameObject.Find("Mirror reflected bullet") != null,"Gun redirect missing at mirror contact.");
+            Capture("07-mirror-gun-contact");
+            yield return Click("目标近景");
+            Capture("08-mirror-gun-close");
+            yield return Click("继续"); yield return Click("1×");
+            yield return Until(() => !preview.Presentation.IsPlaying);
+            Require(preview.Actors.All(a=>!a.GetComponent<CombatantPresentation>().IsDefeated),
+                "Selecting the original attacker incorrectly produced damage.");
+            yield return Click("双方全景"); Capture("09-mirror-gun-result");
+
+            yield return Click("0.25×");
+            yield return Click("烈焰 / 镜像反弹");
+            yield return Until(() => preview.Ready);
+            yield return Until(() => preview.Actors[1].GetComponentInChildren<MirrorSkillVfx>()?.Strike.ImpactCount == 1);
+            yield return new WaitForSeconds(.05f);
+            yield return Click("暂停");
+            mirror = preview.Actors[1].GetComponentInChildren<MirrorSkillVfx>();
+            Require(!mirror.Strike.IsBroken,"Reflected fire incorrectly broke the mirror.");
+            Capture("10-mirror-fire-crack");
+            yield return Click("目标近景"); Capture("11-mirror-fire-close");
+            yield return Click("继续"); yield return Click("1×");
+            yield return Until(() => !preview.Presentation.IsPlaying);
+            Require(preview.Actors.All(a=>!a.GetComponent<CombatantPresentation>().IsDefeated),
+                "Fire redirected to its original attacker incorrectly produced damage.");
+            yield return Click("双方全景"); Capture("12-mirror-fire-result");
+
+            foreach(var title in new[]{"单枪 / 镜像转射目标","烈焰 / 镜像转射目标"})
+            {
+                yield return Click("0.25×"); yield return Click(title);
+                yield return Until(()=>preview.Ready);
+                Require(preview.Actors.Count==3,"Directed mirror preview needs three seats.");
+                yield return Until(()=>preview.Actors[1].GetComponentInChildren<MirrorSkillVfx>()?.Strike.ImpactCount==1);
+                yield return Click("暂停");
+                Require(!preview.Actors[2].GetComponent<CombatantPresentation>().IsDefeated,
+                    "Selected third seat fell before the redirected flight arrived.");
+                Capture(title.StartsWith("单枪") ? "16-gun-directed-flight" : "18-fire-directed-flight");
+                yield return Click("继续"); yield return Click("1×");
+                yield return Until(()=>preview.Actors[2].GetComponent<CombatantPresentation>().IsDefeated);
+                Require(preview.Actors.Take(2).All(a=>!a.GetComponent<CombatantPresentation>().IsDefeated),
+                    "Redirect hurt the attacker or mirror caster instead of the selected third seat.");
+                Capture(title.StartsWith("单枪") ? "17-gun-directed-result" : "19-fire-directed-result");
+            }
+            yield return Click("0.25×"); yield return Click("镜像转射 / Duang 格挡");
+            yield return Until(()=>preview.Ready);
+            yield return Until(()=>preview.Actors[2].GetComponentInChildren<DuangShield>()?.BulletImpactCount==1);
+            yield return Click("暂停"); Capture("20-directed-duang-block");
+            Require(preview.Actors.All(a=>!a.GetComponent<CombatantPresentation>().IsDefeated),
+                "Redirect ignored the selected target's Duang defense.");
+            yield return Click("继续");
+            yield return Click("0.25×");
+            yield return Click("钢铁龙爪 / 撕裂镜像");
+            yield return Until(() => preview.Ready);
+            yield return Until(() => preview.Actors[1].GetComponentInChildren<MirrorSkillVfx>()?.Strike.IsBroken == true);
+            yield return Click("暂停"); Capture("13-mirror-physical-tear");
+            yield return Click("继续"); yield return Click("1×");
+            yield return Until(() => preview.Actors[1].GetComponentInChildren<MirrorSkillVfx>() == null);
+            Capture("14-mirror-tear-fade");
+            int count = preview.PlaybackCount;
+            yield return Click("招式特效");
+            yield return Click("镜像"); yield return Until(() => preview.Ready);
+            yield return Click("重播"); yield return Until(() => preview.Ready && preview.PlaybackCount > count);
+            yield return Click("暂停"); Capture("15-mirror-replay-paused");
+            yield return Click("返回首页"); yield return Until(() => preview == null);
+            Require(FindFirstObjectByType<MirrorSkillVfx>() == null && FindFirstObjectByType<MirrorPlanarReflection>() == null &&
+                GameObject.Find("MirrorReflectionCamera") == null && Time.timeScale == 1 && !AudioListener.pause &&
+                GameSession.Shared == session && session.Request == null,"Mirror exit leaked reflection, audio, clock or session.");
+            InputSystem.RemoveDevice(mouse); mouse = null;
+            File.WriteAllText(Path.Combine(directory,"result.txt"),"BACKGROUND_INTERACTIONS_PASS: mirror formation, real planar reflection, selected gun/fire targets, original attacker no-effect, third-seat Duang block, physical tear, pause, replay, cancellation and session verified.");
             Application.Quit(0);
         }
 
