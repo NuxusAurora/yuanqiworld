@@ -1,5 +1,13 @@
 # 新 Agent 运行指南
 
+## 已有特效招式交互（2026-10-09）
+
+- 观看：双击`PreviewEffects.cmd`，首选`Generated/Acceptance/featured-interactions-20261009/PlayerVerified/`完整固定Player。交互目录新增“光明 / 陷阱净化”“烈焰 / 光明格挡”“寒冰 / 闪电格挡”，自动按真实回合准备双方招式与元气。攻击按到达时机呈现接触反馈，原专属盾面、返弹和净化继续复用。
+- 源码：`Unity/Assets/Game/Battle/SkillContactVfx.cs`、`BattlePresentationPlayer.cs`和`Skills/*Presentation.cs`；类型化范围净化与只读触点契约在`Skills/SkillPresentation.cs`。粗帧龙盾曲面采样在`DragonShieldBlock.cs`；三个配方在`Unity/Assets/Game/Preview/VfxPreviewCatalog.cs`。边界及独立解耦检查在`Design/FEATURED_SKILL_INTERACTIONS.md`。
+- 按本页FIFO wrapper执行Unity PlayMode过滤`FeaturedInteractionTests`，覆盖当前数据23种动作/529有序组合、空目标、取消、时钟、实例材质及粗帧盾面。其他定向过滤可用`QingTests;TrapSkillVfxTests;DuangTests;DragonShieldTests;VfxPreviewTests;LightSkillVfxTests`；构建仍使用`Tools/Validation/validate.py build`。精确通过批次集中在本次WorkLog。
+- 后台实机复验：`rtk proxy python Tools/Validation/review_interactions.py --player Generated/Acceptance/featured-interactions-20261009/PlayerVerified --output <全新绝对证据目录> --width 1600 --height 900`，另一尺寸1280×720。工具以隐藏图形Player的`-batchmode -force-d3d11 -backgroundInteractionReview`启动，虚拟指针点选首页、五个交互、镜头、速度、暂停/继续、重播和退出；不激活窗口。驱动为`Unity/Assets/Game/Diagnostics/BackgroundInteractionAcceptance.cs`，普通启动不会执行。截图由生产相机与现有Canvas离屏渲染组成；同步捕获后恢复相机、Canvas、层与RenderTexture。
+- 要求退出0、`BACKGROUND_INTERACTIONS_PASS`、9张PNG和`foreground-audit.json`中`player_claimed_foreground=false`，并实际查看图。最终证据同级`verified-1600/`、`verified-1280/`，18图已查看；#451回执摘要Matched，完整副本818文件逐哈希一致。近景龙爪掌体局部出画，爪尖/盾面触点可见；该近景用于触点验收，完整轮廓用原全景机位查看。早期图及日志保留，两个本任务中间Player已清理。
+
 ## 钢铁龙爪（2026-10-08）
 
 - 观看：双击 `PreviewEffects.cmd` → “招式特效” → “钢铁龙爪”。“交互组合”补有“钢铁龙爪 / 双爪格挡”“钢铁龙爪 / 撕裂镜像”；全部自动准备10元气和合法目标。正式战斗仍在物理 → 龙势 → 钢铁龙爪，保留10攻10防及既有结算。

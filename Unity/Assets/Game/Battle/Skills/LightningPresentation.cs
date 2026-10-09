@@ -30,6 +30,7 @@ namespace YuanQi3D.Battle
             var attack = Effect;
             yield return new WaitUntil(() => attack == null || attack.Elapsed >= LightningSkillVfx.ReleaseDelay + LightningSkillVfx.FlightDuration);
             if (attack == null) yield break;
+            context.NotifyContact(target, shield != null || result.Outcome == SliceOutcome.Hit);
             if (shield != null) shield.Hit(target, true);
             if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
             {

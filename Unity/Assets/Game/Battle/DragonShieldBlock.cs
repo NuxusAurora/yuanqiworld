@@ -141,11 +141,12 @@ public sealed class DragonShieldBlock : MonoBehaviour
             if (f.hitT < 0)
             {
                 // 挥动中：分步检测爪尖是否撞到盾面，撞到就停在接触姿态
-                const int N = 8; bool hit = false;
-                for (int s = 1; s <= N && !hit; s++)
+                // Keep the geometric sweep dense when the frame advances by more than a normal frame.
+                int samples = Mathf.Max(8, Mathf.CeilToInt((ct - f.ctPrev) * 240f)); bool hit = false;
+                for (int s = 1; s <= samples && !hit; s++)
                 {
-                    float cs = f.ctPrev + (ct - f.ctPrev) * s / N;
-                    ClawPose(f, SwingAz(cs), SwingRz(cs), t);
+                    float cs = f.ctPrev + (ct - f.ctPrev) * s / samples;
+                    ClawPose(f, SwingAz(cs), SwingRz(cs), cs);
                     if (cs > T_UP && TipPenetration(f, out var at) > 0) { hit = true; f.hitT = t; f.azHit = SwingAz(cs); f.rzHit = SwingRz(cs); f.hitAt = at; }
                 }
                 if (!f.roar) { f.roar = true; audioFx.Play("roar"); }

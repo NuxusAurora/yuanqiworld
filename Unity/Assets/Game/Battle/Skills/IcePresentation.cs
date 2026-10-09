@@ -29,6 +29,8 @@ namespace YuanQi3D.Battle
             }
             Cast(IceSkillVfx.Duration, effect => effect.BeginCast(target, ground, result.TargetId != 0, reflected, blocked));
             yield return new WaitForSeconds(IceSkillVfx.ReleaseDelay + IceSkillVfx.FlightDuration);
+            if (Effect == null) yield break;
+            context.NotifyContact(target, reflected || !blocked);
             if (result.TargetId != 0 && !reflected)
             {
                 if (result.Outcome == SliceOutcome.Hit)

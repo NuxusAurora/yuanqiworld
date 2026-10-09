@@ -30,8 +30,9 @@ namespace YuanQi3D.Battle
         private readonly List<CombatantPresentation> deathAudioActors = new List<CombatantPresentation>();
         private bool[] frozenActors;
         private readonly Dictionary<int, SkillId> resolvedSkills = new Dictionary<int, SkillId>();
-        private readonly Dictionary<int, IReadOnlyList<CombatantPresentation>> lightPurifications =
-            new Dictionary<int, IReadOnlyList<CombatantPresentation>>();
+        private readonly Dictionary<int, IReadOnlyList<SkillPurificationTarget>> lightPurifications =
+            new Dictionary<int, IReadOnlyList<SkillPurificationTarget>>();
+        private readonly List<SkillContactVfx> contacts = new List<SkillContactVfx>();
         public bool IsPreparingGun { get; private set; }
         public bool IsGunReady { get; private set; }
         public bool GunAimActive => IsGunReady && player != null && player.IsGunDrawn && !player.IsCocking && !player.IsHolstering;
@@ -39,6 +40,7 @@ namespace YuanQi3D.Battle
         public bool IsPlaying { get; private set; }
         public event Action<string, AudioClip> AudioPlayed;
         public event Action<int> ActionStarted;
+        public event Action<SkillContact> ContactPresented;
 
         public void Initialize(CombatantPresentation playerActor, CombatantPresentation enemyActor,
             BattleAudioLibrary library, Material shotMaterial)
@@ -298,7 +300,45 @@ namespace YuanQi3D.Battle
                 result, targetDefeated, counterDefeated, trapCounter, inherited, Actor,
                 id => frozenActors != null && id > 0 && id < frozenActors.Length && frozenActors[id], PlayOptionalSkillAudio,
                 lightPurifications.TryGetValue(result.CasterId, out var victims) && result.SkillId == SkillId.Light ? victims : null,
-                resolvedSkills.TryGetValue(result.TargetId, out var targetSkill) ? targetSkill : (SkillId?)null);
+                resolvedSkills.TryGetValue(result.TargetId, out var targetSkill) ? targetSkill : (SkillId?)null, PresentContact);
+
+        private void PresentContact(SkillContact contact)
+        {
+            if (contact.TargetId == 0) return;
+            var target = Actor(contact.TargetId);
+            if (target == null) return;
+            if (!contact.Authored)
+            {
+                var origin = Actor(contact.Result.CasterId);
+                var effect = SkillContactVfx.Spawn(transform, origin.EffectMaterial, contact,
+                    origin.HeadAimPoint - contact.Point, UseUnscaledTime);
+                if (effect != null) { contacts.RemoveAll(item => item == null); contacts.Add(effect); }
+            }
+            // A successful hit must also react on the defending visual, even when the attack has its own impact.
+            if (contact.Result.Outcome == SliceOutcome.Hit && contact.Result.TargetId != 0 &&
+                contact.Result.ResolutionType != ResolutionType.CounterKill && contact.Result.ResolutionType != ResolutionType.Reflected)
+            {
+                if (contact.DefenderSkill == SkillId.Trap)
+                {
+                    var trap = (target.Skills.Get(SkillId.Trap) as TrapPresentation)?.EnsureCasting();
+                    trap?.Wall.Shatter(contact.Point);
+                }
+                else if (contact.DefenderSkill == SkillId.Duang || contact.DefenderSkill == SkillId.Qing ||
+                    contact.DefenderSkill == SkillId.DragonShield)
+                {
+                    // The outcome is already a penetration. Remove the active defense and leave a visible breach.
+                    target.Skills.Get(contact.DefenderSkill.Value)?.Cancel();
+                    if (contact.Authored)
+                    {
+                        var origin = Actor(contact.Result.CasterId);
+                        var effect = SkillContactVfx.Spawn(transform, origin.EffectMaterial, contact,
+                            origin.HeadAimPoint - contact.Point, UseUnscaledTime);
+                        if (effect != null) contacts.Add(effect);
+                    }
+                }
+            }
+            ContactPresented?.Invoke(contact);
+        }
 
         private void CaptureResolvedSkills(SliceBattle battle)
         {
@@ -316,12 +356,12 @@ namespace YuanQi3D.Battle
                 if (result.SkillId == SkillId.Light && result.Type == ResolutionType.Kill)
                 { visualOwner = result.CasterId; break; }
             if (visualOwner == 0) return;
-            var victims = new List<CombatantPresentation>();
+            var victims = new List<SkillPurificationTarget>();
             foreach (var result in battle.LastClassicResults)
-                if (result.SkillId == SkillId.Dark && battle.Health(result.CasterId) == 0)
+                if ((result.SkillId == SkillId.Dark || result.SkillId == SkillId.Trap) && battle.Health(result.CasterId) == 0)
                     foreach (var step in result.Steps)
-                        if (step.Code == "light-field-kills-dark")
-                        { victims.Add(Actor(result.CasterId)); break; }
+                        if (step.Code == "light-field-kills-dark" || step.Code == "light-field-kills-trap")
+                        { victims.Add(new SkillPurificationTarget(result.CasterId, result.SkillId, Actor(result.CasterId))); break; }
             lightPurifications[visualOwner] = victims.AsReadOnly();
         }
 
@@ -347,6 +387,8 @@ namespace YuanQi3D.Battle
                 }
                 Actor(result.CasterId).PlayDoubleBlade();
                 yield return Wait(.55f);
+                Context(result, isDefeated, trapCounter, counterVictimDefeated, false)
+                    .NotifyContact(result.TargetId == 0 ? Vector3.zero : Actor(result.TargetId).HeadAimPoint, trapCounter);
                 if (trapCounter && trapBlade != null)
                 {
                     var flight = trapBlade.Counter(trapBlade.PortalCenter, Actor(result.CasterId).HeadAimPoint, false);
@@ -431,6 +473,9 @@ namespace YuanQi3D.Battle
                         yield return null;
                     }
                     projectile.transform.position = to;
+                    PresentContact(new SkillContact(result,
+                        resolvedSkills.TryGetValue(result.TargetId, out var defendedBy) ? defendedBy : (SkillId?)null,
+                        to, duang != null || qing != null || trap != null || result.Outcome == SliceOutcome.Hit));
                     if (duang != null) duang.Hit(to, false);
                     if (qing != null) qing.HitBullet(to);
                     Destroy(projectile);
@@ -571,6 +616,9 @@ namespace YuanQi3D.Battle
 
         private void StopActions()
         {
+            foreach (var contact in contacts)
+                if (contact != null) { contact.gameObject.SetActive(false); Destroy(contact.gameObject); }
+            contacts.Clear();
             foreach (var action in actionCoroutines)
                 if (action != null) StopCoroutine(action);
             actionCoroutines.Clear();

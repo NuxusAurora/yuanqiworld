@@ -32,6 +32,8 @@ namespace YuanQi3D.Battle
             {
                 yield return new WaitUntil(() => Effect == null || Effect.HasStruck);
                 if (Effect == null) yield break;
+                context.NotifyContact(shield != null ? Effect.ShieldBlock.HitWorld : context.Actor(result.TargetId).HeadAimPoint,
+                    shield != null || reflected || result.Outcome == SliceOutcome.Hit);
                 if (result.Outcome == SliceOutcome.Hit && !reflected)
                 {
                     context.PlayAudio(result.SkillId, "impact");

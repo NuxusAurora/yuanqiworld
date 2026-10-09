@@ -26,6 +26,7 @@ namespace YuanQi3D.Battle
                 result.TargetId != 0, reflected, result.Outcome == SliceOutcome.Hit));
             yield return new WaitUntil(() => Effect == null || Effect.HasArrived);
             if (Effect == null) yield break;
+            context.NotifyContact(target, result.Outcome == SliceOutcome.Hit || reflected);
             if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0 && !reflected)
             {
                 context.PlayAudio(result.SkillId, "impact");

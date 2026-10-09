@@ -20,6 +20,7 @@ namespace YuanQi3D.Battle
             {
                 yield return new WaitUntil(() => attack == null || attack.HasStruck);
                 if (attack == null) yield break;
+                context.NotifyContact(context.Actor(result.TargetId).HeadAimPoint, result.Outcome == SliceOutcome.Hit);
                 if (result.Outcome == SliceOutcome.Hit) context.Actor(result.TargetId).PlayHit(context.TargetDefeated);
             }
             yield return new WaitUntil(() => attack == null);

@@ -28,6 +28,8 @@ namespace YuanQi3D.Battle
             }
             Cast(ThunderboltSkillVfx.Duration, effect => effect.BeginCast(target, ground, result.TargetId != 0, result.Outcome));
             yield return new WaitForSeconds(ThunderboltSkillVfx.ReleaseDelay + ThunderboltSkillVfx.ImpactDelay);
+            if (Effect == null) yield break;
+            context.NotifyContact(target, shield != null || result.Outcome == SliceOutcome.Hit);
             if (shield != null) shield.Hit(target, true);
             if (result.Outcome == SliceOutcome.Hit && result.TargetId != 0)
             {

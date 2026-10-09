@@ -43,6 +43,7 @@ namespace YuanQi3D.Battle
             if (Effect == null) yield break;
             if (qing != null)
             {
+                context.NotifyContact(target, true);
                 qing.ReflectDark(target, origin.HeadAimPoint);
                 yield return new WaitUntil(() => qing == null || !qing.HasDarkReturn);
                 if (qing == null) yield break;
@@ -52,6 +53,7 @@ namespace YuanQi3D.Battle
             }
             if (trapCounter && trap != null)
             {
+                context.NotifyContact(target, true);
                 var flight = trap.Counter(target, origin.HeadAimPoint, false);
                 if (flight == null) yield break;
                 yield return new WaitUntil(() => trap == null || flight.Returned);
@@ -60,6 +62,7 @@ namespace YuanQi3D.Battle
                 yield return new WaitUntil(() => Effect == null);
                 yield break;
             }
+            context.NotifyContact(target, result.Outcome == SliceOutcome.Hit);
             if (trap != null && result.Outcome == SliceOutcome.Hit)
             {
                 trap.Wall.Shatter(target);
