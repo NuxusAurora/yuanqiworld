@@ -18,6 +18,33 @@ namespace YuanQi3D.Tests
     public sealed class FeaturedInteractionTests
     {
         [UnityTest]
+        public IEnumerator EnergyClawBlockCreatesLargeBlueBurstAndReleasesOwnedGeometry()
+        {
+            yield return EnterSix();
+            var actor = Object.FindFirstObjectByType<BattlePrototypeController>().View.Actors[0].GetComponent<CombatantPresentation>();
+            var battle = new SliceBattle();
+            for (int round = 0; round < 20; round++)
+            { battle.Confirm(1, "Energy", 0); battle.Confirm(2, "Energy", 0); battle.Advance(); }
+            battle.Confirm(2, "Energy", 0); battle.Confirm(1, "AbsoluteDragonClaw", 2);
+            var result = battle.LastResults.Single(r => r.CasterId == 1);
+            Assert.That(result.ResolutionType, Is.EqualTo(YuanQi.Battle.Resolution.ResolutionType.Blocked));
+            var point = actor.HeadAimPoint + Vector3.up * .7f;
+            var effect = SkillContactVfx.Spawn(actor.transform, actor.EffectMaterial,
+                new SkillContact(result, SkillId.Energy, point, false), Vector3.up, false);
+            var lines = effect.GetComponentsInChildren<LineRenderer>();
+            Assert.That(lines.Length, Is.GreaterThanOrEqualTo(30), "Energy must erupt into a full blue barrier, not the small generic contact ring.");
+            Assert.That(lines.Any(l => l.startColor.b > l.startColor.r * 1.5f), Is.True, "Energy barrier must read blue.");
+            var meshes = effect.GetComponentsInChildren<MeshFilter>().Select(m => m.sharedMesh).ToArray();
+            Assert.That(meshes, Is.Not.Empty, "Blue defense needs a visible protective surface.");
+            var materials = lines.Select(l => l.sharedMaterial).Distinct().ToArray();
+            Time.timeScale = 0f; yield return new WaitForSecondsRealtime(.1f);
+            Assert.That(effect.Age, Is.Zero);
+            Object.Destroy(effect.gameObject); yield return null; yield return null;
+            Assert.That(meshes.All(m => m == null) && materials.All(m => m == null), Is.True);
+            Assert.That(actor.EffectMaterial, Is.Not.Null);
+        }
+
+        [UnityTest]
         public IEnumerator ShieldContactSurvivesCoarseFramesWithoutTimedImpact()
         {
             yield return EnterSix();

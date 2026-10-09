@@ -1,5 +1,13 @@
 # 新 Agent 运行指南
 
+## 元气蓝光格挡绝世龙爪（2026-10-09）
+
+- 观看：`PreviewEffects.cmd` → “交互组合” → “绝世龙爪 / 元气格挡”。优先完整副本`Generated/Acceptance/energy-absolute-block-20261009/PlayerFinal/`，保留上一版交互及既有回退。真实Blocked触发蓝光喷涌、头顶护障截停、回弹与消散；格挡没有挤压、压坑、犁沟或抬起石板。
+- 反馈入口`Unity/Assets/Game/Battle/SkillContactVfx.cs`；Absolute处理器注入世界接触高度，`UltimateDragonClaw.SetBlockContact`只负责几何截停，资源租约仍由原适配负责。边界及复查见`Design/ENERGY_ABSOLUTE_BLOCK.md`。Absolute源码及配方仍属于原未提交任务，本次可分离反馈/诊断增量独立提交。
+- 定向PlayMode：`AbsoluteDragonClawTests;VfxPreviewTests;EnergyClawBlockCreatesLargeBlueBurstAndReleasesOwnedGeometry;ContactResourcesAreIndependentAndFollowTheInjectedClock;CancelDuringMissingBlockClearsFeedbackAndNoLaterContact`，按下文FIFO执行。最终3项过滤为元气格挡、原命中及蓝光资源专项；结果见本次WorkLog。构建仍用`Tools/Validation/validate.py build`。
+- 后台实机：`rtk proxy python Tools/Validation/review_interactions.py --player Generated/Acceptance/energy-absolute-block-20261009/PlayerFinal --output <全新绝对证据目录> --width 1600 --height 900 --energy-block`；另一尺寸1280×720。新增`hidden_player.py`通过Win32创建私有桌面并为Player设置`STARTUPINFO.lpDesktop`，不调用SwitchDesktop；运行后释放进程和桌面句柄，失败不回退到可见启动。
+- 要求退出0、BACKGROUND_INTERACTIONS_PASS、各6图及前台审计`player_claimed_foreground=false`、`input_desktop_changed=false`；实际查看接触/回弹/近景/消散/重播。最终`final-1600/`、`final-1280/`12图已查看，近景爪掌部分出画，完整轮廓以全景查看。早期take-1600捕捉到焦点占用，不算后台约束通过；记录保留。
+
 ## 已有特效招式交互（2026-10-09）
 
 - 观看：双击`PreviewEffects.cmd`，首选`Generated/Acceptance/featured-interactions-20261009/PlayerVerified/`完整固定Player。交互目录新增“光明 / 陷阱净化”“烈焰 / 光明格挡”“寒冰 / 闪电格挡”，自动按真实回合准备双方招式与元气。攻击按到达时机呈现接触反馈，原专属盾面、返弹和净化继续复用。

@@ -53,6 +53,8 @@ namespace YuanQi3D.Diagnostics
             Require(preview != null, "Home entry did not open preview.");
             yield return Until(() => preview.Ready);
             Capture("01-catalog");
+            if (Environment.GetCommandLineArgs().Contains("-energyBlockFocus"))
+            { yield return ReviewEnergyBlock(preview, session); yield break; }
             yield return Click("0.25×");
             yield return Click("目标近景");
             yield return Click("烈焰 / 光明格挡");
@@ -117,6 +119,50 @@ namespace YuanQi3D.Diagnostics
             InputSystem.RemoveDevice(mouse); mouse = null;
             File.WriteAllText(Path.Combine(directory, "result.txt"), "BACKGROUND_INTERACTIONS_PASS: virtual pointer selected home, three new interactions, claw/shield and Qing counter, camera, speed, pause/resume, replay and exit; contacts, trap purification, real shield impact, surviving reflection defense, cleanup and session verified. Render requests captured production cameras and UI without a foreground window.");
             Debug.Log("BACKGROUND_INTERACTIONS_PASS");
+            Application.Quit(0);
+        }
+
+        private IEnumerator ReviewEnergyBlock(VfxPreviewController preview, GameSession session)
+        {
+            yield return Click("0.25×");
+            yield return Click("双方全景");
+            yield return Click("绝世龙爪 / 元气格挡");
+            yield return Until(() => preview.Ready);
+            yield return Until(() => FindFirstObjectByType<SkillContactVfx>()?.IsEnergyClawBlock == true);
+            yield return new WaitForSeconds(.06f);
+            yield return Click("暂停");
+            var block = FindFirstObjectByType<SkillContactVfx>();
+            Require(block != null && block.IsEnergyClawBlock &&
+                !preview.Actors.Any(a => a.GetComponent<CombatantPresentation>().IsDefeated), "Energy block did not protect the defender.");
+            Capture("02-blue-block-contact");
+            float age = block.Age;
+            yield return new WaitForSecondsRealtime(.2f);
+            Require(Mathf.Approximately(block.Age, age), "Blue energy advanced while paused.");
+            yield return Click("继续");
+            yield return new WaitForSeconds(.3f);
+            yield return Click("暂停");
+            Capture("03-blue-block-recoil");
+            yield return Click("目标近景");
+            Capture("04-blue-block-close");
+            yield return Click("继续");
+            yield return Click("1×");
+            yield return Until(() => FindFirstObjectByType<SkillContactVfx>() == null);
+            Require(!preview.Actors.Any(a => a.GetComponent<CombatantPresentation>().IsDefeated), "Blocked defender fell during cleanup.");
+            Capture("05-blue-block-fade");
+            yield return Click("双方全景");
+            int count = preview.PlaybackCount;
+            yield return Click("重播");
+            yield return Until(() => preview.Ready && preview.PlaybackCount > count);
+            yield return Until(() => FindFirstObjectByType<SkillContactVfx>()?.IsEnergyClawBlock == true);
+            yield return Click("暂停");
+            Capture("06-blue-block-replay");
+            yield return Click("返回首页");
+            yield return Until(() => preview == null);
+            Require(FindFirstObjectByType<SkillContactVfx>() == null && GameObject.Find("Absolute dragon world resources") == null &&
+                Time.timeScale == 1f && !AudioListener.pause && GameSession.Shared == session && session.Request == null,
+                "Energy block replay/exit leaked effects or session state.");
+            InputSystem.RemoveDevice(mouse); mouse = null;
+            File.WriteAllText(Path.Combine(directory, "result.txt"), "BACKGROUND_INTERACTIONS_PASS: blue energy erupts on real AbsoluteDragonClaw block; contact, recoil, close view, fade, pause, replay, cancellation and session checked in a hidden graphics Player.");
             Application.Quit(0);
         }
 

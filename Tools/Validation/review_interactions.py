@@ -4,8 +4,8 @@ import ctypes
 from ctypes import wintypes
 import json
 from pathlib import Path
-import subprocess
 import time
+from hidden_player import HiddenPlayer
 
 
 def main():
@@ -14,6 +14,7 @@ def main():
     parser.add_argument("--output", type=Path, required=True, help="New evidence directory")
     parser.add_argument("--width", type=int, default=1600)
     parser.add_argument("--height", type=int, default=900)
+    parser.add_argument("--energy-block", action="store_true", help="Review the blue energy block against AbsoluteDragonClaw")
     args = parser.parse_args()
     player = args.player.resolve()
     executable = player / "SingleGunSlice.exe"
@@ -27,37 +28,45 @@ def main():
     user32 = ctypes.WinDLL("user32", use_last_error=True)
     user32.GetForegroundWindow.restype = wintypes.HWND
     user32.GetWindowThreadProcessId.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.DWORD)]
-    startup = subprocess.STARTUPINFO()
-    startup.dwFlags |= subprocess.STARTF_USESHOWWINDOW
-    startup.wShowWindow = 0
     command = [str(executable), "-batchmode", "-force-d3d11", "-backgroundInteractionReview",
                "-acceptanceOutput", str(output), "-screen-width", str(args.width), "-screen-height",
                str(args.height), "-screen-fullscreen", "0", "-logFile", str(output / "player.log")]
+    if args.energy_block:
+        command.append("-energyBlockFocus")
     initial = int(user32.GetForegroundWindow() or 0)
-    process = subprocess.Popen(command, cwd=player, startupinfo=startup, creationflags=subprocess.CREATE_NO_WINDOW)
+    process = HiddenPlayer(command, player)
     samples = 0
     claimed_foreground = False
+    input_desktop_changed = False
     deadline = time.monotonic() + 200
-    while process.poll() is None and time.monotonic() < deadline:
-        foreground = user32.GetForegroundWindow()
-        owner = wintypes.DWORD()
-        user32.GetWindowThreadProcessId(foreground, ctypes.byref(owner))
-        claimed_foreground |= owner.value == process.pid
-        samples += 1
-        time.sleep(.05)
-    timed_out = process.poll() is None
-    if timed_out:
-        process.terminate()
-        process.wait(timeout=15)
+    try:
+        initial_desktop = process.input_desktop()
+        while process.poll() is None and time.monotonic() < deadline:
+            foreground = user32.GetForegroundWindow()
+            owner = wintypes.DWORD()
+            user32.GetWindowThreadProcessId(foreground, ctypes.byref(owner))
+            claimed_foreground |= owner.value == process.pid
+            input_desktop_changed |= process.input_desktop() != initial_desktop
+            samples += 1
+            time.sleep(.05)
+        timed_out = process.poll() is None
+        if timed_out:
+            process.terminate()
+            process.wait(timeout=15)
+        final_desktop = process.input_desktop()
+    finally:
+        process.close()
     result = output / "result.txt"
     passed = process.returncode == 0 and result.exists() and result.read_text().startswith("BACKGROUND_INTERACTIONS_PASS")
     audit = {"pid": process.pid, "command": command, "initial_foreground": initial,
              "final_foreground": int(user32.GetForegroundWindow() or 0), "samples": samples,
              "player_claimed_foreground": claimed_foreground, "exit_code": process.returncode,
+             "private_desktop": process.name, "initial_input_desktop": initial_desktop,
+             "final_input_desktop": final_desktop, "input_desktop_changed": input_desktop_changed,
              "timed_out": timed_out, "acceptance_passed": passed}
     (output / "foreground-audit.json").write_text(json.dumps(audit, indent=2), encoding="utf-8")
     print(json.dumps(audit, ensure_ascii=False), flush=True)
-    return 0 if passed and not claimed_foreground else 1
+    return 0 if passed and not claimed_foreground and not input_desktop_changed else 1
 
 
 if __name__ == "__main__":
