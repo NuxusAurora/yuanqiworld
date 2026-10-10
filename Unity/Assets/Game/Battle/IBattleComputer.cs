@@ -42,11 +42,13 @@ namespace YuanQi3D.Battle
         private readonly DuelAiPolicy policy;
         private readonly int seed;
         private DuelAiAction action;
+        private BattleController roundStart;
         public DuelBattleComputer(ISkillCatalog skills, int seed) { policy = new DuelAiPolicy(skills); this.seed = seed; }
         public void Begin(BattleController battle) => PrepareRound(battle);
         public void PrepareRound(BattleController battle)
         {
             var enemy = battle.State.GetPlayer(2);
+            roundStart = enemy.HasStatus(StatusType.Frozen) || enemy.Health <= 0 ? null : battle.CloneForSimulation();
             action = enemy.HasStatus(StatusType.Frozen) || enemy.Health <= 0 ? null : policy.Choose(battle, 2, 1, seed);
         }
         public void Submit(BattleController battle)
@@ -57,8 +59,18 @@ namespace YuanQi3D.Battle
         }
         public void SubmitMysteryChoices(BattleController battle)
         {
-            if (action?.MysteryChoice.HasValue == true && battle.State.Actions.TryGetValue(2, out var locked) && locked.NeedsMysteryChoice)
-                battle.ConfirmMysteryChoice(2, action.MysteryChoice.Value);
+            if (battle.State.Phase != BattlePhase.SecondaryChoice ||
+                !battle.State.Actions.TryGetValue(2, out var locked) || !locked.NeedsMysteryChoice) return;
+            if (roundStart == null || roundStart.State.CurrentRound != battle.State.CurrentRound ||
+                !battle.State.Actions.TryGetValue(1, out var human))
+                throw new InvalidOperationException("Mystery choice has no matching prepared duel round.");
+
+            var aiPrimary = AiDecision.ForTarget(SkillId.Mystery, locked.Target);
+            // Match the public primary name, even if the human already submitted
+            // a hidden transformation. Do not inspect their target or allocations.
+            SkillId revealedHumanSkill = human.SourceSkillId == SkillId.Mystery ? SkillId.Mystery : human.SkillId;
+            SkillId choice = policy.ChooseMystery(roundStart, 2, 1, aiPrimary, revealedHumanSkill, seed);
+            battle.ConfirmMysteryChoice(2, choice);
         }
     }
 }

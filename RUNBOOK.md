@@ -1,5 +1,15 @@
 # 新 Agent 运行指南
 
+## 电脑神秘后选（2026-10-10）
+
+- 正常入口：Builds/SingleGunSlice.exe → 进入游戏 → 人机门；正式一对一电脑在主招式公开并结束揭示后重新选择神秘变化。双方神秘保持二次元素隐藏；主行动、目标和神秘资源规则沿用现有流程。教学双人与多人练习仍用原策略。
+- 源码：Unity/Assets/LegacyBattle/AI/DuelAiPolicy.cs 的 ChooseMystery，Unity/Assets/Game/Battle/IBattleComputer.cs 的 DuelBattleComputer；揭示门闩仍由 SliceBattle.OpenMysteryChoiceStage 管理。信息及解耦契约集中在 Design/AI_STRATEGY.md“神秘后选”。
+- 定向检查按下方 FIFO：EditMode 过滤 DuelAiPolicyTests;DecouplingTests;ClassicBattleAcceptanceTests;FullClassicRosterTests;RoundLifecycleTests；PlayMode 过滤 SliceFlowTests;HolographicBattleTests。实际结果及保留的范围外失败见 WorkLogs/2026-10-10-01-ai-mystery-secondary.md。
+- 固定完整程序：Generated/Acceptance/ai-mystery-secondary-20261009/Player/SingleGunSlice.exe；#498 构建摘要 Matched，223 文件复制清单 player-copy.json。初次漏复制根目录运行 DLL 的失败证据保留，最终副本已补齐 D3D12 和全部根目录 DLL 并逐哈希核对。
+- 无图形逻辑复验：以全新输出目录运行上述 EXE，参数 -batchmode -nographics -aiMysteryReview -acceptanceOutput <绝对输出目录> -logFile <绝对日志路径>；需要退出0、result.txt 为 AI_MYSTERY_PASS 和 choices.csv 的 Dark/Light、Energy/Ice、Mystery/合法元素。诊断入口 Unity/Assets/Game/Diagnostics/AiMysteryAcceptance.cs 仅在显式参数下执行，不读写正常 GameSession；最终证据在同级 run-final/。此复验不代表视觉、音频或真人难度验收。
+- 持久检查助手：Generated/Validation/ai-mystery-secondary-20261009/helpers/check.py；使用下方队列 wrapper，传入 EditMode/PlayMode、全新结果标签及过滤字符串；build 模式仍调用正式 validate.py 并持队列复制完整程序。
+
+
 ## 寒冰互选对撞（2026-10-09）
 
 - 观看：双击 `PreviewEffects.cmd` → “交互组合” → “寒冰 / 对撞”。首选完整固定 `Generated/Acceptance/ice-clash-20261009/PlayerRendered/`，镜像等旧版本保持回退。“招式特效”中的普通寒冰仍展示命中冻结。
