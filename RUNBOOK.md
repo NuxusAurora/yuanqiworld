@@ -1,5 +1,14 @@
 # 新 Agent 运行指南
 
+## 寒冰互选对撞（2026-10-09）
+
+- 观看：双击 `PreviewEffects.cmd` → “交互组合” → “寒冰 / 对撞”。首选完整固定 `Generated/Acceptance/ice-clash-20261009/PlayerRendered/`，镜像等旧版本保持回退。“招式特效”中的普通寒冰仍展示命中冻结。
+- 正式行为：两份合法寒冰同回合互选对方时，各自正常消耗库存，双方冻结取消；冰锥相向飞往两席位头部之间的世界接点，撞碎后消散。指向其他席位/对空不会取消单向来袭，第三份独立寒冰仍正常判定。
+- 源入口：`LegacyBattle/Resolution/Stages/SpecialInteractionStage.cs` → `ResolutionResult.IsIceClash` → `Game/Battle/SliceBattle.cs`只读快照；`BattlePresentationPlayer.cs`对齐双方起点延迟，`Skills/IcePresentation.cs` → `IceSkillVfx.cs` → `FrostStrike.SpawnClash`。均在`Unity/Assets/`下；资源沿用`Resources/YuanQi/Battle/VFX/FrostStrike/`。职责、时钟及清理见`Design/ICE_CLASH.md`。
+- 定向检查：经下方FIFO执行 `Generated/Validation/ice-clash-20261009/helpers/check_ice.py`；EditMode过滤`IceClashRuleTests;RoundLifecycleTests;ExtendedClassicRuleTests;TeamBattleTests`（59项），PlayMode过滤`IceSkillVfxTests;VfxPreviewTests;SliceFlowTests`（49项）。标准构建仍用`Tools/Validation/validate.py build`。
+- 实机复验：`-acceptanceCapture -vfxPreviewReview -iceClashFocus -acceptanceOutput <全新绝对目录> -screen-width 1600 -screen-height 900 -screen-fullscreen 0 -logFile <目录>/player.log`。隐藏桌面助手为`Generated/Validation/ice-clash-20261009/helpers/review_ice.py --player <完整Player目录> --output <全新目录> --width 1600 --height 900`，沿用本页Python/rtk前缀；另跑1280×720。须退出0/`ICE_CLASH_PREVIEW_PASS`并实际查看13张图，检查飞行、同点撞碎、无冻结、普通寒冰、暂停/重播/切换/退出。
+- 批处理截图复用`Diagnostics/BackgroundInteractionAcceptance.CaptureView`的离屏舞台/UI渲染与finally恢复；系统屏幕纹理在隐藏批处理下可能全黑，不可把其运行标记当画面通过。最终证据在`Generated/Acceptance/ice-clash-20261009/rendered-1600/`、`rendered-1280/`及`delivery-verification.json`。
+
 ## 镜像（2026-10-09）
 
 - 观看：双击 `PreviewEffects.cmd` → “招式特效” → “镜像”；“交互组合”可看单枪/烈焰弹回原攻击者（无效果）、单枪/烈焰转射第三人、第三人Duang格挡及钢爪撕裂。首选完整固定 `Generated/Acceptance/mirror-deflect-20261009/PlayerContactVerified/`，旧版本保持回退。

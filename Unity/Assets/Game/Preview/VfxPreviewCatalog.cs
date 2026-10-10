@@ -60,6 +60,7 @@ namespace YuanQi3D.Preview
             new VfxPreviewRecipe("light-trap", "光明 / 陷阱净化", "光墙触及暗幕 · 裂纹与碎片 · 碎裂后倒地", true, "Light", 0, "Trap"),
             new VfxPreviewRecipe("fire-light", "烈焰 / 光明格挡", "火球实际到达 · 金红接触环 · 火花消散", true, "Fire", 2, "Light"),
             new VfxPreviewRecipe("ice-lightning", "寒冰 / 闪电格挡", "冰晶到达 · 冰电接触环 · 格挡散开", true, "Ice", 2, "Lightning", 1),
+            new VfxPreviewRecipe("ice-clash", "寒冰 / 对撞", "双方冰锥相向飞行 · 中途撞碎 · 双方不冻结", true, "Ice", 2, "Ice", 1),
             new VfxPreviewRecipe("mirror", "镜像", "银线展开 · 液态银凝成镜面 · 侧翻碎散", false, "Mirror", 2),
             new VfxPreviewRecipe("gun-mirror", "单枪 / 镜像反弹", "真实镜面 · 弹向原攻击者不产生效果", true, "SingleGun", 2, "Mirror", 1),
             new VfxPreviewRecipe("fire-mirror", "烈焰 / 镜像反弹", "镜面压退 · 弹向原攻击者不产生效果", true, "Fire", 2, "Mirror", 1),

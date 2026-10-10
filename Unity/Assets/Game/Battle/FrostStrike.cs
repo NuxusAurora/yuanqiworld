@@ -16,6 +16,7 @@ namespace YuanQi3D.Battle
         public int sparkCount = 300;
 
         public const float ImpactDelay = .22f, Lifetime = 3.2f;
+        public const float ClashFlightDuration = .48f, ClashLifetime = ClashFlightDuration + 1.5f;
         const float Impact = ImpactDelay, Life = Lifetime;
 
         Mesh[] crystalMeshes;
@@ -26,16 +27,24 @@ namespace YuanQi3D.Battle
         Transform strikeRoot, lanceTransform;
         float fallHeight;
         bool showImpact;
+        bool unscaled;
+        float FrameDelta => unscaled ? Time.unscaledDeltaTime : Time.deltaTime;
         public bool HasImpacted { get; private set; }
+        public bool IsClash { get; private set; }
+        public bool HasClashed { get; private set; }
+        public float ClashTime { get; private set; }
+        public Vector3 ClashPoint { get; private set; }
         public Vector3 GroundPoint { get; private set; }
         public Vector3 LanceTip => lanceTransform != null
-            ? lanceTransform.position - Vector3.up * (3.2f * size) : GroundPoint;
+            ? lanceTransform.position + (IsClash ? lanceTransform.up * (2.3f * size) : -Vector3.up * (3.2f * size))
+            : GroundPoint;
 
         float Range(float min, float max) => Mathf.Lerp(min, max, (float)visualRandom.NextDouble());
         int Range(int min, int max) => visualRandom.Next(min, max);
         float RandomValue => (float)visualRandom.NextDouble();
 
-        public static FrostStrike Spawn(Transform owner, Vector3 ground, float headY, bool impact = true)
+        public static FrostStrike Spawn(Transform owner, Vector3 ground, float headY, bool impact = true,
+            bool useUnscaledTime = false)
         {
             var go = new GameObject("FrostStrike");
             go.transform.SetParent(owner, false);
@@ -43,8 +52,87 @@ namespace YuanQi3D.Battle
             effect.GroundPoint = ground;
             effect.fallHeight = Mathf.Max(2f, headY - ground.y + 2.4f);
             effect.showImpact = impact;
+            effect.unscaled = useUnscaledTime;
             effect.StartCoroutine(effect.StrikeRoutine(ground));
             return effect;
+        }
+
+        public static FrostStrike SpawnClash(Transform owner, Vector3 origin, Vector3 contact, bool burst,
+            bool useUnscaledTime)
+        {
+            var go = new GameObject("FrostStrike clash");
+            go.transform.SetParent(owner, false);
+            var effect = go.AddComponent<FrostStrike>();
+            effect.IsClash = true;
+            effect.ClashPoint = contact;
+            effect.unscaled = useUnscaledTime;
+            effect.StartCoroutine(effect.ClashRoutine(origin, contact, burst));
+            return effect;
+        }
+
+        IEnumerator ClashRoutine(Vector3 origin, Vector3 contact, bool burst)
+        {
+            var root = strikeRoot = new GameObject("FrostStrike_ClashFX").transform;
+            root.SetParent(transform, false);
+            root.position = contact;
+            root.rotation = Quaternion.identity;
+            Vector3 direction = (contact - origin).normalized;
+            var lance = lanceTransform = Piece(root, crystalMeshes[0], iceMat);
+            lance.name = "Opposing ice lance";
+            lance.rotation = Quaternion.FromToRotation(Vector3.up, direction);
+            lance.localScale = new Vector3(.40f, 2.3f, .40f) * size;
+            lance.position = origin - direction * (2.3f * size);
+            var trail = lance.gameObject.AddComponent<TrailRenderer>();
+            trail.sharedMaterial = sparkMat;
+            trail.time = .16f; trail.startWidth = .20f; trail.endWidth = .01f;
+            trail.startColor = new Color(.55f, .9f, 1f, .65f);
+            trail.endColor = new Color(.65f, .95f, 1f, 0f);
+            trail.shadowCastingMode = ShadowCastingMode.Off;
+
+            while (ClashTime < ClashFlightDuration)
+            {
+                float k = Mathf.SmoothStep(0f, 1f, ClashTime / ClashFlightDuration);
+                lance.position = Vector3.Lerp(origin, contact, k) - direction * (2.3f * size);
+                yield return null;
+                ClashTime += FrameDelta;
+            }
+            lance.position = contact - direction * (2.3f * size);
+            HasClashed = true;
+            lance.gameObject.SetActive(false);
+            Transform ring = null;
+            if (burst)
+            {
+                var shards = MakeShards(root);
+                var collision = shards.collision; collision.enabled = false;
+                var main = shards.main;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(.65f, 1.2f);
+                main.startSpeed = new ParticleSystem.MinMaxCurve(1.8f, 4.8f);
+                main.gravityModifier = .7f;
+                var shape = shards.shape; shape.shapeType = ParticleSystemShapeType.Sphere; shape.radius = .10f;
+                var emission = shards.emission; emission.SetBursts(new[] { new ParticleSystem.Burst(0f, 80) });
+                shards.transform.localPosition = Vector3.zero;
+                var sparks = MakeSparks(root);
+                shape = sparks.shape; shape.shapeType = ParticleSystemShapeType.Sphere; shape.radius = .12f;
+                sparks.transform.localPosition = Vector3.zero;
+                shards.Play(); sparks.Play();
+                ring = Quad(root, ringMat, 0f);
+                ring.name = "Ice clash shockwave";
+                ring.rotation = Quaternion.LookRotation(direction);
+            }
+            while (ClashTime < ClashLifetime)
+            {
+                float after = ClashTime - ClashFlightDuration;
+                if (ring != null)
+                {
+                    ring.localScale = Vector3.one * (.3f + Mathf.Sqrt(after) * 3.2f);
+                    SetAlpha(ring.GetComponent<Renderer>(), new Color(.65f, .95f, 1f),
+                        Mathf.Max(0f, 1f - after / .6f) * .7f);
+                    ring.gameObject.SetActive(after < .6f);
+                }
+                yield return null;
+                ClashTime += FrameDelta;
+            }
+            Destroy(gameObject);
         }
 
         static Material LoadMaterial(string name)
@@ -129,7 +217,7 @@ namespace YuanQi3D.Battle
             var rA = ringA.GetComponent<Renderer>(); var rB = ringB.GetComponent<Renderer>(); var rC = crack.GetComponent<Renderer>();
             while (t < Life)
             {
-                t += Time.deltaTime;
+                t += FrameDelta;
                 float lt = t - Impact;
 
                 // 冰锥下落
@@ -251,6 +339,7 @@ namespace YuanQi3D.Battle
             go.transform.localPosition = Vector3.up * y * size;
             var ps = go.AddComponent<ParticleSystem>();
             ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+            var main = ps.main; main.useUnscaledTime = unscaled;
             return ps;
         }
 

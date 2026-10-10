@@ -18,6 +18,23 @@ namespace YuanQi.Battle.Resolution.Stages
         {
             if (!current.IsValid || current.IsTerminal || current.Target == null) return;
 
+            // Only a reciprocal pair of actual locked casts cancels. Other incoming ice remains independent.
+            if (current.ApplyResources && current.Skill.Id == SkillId.Ice)
+            {
+                foreach (var other in context.Actions)
+                {
+                    if (!other.IsValid || !other.ApplyResources || other.Skill.Id != SkillId.Ice ||
+                        other.Caster.PlayerId == current.Caster.PlayerId ||
+                        other.Caster.PlayerId != current.Target.PlayerId ||
+                        other.Target?.PlayerId != current.Caster.PlayerId) continue;
+                    current.Result.Type = ResolutionType.NoEffect;
+                    current.Result.IsIceClash = true;
+                    current.Result.AddStep("ice-mutual-clash", "双方寒冰互相对撞消散，不施加冻结。");
+                    current.IsTerminal = true;
+                    return;
+                }
+            }
+
             PropertyInteractionMatch? optionalMatch =
                 context.Rules.FindBest(current.Skill, current.DefenderSkill);
             if (!optionalMatch.HasValue)

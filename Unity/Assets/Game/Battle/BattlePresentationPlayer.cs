@@ -233,9 +233,12 @@ namespace YuanQi3D.Battle
             {
                 int index = i;
                 bool trapCounter = IsTrapCounter(results[index], results);
+                float delay = delays.TryGetValue(results[index].CasterId, out float ownDelay) ? ownDelay : 0f;
+                if (results[index].IsIceClash && delays.TryGetValue(results[index].TargetId, out float otherDelay))
+                    delay = Mathf.Max(delay, otherDelay);
                 actionCoroutines.Add(StartCoroutine(PlayActionAndComplete(
                     PlayTimedAction(results[index], defeated[index], trapCounter,
-                        defeatedActors[results[index].CasterId], delays.TryGetValue(results[index].CasterId, out float delay) ? delay : 0), () => remaining--)));
+                        defeatedActors[results[index].CasterId], delay), () => remaining--)));
             }
             yield return new WaitUntil(() => remaining == 0);
             actionCoroutines.Clear();

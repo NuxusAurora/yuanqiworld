@@ -29,6 +29,7 @@ namespace YuanQi.Battle.Resolution
         public float Damage { get; internal set; }
         public bool Killed { get; internal set; }
         public bool TeamProtectionApplied { get; internal set; }
+        public bool IsIceClash { get; internal set; }
         public int? ReflectionTargetPlayerId { get; internal set; }
         public SkillId? ReflectionDefenderSkill { get; internal set; }
         internal ResolutionResult ReflectionResult { get; set; }

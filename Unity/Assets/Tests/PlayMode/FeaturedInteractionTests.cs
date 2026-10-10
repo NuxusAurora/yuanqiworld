@@ -133,6 +133,13 @@ namespace YuanQi3D.Tests
                     Assert.That(player.IsPlaying, Is.False, a + "/" + b + " did not finish.");
                     foreach (var result in battle.LastResults)
                     {
+                        if (result.IsIceClash)
+                        {
+                            Assert.That(contacts.Any(c => c.Result.CasterId == result.CasterId), Is.False,
+                                "Clashing ice meets in the air, not on the selected actor.");
+                            Assert.That(battle.IsFrozen(1) || battle.IsFrozen(2), Is.False);
+                            continue;
+                        }
                         // Mirror accepts a selected target in the legacy rules, but has zero attack.
                         // Its contact belongs to the incoming action; the defensive cast emits none.
                         if (result.SkillId == SkillId.Mirror)

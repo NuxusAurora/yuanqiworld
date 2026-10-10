@@ -34,6 +34,8 @@ namespace YuanQi3D.Tests
                 { Assert.That(battle.LastResults.Single(r => r.CasterId == 1).ResolutionType, Is.EqualTo(ResolutionType.CounterKill)); Assert.That(battle.Health(1), Is.EqualTo(0)); }
                 if (recipe.Id == "steel-claw-block")
                 { Assert.That(battle.LastResults.All(r => r.Outcome == SliceOutcome.Blocked), Is.True); Assert.That(battle.Health(1) > 0 && battle.Health(2) > 0, Is.True); }
+                if (recipe.Id == "ice-clash")
+                { Assert.That(battle.LastResults.All(r => r.IsIceClash), Is.True); Assert.That(battle.IsFrozen(1) || battle.IsFrozen(2), Is.False); }
                 if (recipe.Id == "steel-claw-mirror")
                 { Assert.That(battle.LastResults.Single(r => r.CasterId == 1).Outcome, Is.EqualTo(SliceOutcome.Hit)); Assert.That(battle.Health(1) > 0 && battle.Health(2) == 0, Is.True); }
             }

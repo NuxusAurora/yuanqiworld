@@ -17,6 +17,8 @@ namespace YuanQi3D.Diagnostics
     {
         public static IEnumerator Run(string directory)
         {
+            if (Environment.GetCommandLineArgs().Contains("-iceClashFocus"))
+            { yield return RunIceClash(directory); yield break; }
             if (Environment.GetCommandLineArgs().Contains("-steelClawFocus"))
             { yield return RunSteel(directory); yield break; }
             if (Environment.GetCommandLineArgs().Contains("-darkTrapFocus"))
@@ -259,6 +261,77 @@ namespace YuanQi3D.Diagnostics
         }
 
 
+        static IEnumerator RunIceClash(string directory)
+        {
+            var session = GameSession.Shared;
+            var mouse = InputSystem.AddDevice<Mouse>("Ice clash acceptance mouse");
+            yield return Capture(directory, "01-home");
+            yield return Click(mouse, "特效预览");
+            var preview = UnityEngine.Object.FindFirstObjectByType<VfxPreviewController>();
+            Require(preview != null, "The preview did not open.");
+            yield return Until(() => preview.Ready);
+            yield return Click(mouse, "0.25×");
+            yield return Click(mouse, "双方侧面");
+            yield return Click(mouse, "寒冰 / 对撞");
+            yield return Until(() => preview.Ready);
+            yield return Capture(directory, "02-clash-catalog-prepare");
+            yield return Until(() => preview.Actors.All(a => a.GetComponentInChildren<IceSkillVfx>()?.IsClashing == true), 15f);
+            Require(preview.CurrentBattle.LastResults.All(r => r.IsIceClash), "The preview did not use the mutual ice rule.");
+            Require(!preview.CurrentBattle.IsFrozen(1) && !preview.CurrentBattle.IsFrozen(2), "A clashing cast froze an actor.");
+            yield return Capture(directory, "03-raised-hands");
+            yield return Until(() => preview.Actors.All(a => a.GetComponentInChildren<IceSkillVfx>()?.Strike != null), 12f);
+            var strikes = preview.Actors.Select(a => a.GetComponentInChildren<IceSkillVfx>().Strike).ToArray();
+            Require(Vector3.Distance(strikes[0].ClashPoint, strikes[1].ClashPoint) < .01f, "Ice lances have different destinations.");
+            yield return Until(() => strikes[0].ClashTime >= .1f);
+            yield return Capture(directory, "04-opposing-flight");
+            yield return Click(mouse, "暂停");
+            var tip = strikes[0].LanceTip;
+            yield return new WaitForSecondsRealtime(.2f);
+            Require(Vector3.Distance(tip, strikes[0].LanceTip) < .001f, "Pause advanced the ice lance.");
+            yield return Capture(directory, "05-paused-flight");
+            yield return Click(mouse, "继续");
+            yield return Until(() => strikes[0].ClashTime >= .38f);
+            yield return Capture(directory, "06-before-clash");
+            yield return Until(() => strikes.All(s => s.HasClashed) && strikes[0].ClashTime >= .55f);
+            yield return Capture(directory, "07-clash-burst-side");
+            yield return Click(mouse, "双方全景");
+            yield return Capture(directory, "08-clash-burst-wide");
+            Require(UnityEngine.Object.FindObjectsByType<FrozenFrostVfx>(FindObjectsSortMode.None).Length == 0,
+                "The clash displayed a frozen enclosure.");
+            Require(GameObject.Find("FrostStrike_FX") == null, "The clash erupted ground spikes.");
+            Require(strikes.Count(s => s.GetComponentsInChildren<ParticleSystem>().Length > 0) == 1, "The collision burst was duplicated.");
+            yield return Until(() => !preview.Presentation.IsPlaying, 20f);
+            yield return Capture(directory, "09-cleared-no-freeze");
+            int before = preview.PlaybackCount;
+            yield return Click(mouse, "重播");
+            yield return Until(() => preview.Ready && preview.PlaybackCount > before, 12f);
+            yield return Until(() => preview.Actors[0].GetComponentInChildren<IceSkillVfx>()?.Strike != null, 15f);
+            yield return Capture(directory, "10-replayed-flight");
+            yield return Click(mouse, "招式特效");
+            yield return Click(mouse, "寒冰");
+            yield return Until(() => preview.Ready);
+            Require(strikes.All(s => s == null), "Changing the recipe retained old ice geometry.");
+            yield return Click(mouse, "0.5×");
+            yield return Until(() => preview.Actors[1].GetComponent<CombatantPresentation>().HasFrozenFrost, 15f);
+            yield return Capture(directory, "11-normal-ice-still-freezes");
+            yield return Click(mouse, "交互组合");
+            yield return Click(mouse, "寒冰 / 对撞");
+            yield return Until(() => preview.Ready);
+            yield return Click(mouse, "暂停");
+            yield return Capture(directory, "12-clash-selected-paused");
+            yield return Click(mouse, "返回首页");
+            yield return Until(() => SceneManager.GetActiveScene().name == "Bootstrap" && preview == null);
+            Require(Time.timeScale == 1f && !AudioListener.pause, "Exit did not restore the clock.");
+            Require(UnityEngine.Object.FindObjectsByType<FrostStrike>(FindObjectsSortMode.None).Length == 0,
+                "Exit retained frost geometry.");
+            Require(GameSession.Shared == session && session.Request == null, "The preview changed the normal session.");
+            yield return Capture(directory, "13-home-after-cancel");
+            InputSystem.RemoveDevice(mouse);
+            File.WriteAllText(Path.Combine(directory, "result.txt"), "ICE_CLASH_PREVIEW_PASS");
+            Debug.Log("ICE_CLASH_PREVIEW_PASS");
+            Application.Quit(0);
+        }
+
         static IEnumerator Click(Mouse mouse, string label)
         {
             var button = UnityEngine.Object.FindObjectsByType<Button>(FindObjectsSortMode.None)
@@ -278,6 +351,11 @@ namespace YuanQi3D.Diagnostics
         }
         static IEnumerator Capture(string directory, string name)
         {
+            if (Application.isBatchMode)
+            {
+                BackgroundInteractionAcceptance.CaptureView(directory, name);
+                yield break;
+            }
             yield return new WaitForEndOfFrame(); var image = ScreenCapture.CaptureScreenshotAsTexture();
             File.WriteAllBytes(Path.Combine(directory, name + ".png"), image.EncodeToPNG()); UnityEngine.Object.Destroy(image);
         }

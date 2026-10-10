@@ -12,6 +12,7 @@ namespace YuanQi3D.Battle
         public const float FlightDuration = FrostStrike.ImpactDelay;
         public const float ReturnDuration = .38f;
         public const float Duration = ReleaseDelay + ReturnDuration + FrostStrike.Lifetime;
+        public const float ClashDuration = ReleaseDelay + FrostStrike.ClashLifetime + .1f;
 
         private static readonly Color Frost = new Color(.55f, .96f, 1f, .82f);
         private Transform actor, leftArm, leftForearm, leftHand, rightArm, rightForearm, rightHand;
@@ -23,10 +24,13 @@ namespace YuanQi3D.Battle
         private Vector3 target, groundPoint, launchOrigin;
         private float elapsed, previewTime;
         private bool casting, hasTarget, reflected, blocked, launched;
+        private bool clashing, clashBurst, unscaled;
+        private float FrameDelta => unscaled ? Time.unscaledDeltaTime : Time.deltaTime;
 
         public bool IsCasting => casting;
         public bool HasLaunched => launched;
         public bool IsReflected => reflected;
+        public bool IsClashing => clashing;
         public float FlightProgress => !launched ? 0f : Mathf.Clamp01((elapsed - ReleaseDelay) / FlightDuration);
         public float ReturnProgress => !reflected ? 0f : Mathf.Clamp01((elapsed - ReleaseDelay - FlightDuration) / ReturnDuration);
         public Vector3 LaunchOrigin => launchOrigin;
@@ -35,13 +39,14 @@ namespace YuanQi3D.Battle
         public FrostStrike ReflectedStrike => returnStrike;
         public bool HasTarget => hasTarget;
 
-        public static IceSkillVfx Spawn(Transform caster, Material sourceMaterial)
+        public static IceSkillVfx Spawn(Transform caster, Material sourceMaterial, bool useUnscaledTime = false)
         {
             if (caster == null || sourceMaterial == null)
                 throw new ArgumentNullException(caster == null ? nameof(caster) : nameof(sourceMaterial));
             var root = new GameObject("Ice skill VFX");
             root.transform.SetParent(caster, false);
             var effect = root.AddComponent<IceSkillVfx>();
+            effect.unscaled = useUnscaledTime;
             effect.Build(caster, sourceMaterial);
             return effect;
         }
@@ -53,9 +58,17 @@ namespace YuanQi3D.Battle
             hasTarget = aimedAtPerson;
             reflected = aimedAtPerson && isReflected;
             blocked = aimedAtPerson && isBlocked;
+            clashing = false;
             casting = true;
             launched = false;
             elapsed = 0f;
+        }
+
+        public void BeginClash(Vector3 contact, bool ownsBurst)
+        {
+            BeginCast(contact, contact, true, false, true);
+            clashing = true;
+            clashBurst = ownsBurst;
         }
 
         private void Build(Transform caster, Material sourceMaterial)
@@ -101,6 +114,7 @@ namespace YuanQi3D.Battle
                 motes.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
                 var main = motes.main;
                 main.loop = true;
+                main.useUnscaledTime = unscaled;
                 main.playOnAwake = false;
                 main.startLifetime = .36f;
                 main.startSpeed = .025f;
@@ -130,10 +144,10 @@ namespace YuanQi3D.Battle
 
         private void Update()
         {
-            previewTime += Time.deltaTime;
+            previewTime += FrameDelta;
             if (!casting) return;
-            elapsed += Time.deltaTime;
-            if (elapsed >= Duration) Destroy(gameObject);
+            elapsed += FrameDelta;
+            if (elapsed >= (clashing ? ClashDuration : Duration)) Destroy(gameObject);
         }
 
         // Called after the Animator, matching the other elemental hand poses.
@@ -209,12 +223,16 @@ namespace YuanQi3D.Battle
                 launched = true;
                 launchOrigin = (leftHand.position + rightHand.position) * .5f;
                 // A targetless cast keeps the raised-hand gesture without striking another seat.
-                if (hasTarget) strike = FrostStrike.Spawn(transform, groundPoint, target.y, !blocked && !reflected);
+                if (clashing)
+                    strike = FrostStrike.SpawnClash(transform, launchOrigin + Vector3.up * .6f, target, clashBurst, unscaled);
+                else if (hasTarget)
+                    strike = FrostStrike.Spawn(transform, groundPoint, target.y, !blocked && !reflected, unscaled);
             }
             if (reflected && returnStrike == null && elapsed >= ReleaseDelay + ReturnDuration)
             {
                 var head = CharacterRig.For(actor).Get(RigPoint.Head);
-                returnStrike = FrostStrike.Spawn(transform, actor.position, head != null ? head.position.y : actor.position.y + 1.65f);
+                returnStrike = FrostStrike.Spawn(transform, actor.position,
+                    head != null ? head.position.y : actor.position.y + 1.65f, true, unscaled);
             }
         }
 

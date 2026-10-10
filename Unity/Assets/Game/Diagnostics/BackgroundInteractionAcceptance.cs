@@ -305,6 +305,11 @@ namespace YuanQi3D.Diagnostics
 
         private void Capture(string name)
         {
+            CaptureView(directory, name);
+        }
+
+        internal static void CaptureView(string directory, string name)
+        {
             // Offscreen stage uses the production viewport; overlay UI is rendered separately at full size.
             // Only this synchronous capture temporarily assigns a camera to the existing canvas.
             var stage = Camera.main;

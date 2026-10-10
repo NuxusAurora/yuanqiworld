@@ -14,6 +14,109 @@ namespace YuanQi3D.Tests
     public sealed class IceSkillVfxTests
     {
         [UnityTest]
+        public IEnumerator MutualIceSynchronizesBothCastsWhenOneActorHasAStartDelay()
+        {
+            yield return EnterRoundFive();
+            var source = Object.FindFirstObjectByType<BattlePrototypeController>();
+            source.enabled = false;
+            var battle = source.CurrentBattle;
+            battle.Confirm(1, "Ice", 2); battle.Confirm(2, "Ice", 1);
+            var presentation = source.GetComponent<BattlePresentationPlayer>();
+            presentation.Play(battle, () => { }, new System.Collections.Generic.Dictionary<int, float> { [2] = .35f });
+            yield return new WaitForSeconds(.18f);
+            Assert.That(Object.FindObjectsByType<IceSkillVfx>(FindObjectsSortMode.None), Is.Empty);
+            yield return new WaitForSeconds(.3f);
+            Assert.That(Object.FindObjectsByType<IceSkillVfx>(FindObjectsSortMode.None).Length, Is.EqualTo(2));
+            yield return new WaitForSeconds(.82f);
+            var strikes = Object.FindObjectsByType<FrostStrike>(FindObjectsSortMode.None);
+            Assert.That(strikes.Length, Is.EqualTo(2));
+            Assert.That(Mathf.Abs(strikes[0].ClashTime - strikes[1].ClashTime), Is.LessThan(.02f));
+            Assert.That(Vector3.Distance(strikes[0].ClashPoint, strikes[1].ClashPoint), Is.LessThan(.01f));
+            presentation.Cancel();
+        }
+
+        [UnityTest]
+        public IEnumerator MutualIceMeetsBetweenActorsWithoutFreezingAndOwnsOneBurst()
+        {
+            yield return EnterRoundFive();
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            var caster = GameObject.Find("PlayerCombatant").GetComponent<CombatantPresentation>();
+            var target = GameObject.Find("EnemyCombatant").GetComponent<CombatantPresentation>();
+            SelectIce(battle);
+            var prepared = caster.GetComponentInChildren<IceSkillVfx>();
+            battle.CurrentBattle.Confirm(2, "Ice", 1);
+            Assert.That(battle.ConfirmAction("Ice", 2), Is.True);
+            Assert.That(caster.GetComponentInChildren<IceSkillVfx>(), Is.SameAs(prepared));
+            Assert.That(battle.CurrentBattle.IsFrozen(1) || battle.CurrentBattle.IsFrozen(2), Is.False);
+            yield return new WaitForSeconds(.84f);
+            var effects = Object.FindObjectsByType<IceSkillVfx>(FindObjectsSortMode.None);
+            Assert.That(effects.Length, Is.EqualTo(2));
+            var strikes = effects.Select(e => e.Strike).ToArray();
+            Assert.That(strikes.All(s => s != null && s.IsClash && !s.HasClashed), Is.True);
+            Assert.That(Vector3.Distance(strikes[0].ClashPoint, strikes[1].ClashPoint), Is.LessThan(.01f));
+            Assert.That(Vector3.Distance(strikes[0].ClashPoint, (caster.HeadAimPoint + target.HeadAimPoint) * .5f),
+                Is.LessThan(.4f));
+            var meshes = strikes.Select(s => s.GetComponentInChildren<MeshFilter>().sharedMesh).ToArray();
+            var materials = strikes.Select(s => s.GetComponentInChildren<MeshRenderer>().sharedMaterial).ToArray();
+            Assert.That(meshes[0], Is.Not.SameAs(meshes[1]));
+            Assert.That(materials[0], Is.Not.SameAs(materials[1]));
+            var position = strikes[0].LanceTip;
+            Time.timeScale = 0f;
+            yield return new WaitForSecondsRealtime(.15f);
+            Assert.That(Vector3.Distance(position, strikes[0].LanceTip), Is.LessThan(.001f));
+            Time.timeScale = 1f;
+            yield return new WaitForSeconds(.65f);
+            Assert.That(strikes.All(s => s.HasClashed && !s.HasImpacted), Is.True);
+            Assert.That(GameObject.Find("Ice clash shockwave"), Is.Not.Null);
+            Assert.That(strikes.Count(s => s.GetComponentsInChildren<ParticleSystem>().Length > 0), Is.EqualTo(1));
+            Assert.That(Object.FindObjectsByType<FrozenFrostVfx>(FindObjectsSortMode.None), Is.Empty);
+            Assert.That(GameObject.Find("FrostStrike_FX"), Is.Null, "The clash must not erupt under an actor.");
+            battle.GetComponent<BattlePresentationPlayer>().Cancel();
+            yield return null; yield return null;
+            Assert.That(strikes.All(s => s == null) && meshes.All(m => m == null) && materials.All(m => m == null), Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator CancellingMutualIceDuringFlightCannotClashOrFreezeLater()
+        {
+            yield return EnterRoundFive();
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            battle.CurrentBattle.Confirm(2, "Ice", 1);
+            Assert.That(battle.ConfirmAction("Ice", 2), Is.True);
+            yield return new WaitForSeconds(.82f);
+            Assert.That(Object.FindObjectsByType<FrostStrike>(FindObjectsSortMode.None).Length, Is.EqualTo(2));
+            battle.GetComponent<BattlePresentationPlayer>().Cancel();
+            yield return new WaitForSeconds(.65f);
+            Assert.That(Object.FindObjectsByType<FrostStrike>(FindObjectsSortMode.None), Is.Empty);
+            Assert.That(Object.FindObjectsByType<IceSkillVfx>(FindObjectsSortMode.None), Is.Empty);
+            Assert.That(Object.FindObjectsByType<FrozenFrostVfx>(FindObjectsSortMode.None), Is.Empty);
+            Assert.That(GameObject.Find("Ice clash shockwave"), Is.Null);
+        }
+
+        [UnityTest]
+        public IEnumerator ClashUsesTheInjectedUnscaledClockForBothLancesAndParticles()
+        {
+            yield return EnterRoundFive();
+            var battle = Object.FindFirstObjectByType<BattlePrototypeController>();
+            var presentation = battle.GetComponent<BattlePresentationPlayer>();
+            presentation.UseUnscaledTime = true;
+            foreach (var actor in battle.View.Actors)
+                actor.GetComponent<CombatantPresentation>().UseUnscaledTime = true;
+            Time.timeScale = 0f;
+            battle.CurrentBattle.Confirm(2, "Ice", 1);
+            Assert.That(battle.ConfirmAction("Ice", 2), Is.True);
+            yield return new WaitForSecondsRealtime(1.45f);
+            var strikes = Object.FindObjectsByType<FrostStrike>(FindObjectsSortMode.None);
+            Assert.That(strikes.Length, Is.EqualTo(2));
+            Assert.That(strikes.All(s => s.HasClashed), Is.True);
+            Assert.That(strikes.SelectMany(s => s.GetComponentsInChildren<ParticleSystem>())
+                .All(p => p.main.useUnscaledTime), Is.True);
+            Assert.That(Object.FindObjectsByType<FrozenFrostVfx>(FindObjectsSortMode.None), Is.Empty);
+            presentation.Cancel();
+            Time.timeScale = 1f;
+        }
+
+        [UnityTest]
         public IEnumerator SelectingIceShowsFingertipFrostAndBackingOutClearsIt()
         {
             yield return EnterRoundFive();
@@ -256,6 +359,7 @@ namespace YuanQi3D.Tests
         [UnityTearDown]
         public IEnumerator Cleanup()
         {
+            Time.timeScale = 1f;
             yield return SceneManager.LoadSceneAsync("Bootstrap");
             WorldBattleSession.StartNewGame();
         }

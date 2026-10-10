@@ -126,8 +126,10 @@ namespace YuanQi.Tests
         {
             BattleController controller = CreateController(BasicCatalog(includeIce: true));
             BattleState state = controller.BeginBattle(2);
-            controller.ConfirmAction(1, SkillId.Ice, TargetSelection.ForPlayer(2));
-            controller.ConfirmAction(2, SkillId.Ice, TargetSelection.ForPlayer(1));
+            controller.ConfirmAction(1, SkillId.Energy, TargetSelection.Empty);
+            controller.ConfirmAction(2, SkillId.Energy, TargetSelection.Empty);
+            StatusController.Apply(state.GetPlayer(1), StatusType.Frozen, 1, sourcePlayerId: 2, appliedRound: 1);
+            StatusController.Apply(state.GetPlayer(2), StatusType.Frozen, 1, sourcePlayerId: 1, appliedRound: 1);
 
             Assert.That(state.GetPlayer(1).HasStatus(StatusType.Frozen), Is.True);
             Assert.That(state.GetPlayer(2).HasStatus(StatusType.Frozen), Is.True);
